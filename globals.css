@@ -1,0 +1,30 @@
+/* ألوان هوية OVE (تقريبية من اللائحة، تُراجع من الهوية الرسمية) */
+:root {
+  --ove-dark: #2b4a27;
+  --ove-olive: #7d8f63;
+  --ove-light: #f7f6f2;
+  --text: #1f2a1d;
+  --muted: #6b7566;
+  --surface: #ffffff;
+  --line: #e3e6dc;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ove-light: #141a13;
+    --surface: #1c241a;
+    --text: #eef1ea;
+    --muted: #a3ad9c;
+    --line: #2f3a2c;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Tajawal", system-ui, sans-serif;
+  background: var(--ove-light);
+  color: var(--text);
+}
+a { color: inherit; }

@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  HR_MANAGER
+  EXECUTIVE
+  FINANCE
+  BRANCH_MANAGER
+  EMPLOYEE
+}
+
+enum Nationality {
+  SAUDI
+  NON_SAUDI
+  UNKNOWN
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  ON_LEAVE
+  ENDED
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  UNPAID
+  EMERGENCY
+  OTHER
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Branch {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  name      String
+  active    Boolean    @default(true)
+  employees Employee[]
+  createdAt DateTime   @default(now())
+}
+
+model Department {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  employees Employee[]
+}
+
+model Employee {
+  id           String            @id @default(cuid())
+  employeeNo   String?           @unique
+  nameAr       String
+  nameEn       String?
+  nationality  Nationality       @default(UNKNOWN)
+  branchId     String
+  branch       Branch            @relation(fields: [branchId], references: [id])
+  departmentId String?
+  department   Department?       @relation(fields: [departmentId], references: [id])
+  jobTitle     String
+  managerId    String?
+  manager      Employee?         @relation("ManagerReports", fields: [managerId], references: [id])
+  reports      Employee[]        @relation("ManagerReports")
+  startDate    DateTime
+  endDate      DateTime?
+  status       EmploymentStatus  @default(ACTIVE)
+  contractType String?
+  contractEnd  DateTime?
+  idNumber     String?
+  idExpiry     DateTime?
+  biometricIds BiometricId[]
+  shifts       ShiftAssignment[]
+  attendance   AttendanceRecord[]
+  leaves       LeaveRequest[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+}
+
+// رقم الموظف في كل جهاز بصمة (الاسم قد يختلف بين الجهاز والسجل)
+model BiometricId {
+  id         String   @id @default(cuid())
+  deviceCode String
+  deviceName String?
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  @@unique([deviceCode, deviceName])
+}
+
+// قالب الوردية: مثلاً 06:00 - 14:00، وقد تعبر منتصف الليل
+model ShiftTemplate {
+  id           String            @id @default(cuid())
+  name         String
+  startMinutes Int
+  endMinutes   Int
+  breakMinutes Int               @default(30)
+  graceMinutes Int               @default(15)
+  assignments  ShiftAssignment[]
+}
+
+// ربط الموظف بالوردية مع تاريخ السريان (للحفاظ على السجل التاريخي)
+model ShiftAssignment {
+  id         String        @id @default(cuid())
+  employeeId String
+  employee   Employee      @relation(fields: [employeeId], references: [id])
+  shiftId    String
+  shift      ShiftTemplate @relation(fields: [shiftId], references: [id])
+  validFrom  DateTime
+  validTo    DateTime?
+  weekdayOff Int[]
+  createdAt  DateTime      @default(now())
+}
+
+// كل بصمة خام كما وردت من الجهاز
+model RawPunch {
+  id         String   @id @default(cuid())
+  deviceCode String
+  deviceName String?
+  punchAt    DateTime
+  sourceFile String
+  createdAt  DateTime @default(now())
+
+  @@index([punchAt])
+}
+
+// سجل الحضور اليومي المحلل
+model AttendanceRecord {
+  id           String    @id @default(cuid())
+  employeeId   String
+  employee     Employee  @relation(fields: [employeeId], references: [id])
+  workDate     DateTime  @db.Date
+  shiftStart   DateTime?
+  shiftEnd     DateTime?
+  checkIn      DateTime?
+  checkOut     DateTime?
+  lateMinutes  Int       @default(0)
+  earlyMinutes Int       @default(0)
+  confidence   Int       @default(100)
+  needsReview  Boolean   @default(false)
+  notes        String?
+  reviewedById String?
+  createdAt    DateTime  @default(now())
+
+  @@unique([employeeId, workDate])
+}
+
+model LeaveRequest {
+  id          String        @id @default(cuid())
+  employeeId  String
+  employee    Employee      @relation(fields: [employeeId], references: [id])
+  type        LeaveType
+  startDate   DateTime
+  endDate     DateTime
+  days        Int
+  reason      String?
+  status      RequestStatus @default(PENDING)
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime      @default(now())
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      Role
+  branchId  String?
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}
