@@ -28,7 +28,7 @@ export async function registerForPush(): Promise<string | null> {
       name: "الإشعارات",
       // eslint-disable-next-line import/namespace -- re-exported enum, verified by tsc
       importance: Notifications.AndroidImportance.HIGH,
-      lightColor: "#6F4E37",
+      lightColor: "#2B4A2B",
     });
   }
 

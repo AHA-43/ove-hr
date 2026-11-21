@@ -1,23 +1,23 @@
-// Warm coffee palette, light mode only.
+// OVE brand palette (from the identity guide): deep green, olive, sage, cream. Light mode only.
 export const colors = {
-  bg: "#F6F1EA",
+  bg: "#F5F2EA",
   surface: "#FFFFFF",
-  surfaceAlt: "#EFE6DB",
-  border: "#E4D8CA",
-  text: "#2A1E16",
-  muted: "#7D6B5D",
-  primary: "#6F4E37",
-  primaryDark: "#4B3324",
+  surfaceAlt: "#E8E6D8",
+  border: "#D5D3C2",
+  text: "#1E2A1C",
+  muted: "#5F6B58",
+  primary: "#2B4A2B",
+  primaryDark: "#1C3320",
   onPrimary: "#FFFFFF",
-  accent: "#C9A27E",
+  accent: "#7C8C62",
   success: "#2F7A52",
   successBg: "#E3F1E8",
-  warning: "#9A6512",
+  warning: "#8A5A12",
   warningBg: "#F8EBD3",
   danger: "#B3402F",
   dangerBg: "#F7E1DC",
-  info: "#45627A",
-  infoBg: "#E2EAF1",
+  info: "#3A5A6E",
+  infoBg: "#E3EBEE",
 };
 
 export const fonts = {

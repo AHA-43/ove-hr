@@ -51,7 +51,7 @@ function Item({ n }: { n: AppNotification }) {
   const target = n.kind === "schedule_published" ? "/(tabs)/schedule" : "/(tabs)/leave";
   return (
     <Pressable accessibilityRole="button" onPress={() => router.navigate(target)}>
-      <Card style={!n.read_at ? { borderColor: colors.accent, backgroundColor: "#FFFBF6" } : undefined}>
+      <Card style={!n.read_at ? { borderColor: colors.accent, backgroundColor: "#F7F8F1" } : undefined}>
         <Row style={{ alignItems: "flex-start", gap: space(3) }}>
           <Ionicons name={ic.name} size={28} color={ic.color} />
           <View style={{ flex: 1 }}>
