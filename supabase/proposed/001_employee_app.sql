@@ -161,6 +161,17 @@ grant select, insert, update, delete on public.push_tokens to authenticated;
 create policy "own_push_tokens" on public.push_tokens
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+-- A phone's token moves to whoever logs in on it (a shared device must not
+-- keep notifying the previous employee). RLS alone can't reassign another
+-- user's row, so this runs as definer and only ever assigns to the caller.
+create or replace function public.register_push_token(p_token text, p_platform text)
+returns void language sql security definer set search_path = public as $$
+  insert into public.push_tokens (token, user_id, platform, updated_at)
+  values (p_token, auth.uid(), coalesce(p_platform, ''), now())
+  on conflict (token) do update
+    set user_id = excluded.user_id, platform = excluded.platform, updated_at = now()
+$$;
+
 -- ---------- 5. Triggers that create notifications ----------
 create or replace function public.notify_leave_decision() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -208,9 +219,11 @@ revoke all on function public.my_leaves(text, text) from public, anon;
 revoke all on function public.my_published_weeks() from public, anon;
 revoke all on function public.submit_leave_request(text, date, date, text) from public, anon;
 revoke all on function public.cancel_leave_request(uuid) from public, anon;
+revoke all on function public.register_push_token(text, text) from public, anon;
 grant execute on function public.my_employee(), public.my_profile(),
   public.my_roster(text, text), public.my_leaves(text, text), public.my_published_weeks(),
-  public.submit_leave_request(text, date, date, text), public.cancel_leave_request(uuid)
+  public.submit_leave_request(text, date, date, text), public.cancel_leave_request(uuid),
+  public.register_push_token(text, text)
   to authenticated;
 revoke all on function public.notify_leave_decision() from public, anon, authenticated;
 revoke all on function public.notify_schedule_published() from public, anon, authenticated;

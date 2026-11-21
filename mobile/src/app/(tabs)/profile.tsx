@@ -1,0 +1,101 @@
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Alert, View } from "react-native";
+import { Button, Card, Row, Screen, Text, Title } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import { DAYS, longDate, t12 } from "@/lib/dates";
+import { colors, space } from "@/lib/theme";
+
+export default function Profile() {
+  const { profile, session, signOut } = useAuth();
+  const [busy, setBusy] = useState(false);
+  if (!profile) return null;
+
+  const rows: [React.ComponentProps<typeof Ionicons>["name"], string, string][] = [
+    ["briefcase-outline", "المسمى الوظيفي", profile.position || "—"],
+    ["storefront-outline", "الفرع", profile.branch || "—"],
+    ["people-outline", "الفئة", profile.cat || "—"],
+    ["mail-outline", "البريد الإلكتروني", session?.user.email ?? "—"],
+    ["call-outline", "الجوال", profile.phone || "—"],
+    [
+      "time-outline",
+      "الوردية الأساسية",
+      profile.shift_in && profile.shift_out ? `${t12(profile.shift_in)} ← ${t12(profile.shift_out)}` : "—",
+    ],
+    ["cafe-outline", "الراحة الأسبوعية", profile.rest_day !== "" ? (DAYS[+profile.rest_day] ?? "—") : "بدون يوم ثابت"],
+    ["calendar-outline", "تاريخ المباشرة", profile.start_date ? longDate(profile.start_date) : "—"],
+    ["airplane-outline", "رصيد الإجازة السنوي", profile.annual_leave ? `${profile.annual_leave} يوم` : "—"],
+  ];
+
+  function logout() {
+    Alert.alert("تسجيل الخروج", "هل تريد تسجيل الخروج؟", [
+      { text: "تراجع", style: "cancel" },
+      {
+        text: "خروج",
+        style: "destructive",
+        onPress: async () => {
+          setBusy(true);
+          try {
+            await signOut();
+          } finally {
+            setBusy(false);
+          }
+        },
+      },
+    ]);
+  }
+
+  return (
+    <Screen>
+      <Title>حسابي</Title>
+      <Card style={{ alignItems: "center", paddingVertical: space(6) }}>
+        <View
+          style={{
+            width: 76,
+            height: 76,
+            borderRadius: 38,
+            backgroundColor: colors.surfaceAlt,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text weight="bold" style={{ fontSize: 30, color: colors.primary }}>
+            {profile.name.trim().charAt(0)}
+          </Text>
+        </View>
+        <Text weight="bold" style={{ fontSize: 22, marginTop: space(3) }}>
+          {profile.name}
+        </Text>
+      </Card>
+
+      <Card>
+        {rows.map(([icon, label, value], i) => (
+          <Row
+            key={label}
+            style={{
+              paddingVertical: space(3),
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: colors.border,
+              gap: space(3),
+            }}
+          >
+            <Ionicons name={icon} size={22} color={colors.primary} />
+            <Text style={{ color: colors.muted, flex: 1 }}>{label}</Text>
+            <Text weight="medium" style={{ flexShrink: 1 }}>
+              {value}
+            </Text>
+          </Row>
+        ))}
+      </Card>
+      <Text style={{ color: colors.muted, textAlign: "center", marginBottom: space(4), fontSize: 14 }}>
+        لتعديل بياناتك تواصل مع الموارد البشرية.
+      </Text>
+
+      <View style={{ gap: space(3) }}>
+        <Button title="سياسة الخصوصية" variant="outline" icon="shield-checkmark-outline" onPress={() => router.push("/privacy")} />
+        <Button title="تسجيل الخروج" variant="danger" icon="log-out-outline" onPress={logout} loading={busy} />
+      </View>
+    </Screen>
+  );
+}
