@@ -12,6 +12,6 @@
 
 The editor rejects `--` comment lines, so 003 to 006 and the audit contain none.
 The Bengali and Nepali policy wording was written by an AI assistant and should be reviewed by a native speaker.
-003 stops with `EXPECTED_EXACTLY_ONE_OWNER` unless exactly one account owns employee rows.
+003 allows only the owner account alhssn1422@gmail.com to link employees (stops with `OWNER_ACCOUNT_NOT_FOUND` if that account is missing).
 To allow a second HR account later:
 `insert into public.hr_owners (user_id) select id from auth.users where email = '<email>';`

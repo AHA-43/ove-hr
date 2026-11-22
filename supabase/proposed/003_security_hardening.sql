@@ -1,7 +1,7 @@
 do $$
 begin
-  if (select count(distinct owner_id) from public.employees) <> 1 then
-    raise exception 'EXPECTED_EXACTLY_ONE_OWNER';
+  if (select count(*) from auth.users where lower(email) = lower('alhssn1422@gmail.com')) <> 1 then
+    raise exception 'OWNER_ACCOUNT_NOT_FOUND';
   end if;
 end $$;
 
@@ -13,7 +13,7 @@ alter table public.hr_owners enable row level security;
 revoke all on public.hr_owners from anon, authenticated;
 
 insert into public.hr_owners (user_id)
-select distinct owner_id from public.employees
+select id from auth.users where lower(email) = lower('alhssn1422@gmail.com')
 on conflict do nothing;
 
 create or replace function public.my_employee()
