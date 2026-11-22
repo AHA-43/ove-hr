@@ -189,6 +189,7 @@ export const en = {
   "br.no_punch": "No punch yet",
   "br.call": "Call {name}",
   "prof.btn_branches": "Branches (manager)",
+  "notif.penalty": "A penalty was recorded",
   "prof.title": "My profile",
   "prof.position": "Job title",
   "prof.branch": "Branch",

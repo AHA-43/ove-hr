@@ -189,6 +189,7 @@ export const ar: Record<Key, string> = {
   "br.no_punch": "لم يبصم بعد",
   "br.call": "اتصال بـ {name}",
   "prof.btn_branches": "الفروع (مدير)",
+  "notif.penalty": "تم تسجيل جزاء",
   "prof.title": "حسابي",
   "prof.position": "المسمى الوظيفي",
   "prof.branch": "الفرع",

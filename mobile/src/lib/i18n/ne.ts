@@ -189,6 +189,7 @@ export const ne: Record<Key, string> = {
   "br.no_punch": "अझै पन्च छैन",
   "br.call": "{name} लाई कल",
   "prof.btn_branches": "शाखाहरू (प्रबन्धक)",
+  "notif.penalty": "एउटा जरिवाना दर्ता भयो",
   "prof.title": "मेरो प्रोफाइल",
   "prof.position": "पद",
   "prof.branch": "शाखा",

@@ -220,6 +220,7 @@ export function localizeNotification(n: AppNotification): { title: string; body:
     "swap_assigned",
     "advance_approved",
     "advance_rejected",
+    "penalty",
   ].includes(n.kind);
   const title = known ? tr(titleKey) : n.title;
   const b = n.body || "";

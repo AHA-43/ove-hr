@@ -189,6 +189,7 @@ export const bn: Record<Key, string> = {
   "br.no_punch": "এখনো পাঞ্চ নেই",
   "br.call": "{name}-কে কল",
   "prof.btn_branches": "শাখা (ম্যানেজার)",
+  "notif.penalty": "একটি জরিমানা নথিভুক্ত হয়েছে",
   "prof.title": "আমার প্রোফাইল",
   "prof.position": "পদবি",
   "prof.branch": "শাখা",
