@@ -1,0 +1,6 @@
+// Cloudflare Worker that serves the web version: npm run deploy:web (needs CLOUDFLARE_API_TOKEN)
+{
+  "name": "ove-hr",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+}

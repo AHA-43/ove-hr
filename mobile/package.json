@@ -39,7 +39,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "deploy:web": "expo export -p web --output-dir dist && rm -f dist/metadata.json && npx -y wrangler@4 deploy"
   },
   "private": true
 }
