@@ -2,7 +2,17 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { Button, Card, Empty, ErrorState, Loading, Row, Screen, StatusBadge, Text, Title } from "@/components/ui";
-import { cancelLeaveRequest, friendlyError, getLeaveRequests, typeLabel, type LeaveRequest } from "@/lib/api";
+import {
+  cancelAdvance,
+  cancelLeaveRequest,
+  friendlyError,
+  getAdvances,
+  getLeaveRequests,
+  sar,
+  typeLabel,
+  type AdvanceRequest,
+  type LeaveRequest,
+} from "@/lib/api";
 import { daysLabel, diffDays, shortDate, timeAgo } from "@/lib/dates";
 import { arrow, tr } from "@/lib/i18n";
 import { colors, space } from "@/lib/theme";
@@ -10,16 +20,39 @@ import { useAsync } from "@/lib/useAsync";
 
 export default function LeaveList() {
   const { data, error, loading, refreshing, refresh, retry } = useAsync(getLeaveRequests);
+  const adv = useAsync(() => getAdvances().catch(() => [] as AdvanceRequest[]));
   const pending = data?.filter((r) => r.status === "pending").length ?? 0;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
+    <Screen
+      refreshing={refreshing}
+      onRefresh={() => {
+        refresh();
+        adv.refresh();
+      }}
+    >
       <Title sub={data ? (pending ? tr("leave.sub_pending", { n: pending }) : tr("leave.sub_none")) : undefined}>
-        {tr("leave.title")}
+        {tr("req.title")}
       </Title>
       <View style={{ marginBottom: space(4) }}>
         <Button title={tr("leave.btn_new")} icon="add-circle-outline" onPress={() => router.push("/leave-new")} />
+        <View style={{ height: space(3) }} />
+        <Button title={tr("adv.btn_new")} variant="outline" icon="cash-outline" onPress={() => router.push("/advance-new")} />
       </View>
+
+      {adv.data?.length ? (
+        <View style={{ marginBottom: space(2) }}>
+          <Text weight="bold" style={{ fontSize: 18, marginBottom: space(2) }}>
+            {tr("adv.title")}
+          </Text>
+          {adv.data.map((r) => (
+            <AdvanceCard key={r.id} r={r} onChanged={adv.retry} />
+          ))}
+          <Text weight="bold" style={{ fontSize: 18, marginTop: space(2), marginBottom: space(2) }}>
+            {tr("leave.title")}
+          </Text>
+        </View>
+      ) : null}
 
       {loading ? (
         <Loading />
@@ -70,6 +103,55 @@ function RequestCard({ r, onChanged }: { r: LeaveRequest; onChanged: () => void 
       <Text>
         {shortDate(r.from_d)} {arrow()} {shortDate(r.to_d)} · {daysLabel(days)}
       </Text>
+      {r.reason ? <Text style={{ color: colors.muted, marginTop: space(1) }}>{r.reason}</Text> : null}
+      {r.decision_note ? (
+        <Text style={{ color: r.status === "rejected" ? colors.danger : colors.success, marginTop: space(1) }}>
+          {tr("common.admin_note", { note: r.decision_note })}
+        </Text>
+      ) : null}
+      <Text style={{ color: colors.muted, fontSize: 13, marginTop: space(2) }}>{tr("leave.sent", { when: timeAgo(r.created_at) })}</Text>
+      {r.status === "pending" ? (
+        <View style={{ marginTop: space(3) }}>
+          <Button title={tr("common.cancel_request")} variant="danger" icon="trash-outline" onPress={cancel} loading={busy} />
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+function AdvanceCard({ r, onChanged }: { r: AdvanceRequest; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+
+  function cancel() {
+    Alert.alert(tr("common.cancel_request"), tr("leave.cancel_msg"), [
+      { text: tr("common.dismiss"), style: "cancel" },
+      {
+        text: tr("common.cancel_request"),
+        style: "destructive",
+        onPress: async () => {
+          setBusy(true);
+          try {
+            await cancelAdvance(r.id);
+            onChanged();
+          } catch (e) {
+            Alert.alert(tr("common.cancel_failed"), friendlyError(e));
+          } finally {
+            setBusy(false);
+          }
+        },
+      },
+    ]);
+  }
+
+  return (
+    <Card>
+      <Row style={{ justifyContent: "space-between", marginBottom: space(2) }}>
+        <Text weight="bold" style={{ fontSize: 18 }}>
+          {tr("adv.card", { amount: sar(r.amount) })}
+        </Text>
+        <StatusBadge status={r.status} />
+      </Row>
+      <Text>{tr("adv.preview", { amount: sar(r.amount / r.months), months: r.months })}</Text>
       {r.reason ? <Text style={{ color: colors.muted, marginTop: space(1) }}>{r.reason}</Text> : null}
       {r.decision_note ? (
         <Text style={{ color: r.status === "rejected" ? colors.danger : colors.success, marginTop: space(1) }}>

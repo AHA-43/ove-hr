@@ -59,7 +59,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: tr("tabs.home"), tabBarIcon: icon("home-outline") }} />
       <Tabs.Screen name="schedule" options={{ title: tr("tabs.schedule"), tabBarIcon: icon("calendar-outline") }} />
-      <Tabs.Screen name="leave" options={{ title: tr("tabs.leave"), tabBarIcon: icon("airplane-outline") }} />
+      <Tabs.Screen name="leave" options={{ title: tr("tabs.leave"), tabBarIcon: icon("document-text-outline") }} />
       <Tabs.Screen name="notifications" options={{ title: tr("tabs.notifications"), tabBarIcon: icon("notifications-outline") }} />
       <Tabs.Screen name="profile" options={{ title: tr("tabs.profile"), tabBarIcon: icon("person-outline") }} />
     </Tabs>

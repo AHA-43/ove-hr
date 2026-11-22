@@ -63,6 +63,8 @@ export function friendlyError(e: unknown): string {
   if (msg.includes("BAD_COLLEAGUE")) return tr("err.bad_colleague");
   if (msg.includes("BAD_DATE")) return tr("err.bad_date");
   if (msg.includes("DUPLICATE")) return tr("err.duplicate");
+  if (msg.includes("ADV_PENDING")) return tr("err.adv_pending");
+  if (msg.includes("BAD_AMOUNT")) return tr("err.bad_amount");
   if (/network|fetch/i.test(msg)) return tr("err.network");
   return tr("err.unexpected");
 }
@@ -216,6 +218,8 @@ export function localizeNotification(n: AppNotification): { title: string; body:
     "swap_approved",
     "swap_rejected",
     "swap_assigned",
+    "advance_approved",
+    "advance_rejected",
   ].includes(n.kind);
   const title = known ? tr(titleKey) : n.title;
   const b = n.body || "";
@@ -223,6 +227,8 @@ export function localizeNotification(n: AppNotification): { title: string; body:
   let m: RegExpMatchArray | null;
   if ((m = b.match(new RegExp(`^(.+?) · ${D} إلى ${D}(?: · (.+))?$`))))
     return { title, body: [tr("notif.body_leave", { type: typeLabel(m[1]), from: m[2], to: m[3] }), m[4]].filter(Boolean).join(" · ") };
+  if ((m = b.match(/^سلفة ([\d.]+) ريال · (\d+) شهر(?: · (.+))?$/)))
+    return { title, body: [tr("notif.body_advance", { amount: m[1], months: m[2] }), m[3]].filter(Boolean).join(" · ") };
   if ((m = b.match(new RegExp(`^جدول الأسبوع الذي يبدأ ${D}$`)))) return { title, body: tr("notif.body_schedule", { date: m[1] }) };
   if ((m = b.match(new RegExp(`^بدّلت الإدارة ورديتك مع (.*) يوم ${D}$`))))
     return { title, body: tr("notif.body_swap_assigned", { name: m[1], date: m[2] }) };
@@ -256,3 +262,32 @@ export async function getPolicyTx(lang: "bn" | "ne"): Promise<PolicyTx | null> {
     return null;
   }
 }
+
+// ---------- Salary advances (سلفة) ----------
+export type AdvanceRequest = {
+  id: string;
+  amount: number;
+  months: number;
+  reason: string;
+  status: LeaveStatus;
+  decision_note: string;
+  created_at: string;
+};
+
+export async function getAdvances(): Promise<AdvanceRequest[]> {
+  const { data, error } = await supabase
+    .from("advance_requests")
+    .select("id,amount,months,reason,status,decision_note,created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return ((data || []) as AdvanceRequest[]).map((r) => ({ ...r, amount: Number(r.amount) }));
+}
+
+export const submitAdvance = (amount: number, months: number, reason: string) =>
+  rpc<string>("submit_advance_request", { p_amount: amount, p_months: months, p_reason: reason });
+
+export const cancelAdvance = (id: string) => rpc<void>("cancel_advance_request", { p_id: id });
+
+/** Amount in riyals, without trailing ".00". */
+export const sar = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });

@@ -65,6 +65,7 @@ function Root() {
       <Stack.Screen name="privacy" options={{ title: tr("nav.privacy") }} />
       <Stack.Screen name="penalties" options={{ title: tr("nav.penalties") }} />
       <Stack.Screen name="attendance" options={{ title: tr("nav.attendance") }} />
+      <Stack.Screen name="advance-new" options={{ title: tr("adv.btn_new"), presentation: "modal" }} />
       <Stack.Screen name="swap-new" options={{ title: tr("nav.swap"), presentation: "modal" }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
     </Stack>
