@@ -8,7 +8,7 @@ export type DocLevel = "expired" | "soon" | "warn" | "ok" | "missing";
 export type DocStatus = { label: string; text: string; level: DocLevel; days: number | null };
 
 /** Health certificate is required for active branch staff. */
-export const needsHC = (d: Details) => d.status !== "inactive" && d.cat === "موظف فرع";
+export const needsHC = (d: Details) => d.status !== "inactive" && d.cat === "موظف فرع" && d.nationality !== "سعودي";
 /** Iqama tracking applies to active non-Saudi branch staff. */
 export const needsIQ = (d: Details) => d.status !== "inactive" && d.cat === "موظف فرع" && d.nationality !== "سعودي";
 
