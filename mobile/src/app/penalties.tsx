@@ -1,21 +1,23 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View, type TextStyle } from "react-native";
 import { Card, Empty, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
-import { getPolicy, type PolicyBody } from "@/lib/api";
+import { getPolicy, getPolicyTx, type PolicyBody, type PolicyTx } from "@/lib/api";
 import { shortDate } from "@/lib/dates";
-import { FONT_FAMILIES, fontOf, tr, useI18n } from "@/lib/i18n";
+import { FONT_FAMILIES, fontOf, tr, useI18n, type Lang } from "@/lib/i18n";
 import { colors, radius, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 
 type Item = PolicyBody["sections"][number]["items"][number];
 type Bi = { ar: string; en: string };
 type W = "regular" | "medium" | "bold";
+/** A policy text in Arabic + English, plus the Bengali/Nepali wording `t` when it has been published. */
+type Txt = Bi & { t?: string };
 
 // Arabic-friendly matching: ignore diacritics and letter variants.
 const norm = (s: string) =>
   s
-    .replace(/[ً-ٟـ]/g, "")
+    .replace(/[\u064B-\u065F\u0640]/g, "")
     .replace(/[أإآ]/g, "ا")
     .replace(/ى/g, "ي")
     .replace(/ة/g, "ه")
@@ -29,37 +31,72 @@ function tone(k: string) {
   return { fg: colors.danger, bg: colors.dangerBg };
 }
 
+/** The same policy with the translation attached to every text (when there is one). */
+type Merged = {
+  note: Txt;
+  basis: Txt;
+  steps: Txt[];
+  codes: Record<string, Txt & { k: string }>;
+  plus: Record<string, Txt>;
+  sections: { id: string; title: Txt; items: (Item & { tt?: string })[] }[];
+};
+
+function merge(body: PolicyBody, tx: PolicyTx | null): Merged {
+  return {
+    note: { ...body.note, t: tx?.note },
+    basis: { ...body.basis, t: tx?.basis },
+    steps: body.steps.map((x, i) => ({ ...x, t: tx?.steps[i] })),
+    codes: Object.fromEntries(Object.entries(body.codes).map(([k, v]) => [k, { ...v, t: tx?.codes[k] }])),
+    plus: Object.fromEntries(Object.entries(body.plus).map(([k, v]) => [k, { ...v, t: tx?.plus[k] }])),
+    sections: body.sections.map((sec, si) => ({
+      id: sec.id,
+      title: { ar: sec.ar, en: sec.en, t: tx?.sections[si]?.t },
+      items: sec.items.map((it) => ({ ...it, tt: tx?.sections[si]?.items.find((x) => x.n === it.n)?.t })),
+    })),
+  };
+}
+
 /**
- * The policy text exists in Arabic and English. Arabic users read Arabic first, everyone else English first;
- * the other version stays underneath as the reference. Policy text always uses fonts that cover Arabic and Latin.
+ * Arabic users read Arabic first with English under it. Bengali/Nepali users read their own language first with English
+ * under it. Everyone else reads English first with Arabic under it. Policy text in Arabic/English always uses fonts
+ * that cover Arabic and Latin; the translated wording uses the app font for its script.
  */
-function useViews() {
+function useView() {
   const { lang } = useI18n();
-  const first: keyof Bi = lang === "ar" ? "ar" : "en";
-  const second: keyof Bi = first === "ar" ? "en" : "ar";
-  const pol = (w: W = "regular") => ({ fontFamily: FONT_FAMILIES.ar[w] }); // Tajawal: Arabic + Latin
-  const sub = (k: keyof Bi) =>
-    k === "ar"
-      ? { writingDirection: "rtl" as const, textAlign: "right" as const }
-      : { writingDirection: "ltr" as const, textAlign: "left" as const };
-  return { lang, first, second, pol, sub };
+  const rtlLang = lang === "ar";
+  const own = (w: W): TextStyle => ({ fontFamily: fontOf(w), writingDirection: rtlLang ? "rtl" : "ltr" });
+  const lat = (w: W = "regular"): TextStyle => ({ fontFamily: FONT_FAMILIES.ar[w] });
+  const dir = (rtl: boolean): TextStyle => (rtl ? { writingDirection: "rtl", textAlign: "right" } : { writingDirection: "ltr", textAlign: "left" });
+  /** [primary text, primary style, secondary text, secondary style] */
+  function pair(o: Txt, w: W = "regular") {
+    if (lang === "ar") return { a: o.ar, as: [lat(w), dir(true)], b: o.en, bs: [lat(), dir(false)] };
+    if ((lang === "bn" || lang === "ne") && o.t) return { a: o.t, as: [own(w)], b: o.en, bs: [lat(), dir(false)] };
+    return { a: o.en, as: [lat(w), dir(false)], b: o.ar, bs: [lat(), dir(true)] };
+  }
+  return { lang: lang as Lang, pair };
 }
 
 export default function Penalties() {
-  const { data, error, loading, refreshing, refresh, retry } = useAsync(() => getPolicy("penalties"));
-  const { lang, first, second, pol, sub } = useViews();
+  const { lang } = useI18n();
+  const { data, error, loading, refreshing, refresh, retry } = useAsync(async () => {
+    const [policy, tx] = await Promise.all([getPolicy("penalties"), lang === "bn" || lang === "ne" ? getPolicyTx(lang) : Promise.resolve(null)]);
+    return policy ? { title: policy.title, updated_at: policy.updated_at, hasTx: !!tx, m: merge(policy.body, tx) } : null;
+  }, [lang]);
+  const { pair } = useView();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const body = data?.body;
   const nq = norm(q);
+  const m = data?.m;
 
   const view = useMemo(() => {
-    if (!body) return [];
-    return body.sections.map((sec) => ({
+    if (!m) return [];
+    return m.sections.map((sec) => ({
       sec,
-      items: nq ? sec.items.filter((i) => norm(i.ar).includes(nq) || i.en.toLowerCase().includes(nq)) : sec.items,
+      items: nq
+        ? sec.items.filter((i) => norm(i.ar).includes(nq) || i.en.toLowerCase().includes(nq) || (i.tt ?? "").toLowerCase().includes(nq))
+        : sec.items,
     }));
-  }, [body, nq]);
+  }, [m, nq]);
   const matches = view.reduce((a, v) => a + v.items.length, 0);
 
   return (
@@ -68,18 +105,17 @@ export default function Penalties() {
         <Loading />
       ) : error ? (
         <ErrorState error={error} onRetry={retry} />
-      ) : !body ? (
+      ) : !data || !m ? (
         <Empty icon="document-text-outline" title={tr("pen.empty_title")} hint={tr("pen.empty_hint")} />
       ) : (
         <>
           <Card style={{ backgroundColor: colors.surfaceAlt, borderColor: colors.surfaceAlt }}>
-            <Text weight="bold" style={[{ fontSize: 17 }, pol("bold")]}>
-              {first === "ar" ? data?.title : "Disciplinary Penalties Policy"}
+            <Text weight="bold" style={{ fontSize: 17 }}>
+              {tr("nav.penalties")}
             </Text>
-            <Text style={[{ marginTop: space(2), lineHeight: 24 }, pol(), sub(first)]}>{body.note[first]}</Text>
-            <Text style={[styles.sub, pol(), sub(second)]}>{body.note[second]}</Text>
-            <Text style={[styles.sub, { marginTop: space(2) }, pol(), sub(first)]}>{body.basis[first]}</Text>
-            {lang === "bn" || lang === "ne" ? (
+            <NoteLines t={m.note} style={{ marginTop: space(2), lineHeight: 24 }} />
+            <NoteLines t={m.basis} small style={{ marginTop: space(2) }} />
+            {(lang === "bn" || lang === "ne") && !data.hasTx ? (
               <Text style={{ color: colors.warning, fontSize: 13, marginTop: space(2) }}>{tr("pen.note_langs")}</Text>
             ) : null}
           </Card>
@@ -100,6 +136,7 @@ export default function Penalties() {
             view.map(({ sec, items }) => {
               if (nq && !items.length) return null;
               const expanded = nq ? true : !!open[sec.id];
+              const h = pair(sec.title, "bold");
               return (
                 <View key={sec.id} style={{ marginBottom: space(3) }}>
                   <Pressable
@@ -109,10 +146,10 @@ export default function Penalties() {
                     style={({ pressed }) => [styles.head, pressed && { opacity: 0.85 }]}
                   >
                     <View style={{ flex: 1 }}>
-                      <Text weight="bold" style={[{ color: colors.onPrimary, fontSize: 17 }, pol("bold"), sub(first)]}>
-                        {sec[first]}
+                      <Text weight="bold" style={[{ color: colors.onPrimary, fontSize: 17 }, ...h.as]}>
+                        {h.a}
                       </Text>
-                      <Text style={[styles.sub, { color: "rgba(255,255,255,0.8)" }, pol(), sub(second)]}>{sec[second]}</Text>
+                      <Text style={[styles.sub, { color: "rgba(255,255,255,0.8)" }, ...h.bs]}>{h.b}</Text>
                     </View>
                     <View style={styles.count}>
                       <Text weight="bold" style={{ color: colors.primary, fontSize: 14 }}>
@@ -124,7 +161,7 @@ export default function Penalties() {
                   {expanded ? (
                     <View style={{ marginTop: space(2) }}>
                       {items.map((it) => (
-                        <Offence key={it.n} it={it} body={body} />
+                        <Offence key={it.n} it={it} m={m} />
                       ))}
                     </View>
                   ) : null}
@@ -134,7 +171,7 @@ export default function Penalties() {
           )}
 
           <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center", marginTop: space(2) }}>{tr("pen.source")}</Text>
-          {data?.updated_at ? (
+          {data.updated_at ? (
             <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center" }}>
               {tr("pen.updated", { date: `${shortDate(data.updated_at.slice(0, 10))} ${data.updated_at.slice(0, 4)}` })}
             </Text>
@@ -145,10 +182,23 @@ export default function Penalties() {
   );
 }
 
-function Offence({ it, body }: { it: Item; body: PolicyBody }) {
-  const { first, second, pol, sub } = useViews();
+function NoteLines({ t, style, small }: { t: Txt; style?: TextStyle; small?: boolean }) {
+  const { pair } = useView();
+  const x = pair(t);
+  return (
+    <>
+      <Text style={[small ? { color: colors.muted, fontSize: 13 } : null, style, ...x.as]}>{x.a}</Text>
+      <Text style={[styles.sub, ...x.bs]}>{x.b}</Text>
+    </>
+  );
+}
+
+function Offence({ it, m }: { it: Item & { tt?: string }; m: Merged }) {
+  const { pair } = useView();
   const single = it.p.length === 1;
-  const plus = it.plus ? body.plus[it.plus] : null;
+  const plus = it.plus ? m.plus[it.plus] : null;
+  const body = pair({ ar: it.ar, en: it.en, t: it.tt }, "medium");
+  const pl = plus ? pair(plus) : null;
   return (
     <Card>
       <Row style={{ alignItems: "flex-start", gap: space(3) }}>
@@ -158,39 +208,40 @@ function Offence({ it, body }: { it: Item; body: PolicyBody }) {
           </Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text weight="medium" style={[{ lineHeight: 26 }, pol("medium"), sub(first)]}>
-            {it[first]}
+          <Text weight="medium" style={[{ lineHeight: 26 }, ...body.as]}>
+            {body.a}
           </Text>
-          <Text style={[styles.sub, pol(), sub(second)]}>{it[second]}</Text>
+          <Text style={[styles.sub, ...body.bs]}>{body.b}</Text>
         </View>
       </Row>
       <View style={{ marginTop: space(3), gap: space(2) }}>
         {it.p.map((code, i) => {
-          const c = body.codes[code];
+          const c = m.codes[code];
           const t = tone(c?.k ?? "pct");
-          const step: Bi = single ? { ar: "الجزاء", en: "Penalty" } : body.steps[i];
+          const step = single ? null : pair(m.steps[i], "bold");
+          const pen = c ? pair(c, "bold") : null;
           return (
             <View key={i} style={styles.pen}>
               <View style={styles.step}>
-                <Text weight="bold" style={[{ fontSize: 14 }, pol("bold")]}>
-                  {single ? tr("pen.penalty") : step?.[first]}
+                <Text weight="bold" style={[{ fontSize: 14 }, ...(step?.as ?? [])]}>
+                  {single ? tr("pen.penalty") : step?.a}
                 </Text>
-                <Text style={[styles.sub, { marginTop: 0, fontSize: 12 }, pol(), sub(second)]}>{step?.[second]}</Text>
+                <Text style={[styles.sub, { marginTop: 0, fontSize: 12 }, ...(step?.bs ?? [])]}>{single ? "" : step?.b}</Text>
               </View>
               <View style={[styles.pill, { backgroundColor: t.bg }]}>
-                <Text weight="bold" style={[{ color: t.fg, fontSize: 14, lineHeight: 22 }, pol("bold"), sub(first)]}>
-                  {c?.[first] ?? code}
+                <Text weight="bold" style={[{ color: t.fg, fontSize: 14, lineHeight: 22 }, ...(pen?.as ?? [])]}>
+                  {pen?.a ?? code}
                 </Text>
-                <Text style={[styles.sub, { color: t.fg, marginTop: 0, fontSize: 12 }, pol(), sub(second)]}>{c?.[second] ?? ""}</Text>
+                <Text style={[styles.sub, { color: t.fg, marginTop: 0, fontSize: 12 }, ...(pen?.bs ?? [])]}>{pen?.b ?? ""}</Text>
               </View>
             </View>
           );
         })}
       </View>
-      {plus ? (
+      {pl ? (
         <View style={{ marginTop: space(3) }}>
-          <Text style={[{ color: colors.muted, fontSize: 13, lineHeight: 20 }, pol(), sub(first)]}>{plus[first]}</Text>
-          <Text style={[styles.sub, pol(), sub(second)]}>{plus[second]}</Text>
+          <Text style={[{ color: colors.muted, fontSize: 13, lineHeight: 20 }, ...pl.as]}>{pl.a}</Text>
+          <Text style={[styles.sub, ...pl.bs]}>{pl.b}</Text>
         </View>
       ) : null}
     </Card>

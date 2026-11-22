@@ -219,3 +219,23 @@ export function noteLabel(note: string): string {
   if (note === "راحة أسبوعية") return tr("cell.weekly_rest");
   return typeLabel(note);
 }
+
+/** Bengali / Nepali wording of the policy, stored as a separate row ('penalties.bn' / 'penalties.ne'). */
+export type PolicyTx = {
+  note: string;
+  basis: string;
+  steps: string[];
+  codes: Record<string, string>;
+  plus: Record<string, string>;
+  sections: { id: string; t: string; items: { n: number; t: string }[] }[];
+};
+
+/** Returns null when the translation hasn't been published (the screen then falls back to English + Arabic). */
+export async function getPolicyTx(lang: "bn" | "ne"): Promise<PolicyTx | null> {
+  try {
+    const p = await getPolicy(`penalties.${lang}`);
+    return (p?.body as unknown as PolicyTx) ?? null;
+  } catch {
+    return null;
+  }
+}
