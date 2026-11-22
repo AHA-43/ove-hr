@@ -291,3 +291,30 @@ export const cancelAdvance = (id: string) => rpc<void>("cancel_advance_request",
 
 /** Amount in riyals, without trailing ".00". */
 export const sar = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+// ---------- Branch manager view (read-only; only for employees HR marked as branch managers) ----------
+export type TeamMember = Profile & { emp_id: string };
+
+export async function isBranchManager(): Promise<boolean> {
+  try {
+    return !!(await rpc<boolean>("is_branch_manager"));
+  } catch {
+    return false;
+  }
+}
+
+export async function getTeamWeek(from: string, to: string) {
+  const [team, roster, leaves, att] = await Promise.all([
+    rpc<TeamMember[]>("mgr_team"),
+    rpc<{ emp_id: string; d: string; cell: RosterCell }[]>("mgr_roster", { p_from: from, p_to: to }),
+    rpc<(Leave & { emp_id: string })[]>("mgr_leaves", { p_from: from, p_to: to }),
+    rpc<{ emp_id: string; d: string; punches: string[] }[]>("mgr_attendance", { p_from: from, p_to: to }),
+  ]);
+  const rosterBy: Record<string, Record<string, RosterCell>> = {};
+  for (const r of roster || []) (rosterBy[r.emp_id] ??= {})[r.d] = r.cell;
+  const leavesBy: Record<string, Leave[]> = {};
+  for (const l of leaves || []) (leavesBy[l.emp_id] ??= []).push(l);
+  const punchBy: Record<string, string[]> = {};
+  for (const a of att || []) punchBy[`${a.emp_id}|${a.d}`] = [...(a.punches || [])].sort();
+  return { team: team || [], rosterBy, leavesBy, punchBy };
+}

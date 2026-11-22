@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { Button, Card, Row, Screen, Text, Title } from "@/components/ui";
-import { getDetails, getIds } from "@/lib/api";
+import { getDetails, getIds, isBranchManager } from "@/lib/api";
 import { documentsOf, toneOf } from "@/lib/documents";
 import { useAsync } from "@/lib/useAsync";
 import { useAuth } from "@/lib/auth";
@@ -17,6 +17,7 @@ export default function Profile() {
   const [busy, setBusy] = useState(false);
   const details = useAsync(() => getDetails().catch(() => null));
   const ids = useAsync(() => getIds().catch(() => null));
+  const manager = useAsync(isBranchManager);
   const idRows: [string, string][] = ids.data
     ? ([
         [tr("ids.name_en"), ids.data.name_en],
@@ -156,6 +157,9 @@ export default function Profile() {
       </Card>
 
       <View style={{ gap: space(3) }}>
+        {manager.data ? (
+          <Button title={tr("prof.btn_branches")} icon="business-outline" onPress={() => router.push("/branches")} />
+        ) : null}
         <Button title={tr("prof.btn_att")} variant="outline" icon="finger-print-outline" onPress={() => router.push("/attendance")} />
         <Button title={tr("prof.btn_pen")} variant="outline" icon="document-text-outline" onPress={() => router.push("/penalties")} />
         <Button title={tr("prof.btn_priv")} variant="outline" icon="shield-checkmark-outline" onPress={() => router.push("/privacy")} />
