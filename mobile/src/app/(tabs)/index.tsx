@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Button, Card, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
+import { InstallHint } from "@/components/InstallHint";
 import { getDetails, getLeaveRequests, getLeaves, getNotifications, getRoster, noteLabel } from "@/lib/api";
 import { arrow, tr } from "@/lib/i18n";
 import { alertsOf, toneOf } from "@/lib/documents";
@@ -43,6 +44,7 @@ export default function Home() {
         </Text>
         {profile?.branch ? <Text style={{ color: colors.muted }}>{profile.branch}</Text> : null}
       </View>
+      <InstallHint />
 
       {loading ? (
         <Loading />
