@@ -34,10 +34,15 @@ export function tr(key: Key, vars?: Record<string, string | number>): string {
   return s;
 }
 
+const ARABIC_LATIN =
+  Platform.OS === "web"
+    ? { regular: "Thmanyah_400", medium: "Thmanyah_500", bold: "Thmanyah_700" }
+    : { regular: "IBMPlexSansArabic_400Regular", medium: "IBMPlexSansArabic_500Medium", bold: "IBMPlexSansArabic_700Bold" };
+
 /** Each script needs a font that has its letters; IBM Plex Sans Arabic covers Arabic and Latin only. */
 export const FONT_FAMILIES: Record<Lang, { regular: string; medium: string; bold: string }> = {
-  ar: { regular: "IBMPlexSansArabic_400Regular", medium: "IBMPlexSansArabic_500Medium", bold: "IBMPlexSansArabic_700Bold" },
-  en: { regular: "IBMPlexSansArabic_400Regular", medium: "IBMPlexSansArabic_500Medium", bold: "IBMPlexSansArabic_700Bold" },
+  ar: ARABIC_LATIN,
+  en: ARABIC_LATIN,
   bn: { regular: "NotoSansBengali_400Regular", medium: "NotoSansBengali_500Medium", bold: "NotoSansBengali_700Bold" },
   ne: { regular: "NotoSansDevanagari_400Regular", medium: "NotoSansDevanagari_500Medium", bold: "NotoSansDevanagari_700Bold" },
 };

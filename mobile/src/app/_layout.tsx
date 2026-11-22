@@ -6,6 +6,7 @@ import {
 } from "@expo-google-fonts/noto-sans-devanagari";
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_700Bold, useFonts } from "@expo-google-fonts/ibm-plex-sans-arabic";
 import { Stack } from "expo-router";
+import { Platform } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -14,11 +15,21 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { fontOf, I18nProvider, tr, useI18n } from "@/lib/i18n";
 import { colors } from "@/lib/theme";
 
+/** Thmanyah Sans is used with the publisher's written permission; it ships as web fonts only, so phones use IBM Plex. */
+const THMANYAH = Platform.OS === "web"
+  ? {
+      Thmanyah_400: require("../../assets/fonts/thmanyah-sans-Regular.woff2"),
+      Thmanyah_500: require("../../assets/fonts/thmanyah-sans-Medium.woff2"),
+      Thmanyah_700: require("../../assets/fonts/thmanyah-sans-Bold.woff2"),
+    }
+  : {};
+
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Root() {
   const { ready } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
+    ...THMANYAH,
     IBMPlexSansArabic_400Regular,
     IBMPlexSansArabic_500Medium,
     IBMPlexSansArabic_700Bold,
