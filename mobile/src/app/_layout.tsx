@@ -47,6 +47,7 @@ function Root() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="leave-new" options={{ title: "طلب إجازة جديد", presentation: "modal" }} />
       <Stack.Screen name="privacy" options={{ title: "سياسة الخصوصية" }} />
+      <Stack.Screen name="penalties" options={{ title: "لائحة الجزاءات" }} />
       <Stack.Screen name="attendance" options={{ title: "سجل الحضور" }} />
       <Stack.Screen name="swap-new" options={{ title: "طلب تبديل وردية", presentation: "modal" }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />

@@ -120,6 +120,7 @@ export default function Profile() {
 
       <View style={{ gap: space(3) }}>
         <Button title="سجل الحضور" variant="outline" icon="finger-print-outline" onPress={() => router.push("/attendance")} />
+        <Button title="لائحة الجزاءات" variant="outline" icon="document-text-outline" onPress={() => router.push("/penalties")} />
         <Button title="سياسة الخصوصية" variant="outline" icon="shield-checkmark-outline" onPress={() => router.push("/privacy")} />
         <Button title="تسجيل الخروج" variant="danger" icon="log-out-outline" onPress={logout} loading={busy} />
       </View>

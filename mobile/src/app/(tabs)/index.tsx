@@ -97,6 +97,12 @@ export default function Home() {
               variant="outline"
               onPress={() => router.push("/attendance")}
             />
+            <Button
+              title="لائحة الجزاءات"
+              icon="document-text-outline"
+              variant="outline"
+              onPress={() => router.push("/penalties")}
+            />
           </View>
         </>
       )}

@@ -48,6 +48,8 @@ export function friendlyError(e: unknown): string {
   if (msg.includes("OVERLAP")) return "لديك طلب معلّق في نفس الفترة.";
   if (msg.includes("BAD_RANGE")) return "تاريخ النهاية قبل تاريخ البداية.";
   if (msg.includes("TOO_LONG")) return "مدة الطلب طويلة جداً (الحد ٦٠ يوماً).";
+  if (msg.includes("TOO_MANY_PENDING")) return "لديك طلبات معلّقة كثيرة. انتظر قرار الإدارة عليها أولاً.";
+  if (/could not find the function|PGRST202|42883/i.test(msg)) return "هذه الميزة لم تُفعَّل بعد. تواصل مع الموارد البشرية.";
   if (msg.includes("SELF_SWAP")) return "اختر زميلاً غيرك.";
   if (msg.includes("BAD_COLLEAGUE")) return "الزميل غير موجود أو منتهية خدمته.";
   if (msg.includes("BAD_DATE")) return "اختر تاريخاً من اليوم وحتى ٦٠ يوماً قادمة.";
@@ -159,3 +161,21 @@ export const submitSwap = (colleague: string, d: string, note: string) =>
   rpc<string>("submit_shift_swap", { p_colleague: colleague, p_date: d, p_note: note });
 
 export const cancelSwap = (id: string) => rpc<void>("cancel_shift_swap", { p_id: id });
+
+// ---------- Policy documents (e.g. the disciplinary penalties policy) ----------
+type Bi = { ar: string; en: string };
+export type PolicyBody = {
+  note: Bi;
+  basis: Bi;
+  steps: Bi[];
+  codes: Record<string, Bi & { k: "warn" | "pct" | "days" | "heavy" | "fire" }>;
+  plus: Record<string, Bi>;
+  sections: { id: string; ar: string; en: string; items: { n: number; ar: string; en: string; p: string[]; plus?: string }[] }[];
+};
+export type Policy = { title: string; body: PolicyBody; updated_at: string };
+
+/** Policy text is served only to linked employees (database function), never bundled with the app. */
+export async function getPolicy(key: string): Promise<Policy | null> {
+  const rows = await rpc<Policy[]>("get_policy", { p_key: key });
+  return rows?.[0] ?? null;
+}

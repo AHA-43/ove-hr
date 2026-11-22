@@ -1,7 +1,7 @@
 // Single source for the privacy policy shown in the app.
 // The hostable web version is docs/privacy-policy.html (keep both in sync).
-export const PRIVACY_UPDATED = "21 نوفمبر 2026";
-export const PRIVACY_CONTACT = "hr@ove-cafe.example"; // TODO: replace with the real HR contact email before publishing
+export const PRIVACY_UPDATED = "22 نوفمبر 2026";
+export const PRIVACY_CONTACT = "Alhssn1422@gmail.com";
 
 export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
