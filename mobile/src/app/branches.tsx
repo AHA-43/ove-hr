@@ -14,6 +14,7 @@ import { getTeamWeek, noteLabel } from "@/lib/api";
 import {
   addDays,
   dayShortNames,
+  diffDays,
   parse,
   shortDate,
   t12,
@@ -140,6 +141,63 @@ export default function Branches() {
         </Row>
       ) : null}
 
+      {data
+        ? (() => {
+            const t = today();
+            const docs = data.team.flatMap((m) => {
+              const out: { m: typeof m; kind: string; days: number }[] = [];
+              if (m.iq_end && m.nationality !== "سعودي")
+                out.push({
+                  m,
+                  kind: tr("doc.iqama"),
+                  days: diffDays(m.iq_end, t),
+                });
+              if (m.hc_end && m.nationality !== "سعودي")
+                out.push({
+                  m,
+                  kind: tr("doc.health"),
+                  days: diffDays(m.hc_end, t),
+                });
+              return out.filter(
+                (x) => x.days <= 30 && (!branch || x.m.branch === branch),
+              );
+            });
+            return docs.length ? (
+              <Card style={{ borderWidth: 1, borderColor: colors.danger }}>
+                <Text weight="bold" style={{ marginBottom: space(2) }}>
+                  {tr("br.docs")}
+                </Text>
+                {docs
+                  .sort((a, b) => a.days - b.days)
+                  .map((x) => (
+                    <Row
+                      key={x.m.emp_id + x.kind}
+                      style={{
+                        justifyContent: "space-between",
+                        paddingVertical: space(1),
+                      }}
+                    >
+                      <Text>
+                        {x.m.name} · {x.kind}
+                      </Text>
+                      <Text
+                        weight="bold"
+                        style={{
+                          color: x.days < 0 ? colors.danger : colors.warning,
+                          fontSize: 13,
+                        }}
+                      >
+                        {x.days < 0
+                          ? tr("br.doc_expired", { n: -x.days })
+                          : tr("br.doc_left", { n: x.days })}
+                      </Text>
+                    </Row>
+                  ))}
+              </Card>
+            ) : null;
+          })()
+        : null}
+
       {loading ? (
         <Loading />
       ) : error || !data ? (
@@ -155,6 +213,8 @@ export default function Branches() {
           const members = shown.filter((m) => (m.branch || "—") === b);
           let working = 0;
           let present = 0;
+          let am = 0;
+          let pm = 0;
           const rows = members.map((m) => {
             const cell = cellOf(
               m,
@@ -163,11 +223,24 @@ export default function Branches() {
               data.leavesBy[m.emp_id] || [],
             );
             const p = data.punchBy[`${m.emp_id}|${day}`] || [];
-            if (cell?.t === "shift") working++;
+            if (cell?.t === "shift") {
+              working++;
+              const h = +cell.in.slice(0, 2);
+              if (h >= 4 && h < 12) am++;
+              else pm++;
+            }
+            const late =
+              cell?.t === "shift" && p.length
+                ? Math.round(
+                    (new Date(p[0]).getTime() -
+                      new Date(`${day}T${cell.in}`).getTime()) /
+                      6e4,
+                  )
+                : 0;
             if (p.length) present++;
             const started =
               cell?.t === "shift" && `${day}T${cell.in}` <= nowIso;
-            return { m, cell, p, started };
+            return { m, cell, p, started, late };
           });
           return (
             <Card key={b}>
@@ -180,11 +253,16 @@ export default function Branches() {
                 <Text weight="bold" style={{ fontSize: 18 }}>
                   {b}
                 </Text>
-                <Text style={{ color: colors.muted, fontSize: 13 }}>
-                  {tr("br.count", { present, working })}
-                </Text>
+                <View style={{ alignItems: "flex-end" }}>
+                  <Text style={{ color: colors.muted, fontSize: 13 }}>
+                    {tr("br.count", { present, working })}
+                  </Text>
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>
+                    {tr("br.cover", { am, pm })}
+                  </Text>
+                </View>
               </Row>
-              {rows.map(({ m, cell, p, started }, i) => (
+              {rows.map(({ m, cell, p, started, late }, i) => (
                 <View
                   key={m.emp_id}
                   style={[styles.row, i > 0 && styles.rowBorder]}
@@ -215,7 +293,16 @@ export default function Branches() {
                           ? ` · ${tr("br.out", { t: t12(p[p.length - 1].slice(11, 16)) })}`
                           : ""}
                       </Text>
-                    ) : started ? (
+                    ) : null}
+                    {late > 20 ? (
+                      <Text
+                        weight="bold"
+                        style={{ color: colors.danger, fontSize: 12 }}
+                      >
+                        {tr("br.late", { n: late })}
+                      </Text>
+                    ) : null}
+                    {!p.length && started ? (
                       <Text
                         weight="bold"
                         style={{ color: colors.danger, fontSize: 13 }}

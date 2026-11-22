@@ -294,7 +294,7 @@ export const cancelAdvance = (id: string) => rpc<void>("cancel_advance_request",
 export const sar = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 // ---------- Branch manager view (read-only; only for employees HR marked as branch managers) ----------
-export type TeamMember = Profile & { emp_id: string };
+export type TeamMember = Profile & { emp_id: string; nationality?: string; iq_end?: string; hc_end?: string };
 
 export async function isBranchManager(): Promise<boolean> {
   try {

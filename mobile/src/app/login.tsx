@@ -1,14 +1,22 @@
 import { Link, Redirect } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
 import { Button, Card, Field, Screen, Text } from "@/components/ui";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useAuth } from "@/lib/auth";
 import { tr } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
+import { phoneDigits, phoneEmail } from "@/lib/phone";
 import { colors, space } from "@/lib/theme";
 
 type Mode = "in" | "up" | "reset";
+type Via = "phone" | "email";
 
 function authError(msg: string) {
   if (/invalid login/i.test(msg)) return tr("login.err_invalid");
@@ -16,6 +24,8 @@ function authError(msg: string) {
   if (/already registered/i.test(msg)) return tr("login.err_registered");
   if (/pwned|weak|password/i.test(msg)) return tr("login.err_weak");
   if (/rate|too many/i.test(msg)) return tr("login.err_rate");
+  if (/INVALID_CODE/.test(msg)) return tr("login.err_code");
+  if (/WEAK_PASSWORD/.test(msg)) return tr("login.val_pw");
   if (/network|fetch/i.test(msg)) return tr("login.err_network");
   return tr("login.err_generic");
 }
@@ -23,6 +33,9 @@ function authError(msg: string) {
 export default function Login() {
   const { session } = useAuth();
   const [mode, setMode] = useState<Mode>("in");
+  const [via, setVia] = useState<Via>("phone");
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,16 +47,23 @@ export default function Login() {
   async function submit() {
     setError("");
     setInfo("");
+    if (via === "phone") return submitPhone();
     const e = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(e)) return setError(tr("login.val_email"));
     if (mode !== "reset" && pw.length < 8) return setError(tr("login.val_pw"));
     setBusy(true);
     try {
       if (mode === "in") {
-        const { error } = await supabase.auth.signInWithPassword({ email: e, password: pw });
+        const { error } = await supabase.auth.signInWithPassword({
+          email: e,
+          password: pw,
+        });
         if (error) throw error;
       } else if (mode === "up") {
-        const { data, error } = await supabase.auth.signUp({ email: e, password: pw });
+        const { data, error } = await supabase.auth.signUp({
+          email: e,
+          password: pw,
+        });
         if (error) throw error;
         if (!data.session) {
           setInfo(tr("login.info_signup"));
@@ -57,7 +77,9 @@ export default function Login() {
             : process.env.EXPO_PUBLIC_WEB_URL;
         const { error } = await supabase.auth.resetPasswordForEmail(
           e,
-          base ? { redirectTo: `${base.replace(/\/+$/, "")}/reset-password` } : undefined,
+          base
+            ? { redirectTo: `${base.replace(/\/+$/, "")}/reset-password` }
+            : undefined,
         );
         if (error) throw error;
         setInfo(tr("login.info_reset"));
@@ -70,8 +92,52 @@ export default function Login() {
     }
   }
 
+  async function submitPhone() {
+    if (phoneDigits(phone).length < 9) return setError(tr("login.val_phone"));
+    if (mode === "reset") {
+      setInfo(tr("login.info_phone_reset"));
+      setMode("up");
+      return;
+    }
+    if (mode === "up" && !/^\d{6}$/.test(code.trim()))
+      return setError(tr("login.val_code"));
+    if (pw.length < 8) return setError(tr("login.val_pw"));
+    setBusy(true);
+    try {
+      if (mode === "up") {
+        const { data, error } = await supabase.functions.invoke(
+          "phone-signup",
+          {
+            body: { phone, code: code.trim(), password: pw },
+          },
+        );
+        if (error) {
+          const ctx = (error as { context?: Response }).context;
+          const body =
+            ctx && typeof ctx.json === "function"
+              ? await ctx.json().catch(() => null)
+              : null;
+          throw new Error(body?.error || error.message);
+        }
+        if (!data?.email) throw new Error("SIGNUP_FAILED");
+      }
+      const { error } = await supabase.auth.signInWithPassword({
+        email: phoneEmail(phone),
+        password: pw,
+      });
+      if (error) throw error;
+    } catch (err) {
+      setError(authError(String((err as Error)?.message)));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
       <Screen>
         <View style={{ marginTop: space(2) }}>
           <LanguagePicker compact />
@@ -81,27 +147,91 @@ export default function Login() {
             o v e
           </Text>
           <View style={styles.logoBar} />
-          <Text style={{ color: colors.muted, marginTop: space(3) }}>{tr("login.tagline")}</Text>
+          <Text style={{ color: colors.muted, marginTop: space(3) }}>
+            {tr("login.tagline")}
+          </Text>
         </View>
 
         <Card>
           <Text weight="bold" style={styles.heading}>
-            {mode === "in" ? tr("login.title_in") : mode === "up" ? tr("login.title_up") : tr("login.title_reset")}
+            {mode === "in"
+              ? tr("login.title_in")
+              : mode === "up"
+                ? tr("login.title_up")
+                : tr("login.title_reset")}
           </Text>
+          <View style={styles.tabs} accessibilityRole="tablist">
+            {(["phone", "email"] as Via[]).map((v) => (
+              <Pressable
+                key={v}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: via === v }}
+                onPress={() => {
+                  setVia(v);
+                  setError("");
+                  setInfo("");
+                }}
+                style={[styles.tab, via === v && styles.tabOn]}
+              >
+                <Text
+                  weight="bold"
+                  style={{
+                    color: via === v ? colors.onPrimary : colors.primary,
+                  }}
+                >
+                  {v === "phone"
+                    ? tr("login.via_phone")
+                    : tr("login.via_email")}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
           {mode === "up" ? (
-            <Text style={styles.hint}>{tr("login.hint_up")}</Text>
+            <Text style={styles.hint}>
+              {via === "phone"
+                ? tr("login.hint_up_phone")
+                : tr("login.hint_up")}
+            </Text>
           ) : null}
 
-          <Field
-            label={tr("login.email")}
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-            placeholder="name@example.com"
-          />
+          {via === "phone" ? (
+            <>
+              <Field
+                label={tr("login.phone")}
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                inputMode="tel"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                placeholder="05XXXXXXXX"
+              />
+              {mode === "up" ? (
+                <Field
+                  label={tr("login.code")}
+                  value={code}
+                  onChangeText={setCode}
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  textContentType="oneTimeCode"
+                  maxLength={6}
+                  placeholder="123456"
+                />
+              ) : null}
+            </>
+          ) : (
+            <Field
+              label={tr("login.email")}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              placeholder="name@example.com"
+            />
+          )}
           {mode !== "reset" ? (
             <Field
               label={tr("login.password")}
@@ -122,18 +252,32 @@ export default function Login() {
           {info ? <Text style={styles.info}>{info}</Text> : null}
 
           <Button
-            title={mode === "in" ? tr("login.btn_in") : mode === "up" ? tr("login.btn_up") : tr("login.btn_reset")}
+            title={
+              mode === "in"
+                ? tr("login.btn_in")
+                : mode === "up"
+                  ? tr("login.btn_up")
+                  : tr("login.btn_reset")
+            }
             onPress={submit}
             loading={busy}
           />
 
           <View style={{ marginTop: space(4), gap: space(1) }}>
             {mode !== "in" ? (
-              <TextLink onPress={() => setMode("in")}>{tr("login.link_has")}</TextLink>
+              <TextLink onPress={() => setMode("in")}>
+                {tr("login.link_has")}
+              </TextLink>
             ) : (
               <>
-                <TextLink onPress={() => setMode("up")}>{tr("login.link_first")}</TextLink>
-                <TextLink onPress={() => setMode("reset")}>{tr("login.link_forgot")}</TextLink>
+                <TextLink onPress={() => setMode("up")}>
+                  {via === "phone"
+                    ? tr("login.link_first_phone")
+                    : tr("login.link_first")}
+                </TextLink>
+                <TextLink onPress={() => setMode("reset")}>
+                  {tr("login.link_forgot")}
+                </TextLink>
               </>
             )}
           </View>
@@ -141,7 +285,11 @@ export default function Login() {
 
         <Link href="/privacy" asChild>
           <Pressable style={styles.link}>
-            <Text style={{ color: colors.muted, textDecorationLine: "underline" }}>{tr("login.link_privacy")}</Text>
+            <Text
+              style={{ color: colors.muted, textDecorationLine: "underline" }}
+            >
+              {tr("login.link_privacy")}
+            </Text>
           </Pressable>
         </Link>
       </Screen>
@@ -149,7 +297,13 @@ export default function Login() {
   );
 }
 
-function TextLink({ children, onPress }: { children: string; onPress: () => void }) {
+function TextLink({
+  children,
+  onPress,
+}: {
+  children: string;
+  onPress: () => void;
+}) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.link}>
       <Text weight="medium" style={{ color: colors.primary }}>
@@ -161,11 +315,43 @@ function TextLink({ children, onPress }: { children: string; onPress: () => void
 
 const styles = StyleSheet.create({
   brand: { alignItems: "center", marginTop: space(8), marginBottom: space(6) },
-  logo: { fontSize: 52, color: colors.primaryDark, letterSpacing: 6, writingDirection: "ltr" },
-  logoBar: { width: 110, height: 6, borderRadius: 3, backgroundColor: colors.accent, marginTop: -4 },
+  logo: {
+    fontSize: 52,
+    color: colors.primaryDark,
+    letterSpacing: 6,
+    writingDirection: "ltr",
+  },
+  logoBar: {
+    width: 110,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.accent,
+    marginTop: -4,
+  },
   heading: { fontSize: 22, textAlign: "center", marginBottom: space(4) },
-  hint: { color: colors.muted, textAlign: "center", marginTop: -space(2), marginBottom: space(4) },
+  hint: {
+    color: colors.muted,
+    textAlign: "center",
+    marginTop: -space(2),
+    marginBottom: space(4),
+  },
   error: { color: colors.danger, marginBottom: space(3), textAlign: "center" },
-  info: { color: colors.success, marginBottom: space(3), textAlign: "center", lineHeight: 24 },
+  info: {
+    color: colors.success,
+    marginBottom: space(3),
+    textAlign: "center",
+    lineHeight: 24,
+  },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  tabs: { flexDirection: "row", gap: space(2), marginBottom: space(4) },
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabOn: { backgroundColor: colors.primary },
 });
