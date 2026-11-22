@@ -1,6 +1,31 @@
 // Dates are plain 'YYYY-MM-DD' strings, same as the HR web system.
-export const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-export const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+import { getLang, tr, type Lang } from "./i18n";
+
+const NAMES: Record<Lang, { days: string[]; short: string[]; months: string[] }> = {
+  ar: {
+    days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+    short: ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"],
+    months: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+  },
+  en: {
+    days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  },
+  bn: {
+    days: ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"],
+    short: ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"],
+    months: ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"],
+  },
+  ne: {
+    days: ["आइतबार", "सोमबार", "मङ्गलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"],
+    short: ["आइत", "सोम", "मङ्गल", "बुध", "बिही", "शुक्र", "शनि"],
+    months: ["जनवरी", "फेब्रुअरी", "मार्च", "अप्रिल", "मे", "जुन", "जुलाई", "अगस्ट", "सेप्टेम्बर", "अक्टोबर", "नोभेम्बर", "डिसेम्बर"],
+  },
+};
+const names = () => NAMES[getLang()];
+export const dayNames = () => names().days;
+export const dayShortNames = () => names().short;
 
 const p2 = (n: number) => String(n).padStart(2, "0");
 export const iso = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
@@ -28,26 +53,29 @@ export const addMonths = (s: string, n: number) => {
   d.setMonth(d.getMonth() + n);
   return iso(d);
 };
-export const dayName = (s: string) => DAYS[parse(s).getDay()];
-export const monthTitle = (s: string) => `${MONTHS[parse(s).getMonth()]} ${parse(s).getFullYear()}`;
-export const shortDate = (s: string) => `${parse(s).getDate()} ${MONTHS[parse(s).getMonth()]}`;
+export const dayName = (s: string) => names().days[parse(s).getDay()];
+export const monthTitle = (s: string) => `${names().months[parse(s).getMonth()]} ${parse(s).getFullYear()}`;
+export const shortDate = (s: string) => `${parse(s).getDate()} ${names().months[parse(s).getMonth()]}`;
 export const longDate = (s: string) => `${dayName(s)} ${shortDate(s)}`;
 
-/** '14:30' → '2:30 م' (same format as the web system). */
+/** '14:30' → '2:30 PM' (م/ص in Arabic). */
 export function t12(t?: string) {
   if (!t) return "";
   let h = +t.slice(0, 2);
   const m = t.slice(3, 5);
-  const x = h >= 12 ? "م" : "ص";
+  const x = getLang() === "ar" ? (h >= 12 ? "م" : "ص") : h >= 12 ? "PM" : "AM";
   h = h % 12 || 12;
   return `${h}${m && m !== "00" ? ":" + m : ""} ${x}`;
 }
 
 export function timeAgo(isoTs: string) {
   const s = Math.max(0, (Date.now() - new Date(isoTs).getTime()) / 1000);
-  if (s < 60) return "الآن";
-  if (s < 3600) return `قبل ${Math.floor(s / 60)} دقيقة`;
-  if (s < 86400) return `قبل ${Math.floor(s / 3600)} ساعة`;
+  if (s < 60) return tr("ago.now");
+  if (s < 3600) return tr("ago.min", { n: Math.floor(s / 60) });
+  if (s < 86400) return tr("ago.hour", { n: Math.floor(s / 3600) });
   const d = Math.floor(s / 86400);
-  return d === 1 ? "أمس" : `قبل ${d} يوم`;
+  return d === 1 ? tr("ago.yesterday") : tr("ago.day", { n: d });
 }
+
+/** '3 days' / '1 day' in the current language. */
+export const daysLabel = (n: number) => tr(n === 1 ? "unit.day_one" : "unit.day_many", { n });

@@ -4,10 +4,13 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Card, Empty, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
 import { getPolicy, type PolicyBody } from "@/lib/api";
 import { shortDate } from "@/lib/dates";
-import { colors, fonts, radius, space } from "@/lib/theme";
+import { FONT_FAMILIES, fontOf, tr, useI18n } from "@/lib/i18n";
+import { colors, radius, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 
 type Item = PolicyBody["sections"][number]["items"][number];
+type Bi = { ar: string; en: string };
+type W = "regular" | "medium" | "bold";
 
 // Arabic-friendly matching: ignore diacritics and letter variants.
 const norm = (s: string) =>
@@ -26,8 +29,25 @@ function tone(k: string) {
   return { fg: colors.danger, bg: colors.dangerBg };
 }
 
+/**
+ * The policy text exists in Arabic and English. Arabic users read Arabic first, everyone else English first;
+ * the other version stays underneath as the reference. Policy text always uses fonts that cover Arabic and Latin.
+ */
+function useViews() {
+  const { lang } = useI18n();
+  const first: keyof Bi = lang === "ar" ? "ar" : "en";
+  const second: keyof Bi = first === "ar" ? "en" : "ar";
+  const pol = (w: W = "regular") => ({ fontFamily: FONT_FAMILIES.ar[w] }); // Tajawal: Arabic + Latin
+  const sub = (k: keyof Bi) =>
+    k === "ar"
+      ? { writingDirection: "rtl" as const, textAlign: "right" as const }
+      : { writingDirection: "ltr" as const, textAlign: "left" as const };
+  return { lang, first, second, pol, sub };
+}
+
 export default function Penalties() {
   const { data, error, loading, refreshing, refresh, retry } = useAsync(() => getPolicy("penalties"));
+  const { lang, first, second, pol, sub } = useViews();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const body = data?.body;
@@ -49,31 +69,33 @@ export default function Penalties() {
       ) : error ? (
         <ErrorState error={error} onRetry={retry} />
       ) : !body ? (
-        <Empty icon="document-text-outline" title="لم تُنشر اللائحة بعد" hint="تواصل مع الموارد البشرية." />
+        <Empty icon="document-text-outline" title={tr("pen.empty_title")} hint={tr("pen.empty_hint")} />
       ) : (
         <>
           <Card style={{ backgroundColor: colors.surfaceAlt, borderColor: colors.surfaceAlt }}>
-            <Text weight="bold" style={{ fontSize: 17 }}>
-              {data?.title}
+            <Text weight="bold" style={[{ fontSize: 17 }, pol("bold")]}>
+              {first === "ar" ? data?.title : "Disciplinary Penalties Policy"}
             </Text>
-            <Text style={{ marginTop: space(2), lineHeight: 24 }}>{body.note.ar}</Text>
-            <Text style={styles.en}>{body.note.en}</Text>
-            <Text style={{ color: colors.muted, fontSize: 13, marginTop: space(2) }}>{body.basis.ar}</Text>
-            <Text style={[styles.en, { marginTop: 0 }]}>{body.basis.en}</Text>
+            <Text style={[{ marginTop: space(2), lineHeight: 24 }, pol(), sub(first)]}>{body.note[first]}</Text>
+            <Text style={[styles.sub, pol(), sub(second)]}>{body.note[second]}</Text>
+            <Text style={[styles.sub, { marginTop: space(2) }, pol(), sub(first)]}>{body.basis[first]}</Text>
+            {lang === "bn" || lang === "ne" ? (
+              <Text style={{ color: colors.warning, fontSize: 13, marginTop: space(2) }}>{tr("pen.note_langs")}</Text>
+            ) : null}
           </Card>
 
           <TextInput
             value={q}
             onChangeText={setQ}
-            placeholder="ابحث في المخالفات (مثال: تأخر، غياب، جوال)"
+            placeholder={tr("pen.search_ph")}
             placeholderTextColor={colors.muted}
-            style={styles.search}
-            accessibilityLabel="بحث في المخالفات"
+            style={[styles.search, { fontFamily: fontOf("regular") }]}
+            accessibilityLabel={tr("pen.search_label")}
             returnKeyType="search"
           />
 
           {nq && !matches ? (
-            <Empty icon="search-outline" title="لا توجد نتائج" hint="جرّب كلمة أخرى." />
+            <Empty icon="search-outline" title={tr("pen.none_title")} hint={tr("pen.none_hint")} />
           ) : (
             view.map(({ sec, items }) => {
               if (nq && !items.length) return null;
@@ -87,10 +109,10 @@ export default function Penalties() {
                     style={({ pressed }) => [styles.head, pressed && { opacity: 0.85 }]}
                   >
                     <View style={{ flex: 1 }}>
-                      <Text weight="bold" style={{ color: colors.onPrimary, fontSize: 17 }}>
-                        {sec.ar}
+                      <Text weight="bold" style={[{ color: colors.onPrimary, fontSize: 17 }, pol("bold"), sub(first)]}>
+                        {sec[first]}
                       </Text>
-                      <Text style={[styles.en, { color: "rgba(255,255,255,0.8)" }]}>{sec.en}</Text>
+                      <Text style={[styles.sub, { color: "rgba(255,255,255,0.8)" }, pol(), sub(second)]}>{sec[second]}</Text>
                     </View>
                     <View style={styles.count}>
                       <Text weight="bold" style={{ color: colors.primary, fontSize: 14 }}>
@@ -111,12 +133,10 @@ export default function Penalties() {
             })
           )}
 
-          <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center", marginTop: space(2) }}>
-            ملحق دليل الموظف · مقهى أوفي
-          </Text>
+          <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center", marginTop: space(2) }}>{tr("pen.source")}</Text>
           {data?.updated_at ? (
             <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center" }}>
-              آخر تحديث: {shortDate(data.updated_at.slice(0, 10))} {data.updated_at.slice(0, 4)}
+              {tr("pen.updated", { date: `${shortDate(data.updated_at.slice(0, 10))} ${data.updated_at.slice(0, 4)}` })}
             </Text>
           ) : null}
         </>
@@ -126,6 +146,7 @@ export default function Penalties() {
 }
 
 function Offence({ it, body }: { it: Item; body: PolicyBody }) {
+  const { first, second, pol, sub } = useViews();
   const single = it.p.length === 1;
   const plus = it.plus ? body.plus[it.plus] : null;
   return (
@@ -137,49 +158,47 @@ function Offence({ it, body }: { it: Item; body: PolicyBody }) {
           </Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text weight="medium" style={{ lineHeight: 26 }}>
-            {it.ar}
+          <Text weight="medium" style={[{ lineHeight: 26 }, pol("medium"), sub(first)]}>
+            {it[first]}
           </Text>
-          <Text style={styles.en}>{it.en}</Text>
+          <Text style={[styles.sub, pol(), sub(second)]}>{it[second]}</Text>
         </View>
       </Row>
       <View style={{ marginTop: space(3), gap: space(2) }}>
         {it.p.map((code, i) => {
           const c = body.codes[code];
           const t = tone(c?.k ?? "pct");
-          const step = single ? { ar: "الجزاء", en: "Penalty" } : body.steps[i];
+          const step: Bi = single ? { ar: "الجزاء", en: "Penalty" } : body.steps[i];
           return (
             <View key={i} style={styles.pen}>
               <View style={styles.step}>
-                <Text weight="bold" style={{ fontSize: 14 }}>
-                  {step?.ar}
+                <Text weight="bold" style={[{ fontSize: 14 }, pol("bold")]}>
+                  {single ? tr("pen.penalty") : step?.[first]}
                 </Text>
-                <Text style={[styles.en, { marginTop: 0, fontSize: 12 }]}>{step?.en}</Text>
+                <Text style={[styles.sub, { marginTop: 0, fontSize: 12 }, pol(), sub(second)]}>{step?.[second]}</Text>
               </View>
               <View style={[styles.pill, { backgroundColor: t.bg }]}>
-                <Text weight="bold" style={{ color: t.fg, fontSize: 14, lineHeight: 22 }}>
-                  {c?.ar ?? code}
+                <Text weight="bold" style={[{ color: t.fg, fontSize: 14, lineHeight: 22 }, pol("bold"), sub(first)]}>
+                  {c?.[first] ?? code}
                 </Text>
-                <Text style={[styles.en, { color: t.fg, marginTop: 0, fontSize: 12 }]}>{c?.en ?? ""}</Text>
+                <Text style={[styles.sub, { color: t.fg, marginTop: 0, fontSize: 12 }, pol(), sub(second)]}>{c?.[second] ?? ""}</Text>
               </View>
             </View>
           );
         })}
       </View>
       {plus ? (
-        <Text style={{ color: colors.muted, fontSize: 13, marginTop: space(3), lineHeight: 20 }}>
-          {plus.ar}
-          {"\n"}
-          <Text style={[styles.en, { marginTop: 0 }]}>{plus.en}</Text>
-        </Text>
+        <View style={{ marginTop: space(3) }}>
+          <Text style={[{ color: colors.muted, fontSize: 13, lineHeight: 20 }, pol(), sub(first)]}>{plus[first]}</Text>
+          <Text style={[styles.sub, pol(), sub(second)]}>{plus[second]}</Text>
+        </View>
       ) : null}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  // English lines are always left-to-right, even inside the right-to-left layout.
-  en: { color: colors.muted, fontSize: 13, marginTop: 4, writingDirection: "ltr", textAlign: "left", lineHeight: 19 },
+  sub: { color: colors.muted, fontSize: 13, marginTop: 4, lineHeight: 19 },
   search: {
     minHeight: 52,
     borderRadius: radius.md,
@@ -187,7 +206,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingHorizontal: space(4),
-    fontFamily: fonts.regular,
     fontSize: 16,
     color: colors.text,
     marginBottom: space(4),
@@ -220,6 +238,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pen: { flexDirection: "row", alignItems: "stretch", gap: space(2) },
-  step: { width: 78, justifyContent: "center" },
+  step: { width: 82, justifyContent: "center" },
   pill: { flex: 1, borderRadius: radius.sm, paddingHorizontal: space(3), paddingVertical: space(2), justifyContent: "center" },
 });

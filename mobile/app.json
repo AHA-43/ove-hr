@@ -50,7 +50,7 @@
         "expo-localization",
         {
           "supportsRTL": true,
-          "forcesRTL": true
+          "forcesRTL": false
         }
       ],
       [

@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./ui";
-import { addMonths, DAYS, iso, longDate, monthDays, monthTitle, parse } from "@/lib/dates";
+import { addMonths, dayShortNames, iso, longDate, monthDays, monthTitle, parse } from "@/lib/dates";
+import { tr, useI18n } from "@/lib/i18n";
 import { colors, radius, space, TOUCH } from "@/lib/theme";
 
 /** A tappable field that opens a month calendar. Values are 'YYYY-MM-DD'. */
@@ -17,6 +18,7 @@ export function DateField({
   onChange: (v: string) => void;
   min?: string;
 }) {
+  const { rtl } = useI18n();
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(value.slice(0, 8) + "01");
   const days = monthDays(month);
@@ -47,20 +49,20 @@ export function DateField({
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
           <Pressable style={styles.sheet} onPress={() => {}}>
             <View style={styles.header}>
-              <Pressable accessibilityLabel="الشهر السابق" style={styles.nav} onPress={() => setMonth(addMonths(month, -1))}>
-                <Ionicons name="chevron-forward" size={24} color={colors.primary} />
+              <Pressable accessibilityLabel={tr("att.prev")} style={styles.nav} onPress={() => setMonth(addMonths(month, -1))}>
+                <Ionicons name={rtl ? "chevron-forward" : "chevron-back"} size={24} color={colors.primary} />
               </Pressable>
               <Text weight="bold" style={{ fontSize: 18 }}>
                 {monthTitle(month)}
               </Text>
-              <Pressable accessibilityLabel="الشهر التالي" style={styles.nav} onPress={() => setMonth(addMonths(month, 1))}>
-                <Ionicons name="chevron-back" size={24} color={colors.primary} />
+              <Pressable accessibilityLabel={tr("att.next")} style={styles.nav} onPress={() => setMonth(addMonths(month, 1))}>
+                <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={24} color={colors.primary} />
               </Pressable>
             </View>
             <View style={styles.grid}>
-              {DAYS.map((d) => (
+              {dayShortNames().map((d) => (
                 <View key={d} style={styles.cell}>
-                  <Text style={{ color: colors.muted, fontSize: 12 }}>{d.replace("ال", "").slice(0, 3)}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>{d}</Text>
                 </View>
               ))}
               {cells.map((d, i) => {

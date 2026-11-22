@@ -1,6 +1,6 @@
 # OVE HR — Employee app
 
-Expo (SDK 58) + Expo Router + Supabase. Arabic, right-to-left, Tajawal font.
+Expo (SDK 58) + Expo Router + Supabase. Four languages: Arabic (right-to-left), English, Bengali, Nepali.
 Connects to the **same Lovable Cloud database** as the HR web system (`AHA-43/ove-people-hub`).
 
 ## Run it
@@ -27,6 +27,15 @@ Until step 1 is done the app shows "حسابك غير مرتبط بملف موظ
 Employees never read HR tables directly. They go through security-definer functions
 (`my_profile`, `my_roster`, `my_leaves`, `submit_leave_request`, …) that return only their own,
 non-sensitive fields. See `../supabase/proposed/001_employee_app.sql`.
+
+## Languages
+
+Choose on the login screen or in Profile. Texts live in `src/lib/i18n/` (`en.ts` defines the keys; `ar.ts`, `bn.ts`, `ne.ts`
+must have the same keys, which the compiler checks). The first launch follows the phone language when it is one of the four
+(otherwise English). Bengali and Nepali use Noto Sans fonts. Arabic is right-to-left; on phones, switching between Arabic and
+the other languages needs the app to be closed and opened once, because the direction is applied at start-up.
+The Bengali and Nepali wording was written by an AI assistant: have a native speaker review it.
+The penalties policy text exists in Arabic and English only.
 
 ## Screens
 

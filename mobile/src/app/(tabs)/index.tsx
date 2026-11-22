@@ -2,18 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Button, Card, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
-import { getDetails, getLeaveRequests, getLeaves, getNotifications, getRoster } from "@/lib/api";
+import { getDetails, getLeaveRequests, getLeaves, getNotifications, getRoster, noteLabel } from "@/lib/api";
+import { arrow, tr } from "@/lib/i18n";
 import { alertsOf, toneOf } from "@/lib/documents";
 import { useAuth } from "@/lib/auth";
 import { addDays, longDate, t12, today } from "@/lib/dates";
 import { cellOf, type Cell } from "@/lib/schedule";
 import { colors, radius, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
-
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "صباح الخير" : "مساء الخير";
-}
 
 export default function Home() {
   const { profile } = useAuth();
@@ -43,7 +39,7 @@ export default function Home() {
       <View style={{ marginBottom: space(5) }}>
         <Text style={{ color: colors.muted }}>{longDate(today())}</Text>
         <Text weight="bold" style={{ fontSize: 28, lineHeight: 40 }}>
-          {greeting()}، {first} ☕
+          {tr(new Date().getHours() < 12 ? "home.greeting_morning" : "home.greeting_evening", { name: first })}
         </Text>
         {profile?.branch ? <Text style={{ color: colors.muted }}>{profile.branch}</Text> : null}
       </View>
@@ -54,8 +50,8 @@ export default function Home() {
         <ErrorState error={error} onRetry={retry} />
       ) : (
         <>
-          <ShiftCard title="دوام اليوم" cell={data.todayCell} highlight />
-          <ShiftCard title="غداً" cell={data.tomorrowCell} />
+          <ShiftCard title={tr("home.today")} cell={data.todayCell} highlight />
+          <ShiftCard title={tr("home.tomorrow")} cell={data.tomorrowCell} />
 
           {data.docAlerts.map((a) => {
             const tone = toneOf(a.level);
@@ -67,7 +63,7 @@ export default function Home() {
                     <Text weight="bold" style={{ color: tone.fg }}>
                       {a.label}: {a.text}
                     </Text>
-                    <Text style={{ color: tone.fg, fontSize: 14 }}>جدّدها وأرسل النسخة الجديدة للموارد البشرية.</Text>
+                    <Text style={{ color: tone.fg, fontSize: 14 }}>{tr("home.doc_hint")}</Text>
                   </View>
                 </Row>
               </Card>
@@ -78,27 +74,27 @@ export default function Home() {
             <Stat
               icon="hourglass-outline"
               n={data.pending}
-              label="طلبات إجازة معلّقة"
+              label={tr("home.pending")}
               onPress={() => router.navigate("/(tabs)/leave")}
             />
             <Stat
               icon="notifications-outline"
               n={data.unread}
-              label="إشعارات غير مقروءة"
+              label={tr("home.unread")}
               onPress={() => router.navigate("/(tabs)/notifications")}
             />
           </Row>
 
           <View style={{ gap: space(3) }}>
-            <Button title="طلب إجازة جديد" icon="add-circle-outline" onPress={() => router.push("/leave-new")} />
+            <Button title={tr("home.btn_leave")} icon="add-circle-outline" onPress={() => router.push("/leave-new")} />
             <Button
-              title="سجل الحضور"
+              title={tr("home.btn_att")}
               icon="finger-print-outline"
               variant="outline"
               onPress={() => router.push("/attendance")}
             />
             <Button
-              title="لائحة الجزاءات"
+              title={tr("home.btn_pen")}
               icon="document-text-outline"
               variant="outline"
               onPress={() => router.push("/penalties")}
@@ -113,16 +109,16 @@ export default function Home() {
 function ShiftCard({ title, cell, highlight }: { title: string; cell: Cell | null; highlight?: boolean }) {
   const fg = highlight ? colors.onPrimary : colors.text;
   const sub = highlight ? "rgba(255,255,255,0.8)" : colors.muted;
-  let main = "لا يوجد دوام محدد";
+  let main = tr("cell.none");
   let icon: React.ComponentProps<typeof Ionicons>["name"] = "help-circle-outline";
   if (cell?.t === "shift") {
-    main = `${t12(cell.in)} ← ${t12(cell.out)}`;
+    main = `${t12(cell.in)} ${arrow()} ${t12(cell.out)}`;
     icon = "time-outline";
   } else if (cell?.t === "off") {
-    main = "يوم راحة";
+    main = tr("cell.off_long");
     icon = "cafe-outline";
   } else if (cell?.t === "leave") {
-    main = "إجازة";
+    main = tr("cell.leave");
     icon = "airplane-outline";
   }
   return (
@@ -133,8 +129,8 @@ function ShiftCard({ title, cell, highlight }: { title: string; cell: Cell | nul
           <Text weight="bold" style={{ color: fg, fontSize: highlight ? 26 : 20, marginTop: 2 }}>
             {main}
           </Text>
-          {cell?.br ? <Text style={{ color: sub, marginTop: 2 }}>في {cell.br}</Text> : null}
-          {cell?.note && cell.t !== "off" ? <Text style={{ color: sub, marginTop: 2 }}>{cell.note}</Text> : null}
+          {cell?.br ? <Text style={{ color: sub, marginTop: 2 }}>{tr("cell.at", { branch: cell.br })}</Text> : null}
+          {cell?.note && cell.t !== "off" ? <Text style={{ color: sub, marginTop: 2 }}>{noteLabel(cell.note)}</Text> : null}
         </View>
         <Ionicons name={icon} size={highlight ? 40 : 28} color={highlight ? colors.accent : colors.primary} />
       </Row>

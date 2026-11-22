@@ -4,7 +4,8 @@ import { router } from "expo-router";
 import { useEffect } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { Card, Empty, ErrorState, Loading, Row, Screen, Text, Title } from "@/components/ui";
-import { getNotifications, markAllRead, type AppNotification } from "@/lib/api";
+import { getNotifications, localizeNotification, markAllRead, type AppNotification } from "@/lib/api";
+import { tr } from "@/lib/i18n";
 import { timeAgo } from "@/lib/dates";
 import { colors, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
@@ -31,7 +32,7 @@ export default function NotificationsScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Title sub={unread ? `${unread} جديد` : undefined}>الإشعارات</Title>
+      <Title sub={unread ? tr("notif.new", { n: unread }) : undefined}>{tr("notif.title")}</Title>
       {loading ? (
         <Loading />
       ) : error || !data ? (
@@ -39,8 +40,8 @@ export default function NotificationsScreen() {
       ) : !data.length ? (
         <Empty
           icon="notifications-off-outline"
-          title="لا توجد إشعارات"
-          hint="ستصلك هنا قرارات طلبات الإجازة ونشر الجدول."
+          title={tr("notif.empty_title")}
+          hint={tr("notif.empty_hint")}
         />
       ) : (
         data.map((n) => <Item key={n.id} n={n} />)
@@ -50,6 +51,7 @@ export default function NotificationsScreen() {
 }
 
 function Item({ n }: { n: AppNotification }) {
+  const text = localizeNotification(n);
   const ic = ICONS[n.kind] ?? { name: "notifications" as const, color: colors.primary };
   const target = n.kind === "schedule_published" || n.kind.startsWith("swap_") ? "/(tabs)/schedule" : "/(tabs)/leave";
   return (
@@ -58,8 +60,8 @@ function Item({ n }: { n: AppNotification }) {
         <Row style={{ alignItems: "flex-start", gap: space(3) }}>
           <Ionicons name={ic.name} size={28} color={ic.color} />
           <View style={{ flex: 1 }}>
-            <Text weight="bold">{n.title}</Text>
-            {n.body ? <Text style={{ color: colors.muted, marginTop: 2 }}>{n.body}</Text> : null}
+            <Text weight="bold">{text.title}</Text>
+            {text.body ? <Text style={{ color: colors.muted, marginTop: 2 }}>{text.body}</Text> : null}
             <Text style={{ color: colors.muted, fontSize: 13, marginTop: space(1) }}>{timeAgo(n.created_at)}</Text>
           </View>
           {!n.read_at ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} /> : null}

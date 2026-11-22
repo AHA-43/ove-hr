@@ -2,20 +2,22 @@ import { Link, Redirect } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from "react-native";
 import { Button, Card, Field, Screen, Text } from "@/components/ui";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { useAuth } from "@/lib/auth";
+import { tr } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { colors, space } from "@/lib/theme";
 
 type Mode = "in" | "up" | "reset";
 
 function authError(msg: string) {
-  if (/invalid login/i.test(msg)) return "البريد أو كلمة المرور غير صحيحة.";
-  if (/not confirmed/i.test(msg)) return "أكّد بريدك أولاً من الرسالة التي وصلتك.";
-  if (/already registered/i.test(msg)) return "هذا البريد مسجّل مسبقاً. سجّل الدخول.";
-  if (/pwned|weak|password/i.test(msg)) return "كلمة المرور ضعيفة. استخدم ٨ أحرف على الأقل.";
-  if (/rate|too many/i.test(msg)) return "محاولات كثيرة. انتظر قليلاً ثم حاول.";
-  if (/network|fetch/i.test(msg)) return "تعذّر الاتصال. تأكد من الإنترنت.";
-  return "حدث خطأ. حاول مرة أخرى.";
+  if (/invalid login/i.test(msg)) return tr("login.err_invalid");
+  if (/not confirmed/i.test(msg)) return tr("login.err_unconfirmed");
+  if (/already registered/i.test(msg)) return tr("login.err_registered");
+  if (/pwned|weak|password/i.test(msg)) return tr("login.err_weak");
+  if (/rate|too many/i.test(msg)) return tr("login.err_rate");
+  if (/network|fetch/i.test(msg)) return tr("login.err_network");
+  return tr("login.err_generic");
 }
 
 export default function Login() {
@@ -33,8 +35,8 @@ export default function Login() {
     setError("");
     setInfo("");
     const e = email.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(e)) return setError("أدخل بريداً إلكترونياً صحيحاً.");
-    if (mode !== "reset" && pw.length < 8) return setError("كلمة المرور ٨ أحرف على الأقل.");
+    if (!/^\S+@\S+\.\S+$/.test(e)) return setError(tr("login.val_email"));
+    if (mode !== "reset" && pw.length < 8) return setError(tr("login.val_pw"));
     setBusy(true);
     try {
       if (mode === "in") {
@@ -44,7 +46,7 @@ export default function Login() {
         const { data, error } = await supabase.auth.signUp({ email: e, password: pw });
         if (error) throw error;
         if (!data.session) {
-          setInfo("أرسلنا رسالة تأكيد إلى بريدك. افتحها ثم ارجع وسجّل الدخول.");
+          setInfo(tr("login.info_signup"));
           setMode("in");
         }
       } else {
@@ -58,7 +60,7 @@ export default function Login() {
           base ? { redirectTo: `${base.replace(/\/+$/, "")}/reset-password` } : undefined,
         );
         if (error) throw error;
-        setInfo("إذا كان البريد مسجّلاً ستصلك رسالة لإعادة تعيين كلمة المرور.");
+        setInfo(tr("login.info_reset"));
         setMode("in");
       }
     } catch (err) {
@@ -71,24 +73,27 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen>
+        <View style={{ marginTop: space(2) }}>
+          <LanguagePicker compact />
+        </View>
         <View style={styles.brand}>
           <Text weight="bold" style={styles.logo}>
             o v e
           </Text>
           <View style={styles.logoBar} />
-          <Text style={{ color: colors.muted, marginTop: space(3) }}>تطبيق موظفي OVE Café</Text>
+          <Text style={{ color: colors.muted, marginTop: space(3) }}>{tr("login.tagline")}</Text>
         </View>
 
         <Card>
           <Text weight="bold" style={styles.heading}>
-            {mode === "in" ? "تسجيل الدخول" : mode === "up" ? "إنشاء حساب موظف" : "نسيت كلمة المرور"}
+            {mode === "in" ? tr("login.title_in") : mode === "up" ? tr("login.title_up") : tr("login.title_reset")}
           </Text>
           {mode === "up" ? (
-            <Text style={styles.hint}>استخدم نفس البريد الذي سجّلته لك الموارد البشرية.</Text>
+            <Text style={styles.hint}>{tr("login.hint_up")}</Text>
           ) : null}
 
           <Field
-            label="البريد الإلكتروني"
+            label={tr("login.email")}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -99,7 +104,7 @@ export default function Login() {
           />
           {mode !== "reset" ? (
             <Field
-              label="كلمة المرور"
+              label={tr("login.password")}
               value={pw}
               onChangeText={setPw}
               secureTextEntry
@@ -117,18 +122,18 @@ export default function Login() {
           {info ? <Text style={styles.info}>{info}</Text> : null}
 
           <Button
-            title={mode === "in" ? "دخول" : mode === "up" ? "إنشاء الحساب" : "إرسال رابط إعادة التعيين"}
+            title={mode === "in" ? tr("login.btn_in") : mode === "up" ? tr("login.btn_up") : tr("login.btn_reset")}
             onPress={submit}
             loading={busy}
           />
 
           <View style={{ marginTop: space(4), gap: space(1) }}>
             {mode !== "in" ? (
-              <TextLink onPress={() => setMode("in")}>عندي حساب، تسجيل الدخول</TextLink>
+              <TextLink onPress={() => setMode("in")}>{tr("login.link_has")}</TextLink>
             ) : (
               <>
-                <TextLink onPress={() => setMode("up")}>أول مرة؟ أنشئ حسابك</TextLink>
-                <TextLink onPress={() => setMode("reset")}>نسيت كلمة المرور؟</TextLink>
+                <TextLink onPress={() => setMode("up")}>{tr("login.link_first")}</TextLink>
+                <TextLink onPress={() => setMode("reset")}>{tr("login.link_forgot")}</TextLink>
               </>
             )}
           </View>
@@ -136,7 +141,7 @@ export default function Login() {
 
         <Link href="/privacy" asChild>
           <Pressable style={styles.link}>
-            <Text style={{ color: colors.muted, textDecorationLine: "underline" }}>سياسة الخصوصية</Text>
+            <Text style={{ color: colors.muted, textDecorationLine: "underline" }}>{tr("login.link_privacy")}</Text>
           </Pressable>
         </Link>
       </Screen>
@@ -155,7 +160,7 @@ function TextLink({ children, onPress }: { children: string; onPress: () => void
 }
 
 const styles = StyleSheet.create({
-  brand: { alignItems: "center", marginTop: space(10), marginBottom: space(8) },
+  brand: { alignItems: "center", marginTop: space(8), marginBottom: space(6) },
   logo: { fontSize: 52, color: colors.primaryDark, letterSpacing: 6, writingDirection: "ltr" },
   logoBar: { width: 110, height: 6, borderRadius: 3, backgroundColor: colors.accent, marginTop: -4 },
   heading: { fontSize: 22, textAlign: "center", marginBottom: space(4) },

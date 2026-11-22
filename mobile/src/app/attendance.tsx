@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Card, Empty, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
 import { getAttendance, getDetails, getRoster } from "@/lib/api";
 import { analyzeDay, fmtMins, hhmm, type DayAttendance } from "@/lib/attendance";
+import { arrow, tr, useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { addMonths, dayName, monthDays, monthTitle, shortDate, t12, today } from "@/lib/dates";
 import { colors, radius, space } from "@/lib/theme";
@@ -11,6 +12,7 @@ import { useAsync } from "@/lib/useAsync";
 
 export default function Attendance() {
   const { profile } = useAuth();
+  const { rtl } = useI18n();
   const [month, setMonth] = useState(today().slice(0, 8) + "01");
   const days = monthDays(month);
   const from = days[0];
@@ -40,19 +42,19 @@ export default function Attendance() {
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Row style={{ justifyContent: "space-between", marginBottom: space(4) }}>
-        <Pressable accessibilityLabel="الشهر السابق" style={styles.nav} onPress={() => setMonth(addMonths(month, -1))}>
-          <Ionicons name="chevron-forward" size={24} color={colors.primary} />
+        <Pressable accessibilityLabel={tr("att.prev")} style={styles.nav} onPress={() => setMonth(addMonths(month, -1))}>
+          <Ionicons name={rtl ? "chevron-forward" : "chevron-back"} size={24} color={colors.primary} />
         </Pressable>
         <Text weight="bold" style={{ fontSize: 18 }}>
           {monthTitle(month)}
         </Text>
         <Pressable
-          accessibilityLabel="الشهر التالي"
+          accessibilityLabel={tr("att.next")}
           disabled={isCurrent}
           style={[styles.nav, isCurrent && { opacity: 0.3 }]}
           onPress={() => setMonth(addMonths(month, 1))}
         >
-          <Ionicons name="chevron-back" size={24} color={colors.primary} />
+          <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={24} color={colors.primary} />
         </Pressable>
       </Row>
 
@@ -63,19 +65,19 @@ export default function Attendance() {
       ) : !data.length ? (
         <Empty
           icon="finger-print-outline"
-          title="لا يوجد حضور مسجّل لهذا الشهر"
-          hint="يظهر حضورك بعد ما تستورد الإدارة بيانات جهاز البصمة."
+          title={tr("att.empty_title")}
+          hint={tr("att.empty_hint")}
         />
       ) : (
         <>
           <View style={styles.stats}>
-            <Stat n={String(sum.days)} label="أيام حضور" />
-            <Stat n={String(sum.lateDays)} label="أيام تأخير" warn={sum.lateDays > 0} />
-            <Stat n={sum.over ? fmtMins(sum.over) : "0"} label="مجموع التأخير" warn={sum.over > 0} />
-            <Stat n={sum.early ? fmtMins(sum.early) : "0"} label="خروج مبكر" warn={sum.early > 0} />
+            <Stat n={String(sum.days)} label={tr("att.days")} />
+            <Stat n={String(sum.lateDays)} label={tr("att.late_days")} warn={sum.lateDays > 0} />
+            <Stat n={sum.over ? fmtMins(sum.over) : "0"} label={tr("att.total_late")} warn={sum.over > 0} />
+            <Stat n={sum.early ? fmtMins(sum.early) : "0"} label={tr("att.early")} warn={sum.early > 0} />
           </View>
           <Text style={{ color: colors.muted, fontSize: 13, marginBottom: space(3) }}>
-            التأخير يُحسب بعد فترة السماح. الأرقام للاطلاع، والاعتماد النهائي للإدارة.
+            {tr("att.note")}
           </Text>
           {data.map((x) => (
             <DayCard key={x.d} x={x} />
@@ -107,23 +109,23 @@ function DayCard({ x }: { x: DayAttendance }) {
         </View>
         {x.shift ? (
           <Text style={{ color: colors.muted, fontSize: 14 }}>
-            الوردية {t12(x.shift.in)} ← {t12(x.shift.out)}
+            {tr("att.shift", { a: t12(x.shift.in), arrow: arrow(), b: t12(x.shift.out) })}
           </Text>
         ) : null}
       </Row>
       <Row style={{ gap: space(4) }}>
-        <Text>دخول: {hhmm(x.inT)}</Text>
-        <Text>خروج: {hhmm(x.outT)}</Text>
+        <Text>{tr("att.in", { t: hhmm(x.inT) })}</Text>
+        <Text>{tr("att.out", { t: hhmm(x.outT) })}</Text>
         {x.work > 0 ? <Text style={{ color: colors.muted }}>{fmtMins(x.work)}</Text> : null}
       </Row>
       <Row style={{ flexWrap: "wrap", marginTop: space(2) }}>
-        {x.over > 0 ? <Pill text={`تأخير ${fmtMins(x.over)}`} warn /> : null}
-        {x.early > 0 ? <Pill text={`خروج مبكر ${fmtMins(x.early)}`} warn /> : null}
-        {x.manual ? <Pill text="معدّل من الإدارة" /> : null}
+        {x.over > 0 ? <Pill text={tr("att.late", { x: fmtMins(x.over) })} warn /> : null}
+        {x.early > 0 ? <Pill text={tr("att.early_x", { x: fmtMins(x.early) })} warn /> : null}
+        {x.manual ? <Pill text={tr("att.manual")} /> : null}
         {x.flags.map((f) => (
-          <Pill key={f} text={f} warn={!f.includes("معتمد")} />
+          <Pill key={f} text={tr(f)} warn={!f.endsWith("_ok")} />
         ))}
-        {x.over === 0 && x.early === 0 && !x.flags.length && x.inT && x.outT ? <Pill text="منتظم" ok /> : null}
+        {x.over === 0 && x.early === 0 && !x.flags.length && x.inT && x.outT ? <Pill text={tr("att.regular")} ok /> : null}
       </Row>
     </Card>
   );

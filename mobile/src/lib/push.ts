@@ -3,6 +3,7 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { savePushToken } from "./api";
+import { tr } from "./i18n";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -25,7 +26,7 @@ export async function registerForPush(): Promise<string | null> {
 
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
-      name: "الإشعارات",
+      name: tr("push.channel"),
       // eslint-disable-next-line import/namespace -- re-exported enum, verified by tsc
       importance: Notifications.AndroidImportance.HIGH,
       lightColor: "#2B4A2B",

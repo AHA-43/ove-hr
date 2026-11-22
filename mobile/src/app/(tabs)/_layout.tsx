@@ -2,9 +2,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { View, type ColorValue } from "react-native";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { Button, Empty, ErrorState, Loading, Screen } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { colors, fonts } from "@/lib/theme";
+import { fontOf, tr } from "@/lib/i18n";
+import { colors } from "@/lib/theme";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 function icon(name: IconName) {
@@ -20,7 +22,7 @@ export default function TabsLayout() {
   if (link === "loading")
     return (
       <Screen scroll={false}>
-        <Loading label="جارٍ تحميل ملفك…" />
+        <Loading label={tr("tabs.loading")} />
       </Screen>
     );
   if (link === "error")
@@ -34,12 +36,13 @@ export default function TabsLayout() {
       <Screen scroll={false}>
         <Empty
           icon="link-outline"
-          title="حسابك غير مرتبط بملف موظف"
-          hint={`سجّلت الدخول بالبريد ${session.user.email}. اطلب من الموارد البشرية إضافة هذا البريد في ملفك، ثم اضغط "تحقق مرة أخرى".`}
+          title={tr("tabs.unlinked_title")}
+          hint={tr("tabs.unlinked_hint", { email: session.user.email ?? "" })}
         />
         <View style={{ gap: 12 }}>
-          <Button title="تحقق مرة أخرى" icon="refresh" onPress={reloadProfile} />
-          <Button title="تسجيل الخروج" variant="outline" onPress={signOut} />
+          <Button title={tr("tabs.recheck")} icon="refresh" onPress={reloadProfile} />
+          <Button title={tr("tabs.signout")} variant="outline" onPress={signOut} />
+          <LanguagePicker compact />
         </View>
       </Screen>
     );
@@ -51,14 +54,14 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, height: 64, paddingTop: 6 },
-        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 12 },
+        tabBarLabelStyle: { fontFamily: fontOf("medium"), fontSize: 12 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "الرئيسية", tabBarIcon: icon("home-outline") }} />
-      <Tabs.Screen name="schedule" options={{ title: "جدولي", tabBarIcon: icon("calendar-outline") }} />
-      <Tabs.Screen name="leave" options={{ title: "الإجازات", tabBarIcon: icon("airplane-outline") }} />
-      <Tabs.Screen name="notifications" options={{ title: "الإشعارات", tabBarIcon: icon("notifications-outline") }} />
-      <Tabs.Screen name="profile" options={{ title: "حسابي", tabBarIcon: icon("person-outline") }} />
+      <Tabs.Screen name="index" options={{ title: tr("tabs.home"), tabBarIcon: icon("home-outline") }} />
+      <Tabs.Screen name="schedule" options={{ title: tr("tabs.schedule"), tabBarIcon: icon("calendar-outline") }} />
+      <Tabs.Screen name="leave" options={{ title: tr("tabs.leave"), tabBarIcon: icon("airplane-outline") }} />
+      <Tabs.Screen name="notifications" options={{ title: tr("tabs.notifications"), tabBarIcon: icon("notifications-outline") }} />
+      <Tabs.Screen name="profile" options={{ title: tr("tabs.profile"), tabBarIcon: icon("person-outline") }} />
     </Tabs>
   );
 }

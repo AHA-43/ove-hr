@@ -7,7 +7,9 @@ import { getDetails } from "@/lib/api";
 import { documentsOf, toneOf } from "@/lib/documents";
 import { useAsync } from "@/lib/useAsync";
 import { useAuth } from "@/lib/auth";
-import { DAYS, longDate, t12 } from "@/lib/dates";
+import { dayNames, daysLabel, longDate, t12 } from "@/lib/dates";
+import { arrow, tr } from "@/lib/i18n";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { colors, space } from "@/lib/theme";
 
 export default function Profile() {
@@ -18,26 +20,26 @@ export default function Profile() {
   const docs = documentsOf(details.data ?? null);
 
   const rows: [React.ComponentProps<typeof Ionicons>["name"], string, string][] = [
-    ["briefcase-outline", "المسمى الوظيفي", profile.position || "—"],
-    ["storefront-outline", "الفرع", profile.branch || "—"],
-    ["people-outline", "الفئة", profile.cat || "—"],
-    ["mail-outline", "البريد الإلكتروني", session?.user.email ?? "—"],
-    ["call-outline", "الجوال", profile.phone || "—"],
+    ["briefcase-outline", tr("prof.position"), profile.position || "—"],
+    ["storefront-outline", tr("prof.branch"), profile.branch || "—"],
+    ["people-outline", tr("prof.cat"), profile.cat || "—"],
+    ["mail-outline", tr("prof.email"), session?.user.email ?? "—"],
+    ["call-outline", tr("prof.phone"), profile.phone || "—"],
     [
       "time-outline",
-      "الوردية الأساسية",
-      profile.shift_in && profile.shift_out ? `${t12(profile.shift_in)} ← ${t12(profile.shift_out)}` : "—",
+      tr("prof.shift"),
+      profile.shift_in && profile.shift_out ? `${t12(profile.shift_in)} ${arrow()} ${t12(profile.shift_out)}` : "—",
     ],
-    ["cafe-outline", "الراحة الأسبوعية", profile.rest_day !== "" ? (DAYS[+profile.rest_day] ?? "—") : "بدون يوم ثابت"],
-    ["calendar-outline", "تاريخ المباشرة", profile.start_date ? longDate(profile.start_date) : "—"],
-    ["airplane-outline", "رصيد الإجازة السنوي", profile.annual_leave ? `${profile.annual_leave} يوم` : "—"],
+    ["cafe-outline", tr("prof.rest"), profile.rest_day !== "" ? (dayNames()[+profile.rest_day] ?? "—") : tr("prof.no_rest")],
+    ["calendar-outline", tr("prof.start"), profile.start_date ? longDate(profile.start_date) : "—"],
+    ["airplane-outline", tr("prof.balance"), profile.annual_leave ? daysLabel(+profile.annual_leave) : "—"],
   ];
 
   function logout() {
-    Alert.alert("تسجيل الخروج", "هل تريد تسجيل الخروج؟", [
-      { text: "تراجع", style: "cancel" },
+    Alert.alert(tr("prof.out_title"), tr("prof.out_msg"), [
+      { text: tr("common.dismiss"), style: "cancel" },
       {
-        text: "خروج",
+        text: tr("prof.out_btn"),
         style: "destructive",
         onPress: async () => {
           setBusy(true);
@@ -53,7 +55,7 @@ export default function Profile() {
 
   return (
     <Screen>
-      <Title>حسابي</Title>
+      <Title>{tr("prof.title")}</Title>
       <Card style={{ alignItems: "center", paddingVertical: space(6) }}>
         <View
           style={{
@@ -96,7 +98,7 @@ export default function Profile() {
       {docs.length ? (
         <Card>
           <Text weight="bold" style={{ marginBottom: space(2) }}>
-            وثائقي
+            {tr("prof.docs")}
           </Text>
           {docs.map((d) => {
             const tone = toneOf(d.level);
@@ -115,14 +117,21 @@ export default function Profile() {
       ) : null}
 
       <Text style={{ color: colors.muted, textAlign: "center", marginBottom: space(4), fontSize: 14 }}>
-        لتعديل بياناتك تواصل مع الموارد البشرية.
+        {tr("prof.hint")}
       </Text>
 
+      <Card>
+        <Text weight="bold" style={{ marginBottom: space(3) }}>
+          {tr("lang.title")}
+        </Text>
+        <LanguagePicker />
+      </Card>
+
       <View style={{ gap: space(3) }}>
-        <Button title="سجل الحضور" variant="outline" icon="finger-print-outline" onPress={() => router.push("/attendance")} />
-        <Button title="لائحة الجزاءات" variant="outline" icon="document-text-outline" onPress={() => router.push("/penalties")} />
-        <Button title="سياسة الخصوصية" variant="outline" icon="shield-checkmark-outline" onPress={() => router.push("/privacy")} />
-        <Button title="تسجيل الخروج" variant="danger" icon="log-out-outline" onPress={logout} loading={busy} />
+        <Button title={tr("prof.btn_att")} variant="outline" icon="finger-print-outline" onPress={() => router.push("/attendance")} />
+        <Button title={tr("prof.btn_pen")} variant="outline" icon="document-text-outline" onPress={() => router.push("/penalties")} />
+        <Button title={tr("prof.btn_priv")} variant="outline" icon="shield-checkmark-outline" onPress={() => router.push("/privacy")} />
+        <Button title={tr("prof.signout")} variant="danger" icon="log-out-outline" onPress={logout} loading={busy} />
       </View>
     </Screen>
   );

@@ -3,7 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { Button, Card, Empty, ErrorState, Loading, Row, Screen, StatusBadge, Text, Title } from "@/components/ui";
-import { cancelSwap, friendlyError, getColleagues, getLeaves, getRoster, getSwaps, type SwapRequest } from "@/lib/api";
+import { cancelSwap, friendlyError, getColleagues, getLeaves, getRoster, getSwaps, noteLabel, type SwapRequest } from "@/lib/api";
+import { arrow, tr, useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import {
   addDays,
@@ -25,6 +26,7 @@ type Mode = "week" | "month";
 
 export default function Schedule() {
   const { profile } = useAuth();
+  const { rtl } = useI18n();
   const [mode, setMode] = useState<Mode>("week");
   const [anchor, setAnchor] = useState(today());
 
@@ -41,7 +43,7 @@ export default function Schedule() {
   const swaps = useAsync(async () => {
     const [list, colleagues] = await Promise.all([getSwaps(), getColleagues()]);
     const names = Object.fromEntries(colleagues.map((c) => [c.emp_id, c.name]));
-    return list.map((x) => ({ ...x, colleagueName: names[x.colleague_emp] || "زميل" }));
+    return list.map((x) => ({ ...x, colleagueName: names[x.colleague_emp] || tr("sch.colleague") }));
   });
 
   const move = (n: number) => setAnchor(mode === "week" ? addDays(anchor, 7 * n) : addMonths(anchor, n));
@@ -50,7 +52,7 @@ export default function Schedule() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Title sub={data ? `${shifts} يوم دوام في هذه الفترة` : undefined}>جدول دوامي</Title>
+      <Title sub={data ? tr("sch.sub", { n: shifts }) : undefined}>{tr("sch.title")}</Title>
 
       <View style={styles.segment}>
         {(["week", "month"] as Mode[]).map((m) => (
@@ -62,23 +64,23 @@ export default function Schedule() {
             style={[styles.segBtn, mode === m && styles.segOn]}
           >
             <Text weight="bold" style={{ color: mode === m ? colors.onPrimary : colors.primary }}>
-              {m === "week" ? "أسبوعي" : "شهري"}
+              {m === "week" ? tr("sch.week") : tr("sch.month")}
             </Text>
           </Pressable>
         ))}
       </View>
 
       <Row style={{ justifyContent: "space-between", marginBottom: space(4) }}>
-        <Pressable accessibilityLabel="الفترة السابقة" style={styles.nav} onPress={() => move(-1)}>
-          <Ionicons name="chevron-forward" size={24} color={colors.primary} />
+        <Pressable accessibilityLabel={tr("sch.prev")} style={styles.nav} onPress={() => move(-1)}>
+          <Ionicons name={rtl ? "chevron-forward" : "chevron-back"} size={24} color={colors.primary} />
         </Pressable>
-        <Pressable onPress={() => setAnchor(today())} accessibilityHint="العودة إلى اليوم">
+        <Pressable onPress={() => setAnchor(today())} accessibilityHint={tr("sch.today_hint")}>
           <Text weight="bold" style={{ fontSize: 17 }}>
             {label}
           </Text>
         </Pressable>
-        <Pressable accessibilityLabel="الفترة التالية" style={styles.nav} onPress={() => move(1)}>
-          <Ionicons name="chevron-back" size={24} color={colors.primary} />
+        <Pressable accessibilityLabel={tr("sch.next")} style={styles.nav} onPress={() => move(1)}>
+          <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={24} color={colors.primary} />
         </Pressable>
       </Row>
 
@@ -87,7 +89,7 @@ export default function Schedule() {
       ) : error || !data ? (
         <ErrorState error={error} onRetry={retry} />
       ) : data.every((x) => !x.cell) ? (
-        <Empty icon="calendar-clear-outline" title="لا يوجد جدول لهذه الفترة" hint="لم تحدد الموارد البشرية دوامك بعد." />
+        <Empty icon="calendar-clear-outline" title={tr("sch.empty_title")} hint={tr("sch.empty_hint")} />
       ) : (
         data.map(({ d, cell }) => <DayRow key={d} d={d} cell={cell} />)
       )}
@@ -95,18 +97,18 @@ export default function Schedule() {
       {swaps.error ? null : (
         <View style={{ marginTop: space(6) }}>
           <Text weight="bold" style={{ fontSize: 20, marginBottom: space(3) }}>
-            تبديل الوردية
+            {tr("sch.swaps")}
           </Text>
           <View style={{ marginBottom: space(3) }}>
             <Button
-              title="طلب تبديل وردية"
+              title={tr("sch.btn_swap")}
               icon="swap-horizontal-outline"
               variant="outline"
               onPress={() => router.push("/swap-new")}
             />
           </View>
           {swaps.loading ? null : !swaps.data?.length ? (
-            <Text style={{ color: colors.muted, textAlign: "center" }}>لا توجد طلبات تبديل.</Text>
+            <Text style={{ color: colors.muted, textAlign: "center" }}>{tr("sch.no_swaps")}</Text>
           ) : (
             swaps.data.map((x) => <SwapCard key={x.id} x={x} onChanged={swaps.retry} />)
           )}
@@ -119,10 +121,10 @@ export default function Schedule() {
 function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
   function cancel() {
-    Alert.alert("إلغاء الطلب", "هل تريد إلغاء طلب التبديل؟", [
-      { text: "تراجع", style: "cancel" },
+    Alert.alert(tr("common.cancel_request"), tr("sch.cancel_msg"), [
+      { text: tr("common.dismiss"), style: "cancel" },
       {
-        text: "إلغاء الطلب",
+        text: tr("common.cancel_request"),
         style: "destructive",
         onPress: async () => {
           setBusy(true);
@@ -130,7 +132,7 @@ function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }
             await cancelSwap(x.id);
             onChanged();
           } catch (e) {
-            Alert.alert("تعذّر الإلغاء", friendlyError(e));
+            Alert.alert(tr("common.cancel_failed"), friendlyError(e));
           } finally {
             setBusy(false);
           }
@@ -141,7 +143,7 @@ function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }
   return (
     <Card>
       <Row style={{ justifyContent: "space-between", marginBottom: space(1) }}>
-        <Text weight="bold">مع {x.colleagueName}</Text>
+        <Text weight="bold">{tr("sch.with", { name: x.colleagueName })}</Text>
         <StatusBadge status={x.status} />
       </Row>
       <Text>
@@ -150,12 +152,12 @@ function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }
       {x.note ? <Text style={{ color: colors.muted, marginTop: 2 }}>{x.note}</Text> : null}
       {x.decision_note ? (
         <Text style={{ color: x.status === "rejected" ? colors.danger : colors.success, marginTop: 2 }}>
-          ملاحظة الإدارة: {x.decision_note}
+          {tr("common.admin_note", { note: x.decision_note })}
         </Text>
       ) : null}
       {x.status === "pending" ? (
         <View style={{ marginTop: space(3) }}>
-          <Button title="إلغاء الطلب" variant="danger" icon="trash-outline" onPress={cancel} loading={busy} />
+          <Button title={tr("common.cancel_request")} variant="danger" icon="trash-outline" onPress={cancel} loading={busy} />
         </View>
       ) : null}
     </Card>
@@ -167,13 +169,13 @@ function DayRow({ d, cell }: { d: string; cell: Cell | null }) {
   let text = "—";
   let tone = { fg: colors.muted, bg: colors.surfaceAlt };
   if (cell?.t === "shift") {
-    text = `${t12(cell.in)} ← ${t12(cell.out)}`;
+    text = `${t12(cell.in)} ${arrow()} ${t12(cell.out)}`;
     tone = { fg: colors.primaryDark, bg: colors.surfaceAlt };
   } else if (cell?.t === "off") {
-    text = "راحة";
+    text = tr("cell.off_short");
     tone = { fg: colors.info, bg: colors.infoBg };
   } else if (cell?.t === "leave") {
-    text = "إجازة";
+    text = tr("cell.leave");
     tone = { fg: colors.success, bg: colors.successBg };
   }
   return (
@@ -188,8 +190,8 @@ function DayRow({ d, cell }: { d: string; cell: Cell | null }) {
             {text}
           </Text>
         </View>
-        {cell?.br ? <Text style={styles.extra}>في {cell.br}</Text> : null}
-        {cell?.note && cell.t !== "off" ? <Text style={styles.extra}>{cell.note}</Text> : null}
+        {cell?.br ? <Text style={styles.extra}>{tr("cell.at", { branch: cell.br })}</Text> : null}
+        {cell?.note && cell.t !== "off" ? <Text style={styles.extra}>{noteLabel(cell.note)}</Text> : null}
       </View>
     </Card>
   );

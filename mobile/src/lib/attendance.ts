@@ -2,8 +2,16 @@
 // Same rules for: shift window, in/out detection around the shift midpoint, lateness
 // (grace applies to entry only), early leave, presence and documented break.
 import type { AttendanceRec, Profile, RosterCell } from "./api";
+import { getLang, tr } from "./i18n";
 import { parse } from "./dates";
 import { shiftOn } from "./schedule";
+
+export type FlagKey =
+  | "att.flag_no_shift"
+  | "att.flag_missing_out"
+  | "att.flag_missing_in"
+  | "att.flag_early_ok"
+  | "att.flag_late_ok";
 
 export type DayAttendance = {
   d: string;
@@ -14,7 +22,7 @@ export type DayAttendance = {
   over: number; // lateness beyond the grace period
   early: number; // minutes left before shift end
   work: number; // minutes worked (minus a documented break)
-  flags: string[];
+  flags: FlagKey[];
   manual: boolean;
 };
 
@@ -52,7 +60,7 @@ export function analyzeDay(
     manual: !!rec.man,
   };
   if (!sh) {
-    r.flags.push("لا توجد وردية معرّفة لهذا اليوم");
+    r.flags.push("att.flag_no_shift");
     return r;
   }
   const { S0, E0 } = shiftTimes(rec.d, sh);
@@ -66,18 +74,18 @@ export function analyzeDay(
   } else if (P.length === 1) {
     if (P[0] < mid) {
       r.inT = P[0];
-      r.flags.push("بصمة خروج ناقصة");
+      r.flags.push("att.flag_missing_out");
     } else {
       r.outT = P[0];
-      r.flags.push("بصمة دخول ناقصة");
+      r.flags.push("att.flag_missing_in");
     }
   } else if (P.length >= 2) {
     const first = P[0];
     const last = P[P.length - 1];
     if (first < mid) r.inT = first;
-    else r.flags.push("بصمة دخول ناقصة");
+    else r.flags.push("att.flag_missing_in");
     if (last >= mid) r.outT = last;
-    else r.flags.push("بصمة خروج ناقصة");
+    else r.flags.push("att.flag_missing_out");
     const middle = P.slice(1, -1);
     if (r.inT && r.outT && middle.length === 2) {
       const bm = Math.round((+middle[1] - +middle[0]) / 6e4);
@@ -91,23 +99,23 @@ export function analyzeDay(
   }
   if (r.outT) r.early = Math.max(0, Math.round((+E0 - +r.outT) / 6e4));
   if (r.inT && r.outT) r.work = Math.round((+r.outT - +r.inT) / 6e4) - brMin;
-  if (r.early > 0 && rec.appr?.early) r.flags.push("خروج مبكر معتمد");
-  if (r.over > 0 && rec.appr?.late) r.flags.push("تأخير معتمد");
+  if (r.early > 0 && rec.appr?.early) r.flags.push("att.flag_early_ok");
+  if (r.over > 0 && rec.appr?.late) r.flags.push("att.flag_late_ok");
   return r;
 }
 
 export const fmtMins = (m: number) => {
   const h = Math.floor(m / 60);
   const mm = m % 60;
-  if (!h) return `${mm} د`;
-  return mm ? `${h} س ${mm} د` : `${h} س`;
+  if (!h) return tr("unit.min", { n: mm });
+  return mm ? tr("unit.hour_min", { h, m: mm }) : tr("unit.hour", { n: h });
 };
 
 export const hhmm = (d: Date | null) => {
   if (!d) return "—";
   let h = d.getHours();
   const m = String(d.getMinutes()).padStart(2, "0");
-  const x = h >= 12 ? "م" : "ص";
+  const x = getLang() === "ar" ? (h >= 12 ? "م" : "ص") : h >= 12 ? "PM" : "AM";
   h = h % 12 || 12;
   return `${h}:${m} ${x}`;
 };

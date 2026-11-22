@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { DateField } from "@/components/DateField";
 import { Button, Field, Screen, Text } from "@/components/ui";
-import { friendlyError, LEAVE_TYPES, submitLeaveRequest } from "@/lib/api";
-import { diffDays, today } from "@/lib/dates";
+import { friendlyError, LEAVE_TYPES, submitLeaveRequest, typeLabel } from "@/lib/api";
+import { daysLabel, diffDays, today } from "@/lib/dates";
+import { tr } from "@/lib/i18n";
 import { colors, radius, space } from "@/lib/theme";
 
 export default function NewLeave() {
@@ -19,13 +20,13 @@ export default function NewLeave() {
 
   async function submit() {
     setError("");
-    if (days < 1) return setError("تاريخ النهاية قبل تاريخ البداية.");
-    if (days > 60) return setError("مدة الطلب طويلة جداً (الحد ٦٠ يوماً).");
-    if (type === "أخرى" && !reason.trim()) return setError("اكتب سبب الإجازة.");
+    if (days < 1) return setError(tr("ln.err_range"));
+    if (days > 60) return setError(tr("ln.err_long"));
+    if (type === "أخرى" && !reason.trim()) return setError(tr("ln.err_reason"));
     setBusy(true);
     try {
       await submitLeaveRequest(type, from, to, reason.trim());
-      Alert.alert("تم إرسال الطلب", "سيصلك إشعار عند اعتماد الطلب أو رفضه.");
+      Alert.alert(tr("ln.sent_title"), tr("ln.sent_msg"));
       router.back();
     } catch (e) {
       setError(friendlyError(e));
@@ -37,7 +38,7 @@ export default function NewLeave() {
   return (
     <Screen>
       <Text weight="medium" style={{ fontSize: 15, marginBottom: space(2) }}>
-        نوع الإجازة
+        {tr("ln.type")}
       </Text>
       <View style={styles.types} accessibilityRole="radiogroup">
         {LEAVE_TYPES.map((t) => (
@@ -49,32 +50,32 @@ export default function NewLeave() {
             style={[styles.type, type === t && styles.typeOn]}
           >
             <Text weight="bold" style={{ color: type === t ? colors.onPrimary : colors.primary }}>
-              {t}
+              {typeLabel(t)}
             </Text>
           </Pressable>
         ))}
       </View>
 
       <DateField
-        label="من تاريخ"
+        label={tr("ln.from")}
         value={from}
         onChange={(v) => {
           setFrom(v);
           if (to < v) setTo(v);
         }}
       />
-      <DateField label="إلى تاريخ" value={to} onChange={setTo} min={from} />
+      <DateField label={tr("ln.to")} value={to} onChange={setTo} min={from} />
       <Text style={{ color: colors.muted, marginTop: -space(2), marginBottom: space(4) }}>
-        المدة: {days > 0 ? `${days} ${days === 1 ? "يوم" : "أيام"}` : "—"}
+        {tr("ln.duration", { x: days > 0 ? daysLabel(days) : "—" })}
       </Text>
 
       <Field
-        label={type === "أخرى" ? "السبب" : "السبب (اختياري)"}
+        label={type === "أخرى" ? tr("ln.reason") : tr("ln.reason_opt")}
         value={reason}
         onChangeText={setReason}
         multiline
         maxLength={500}
-        placeholder="اكتب أي تفاصيل تساعد الإدارة"
+        placeholder={tr("ln.ph")}
       />
 
       {error ? (
@@ -82,7 +83,7 @@ export default function NewLeave() {
           {error}
         </Text>
       ) : null}
-      <Button title="إرسال الطلب" icon="send-outline" onPress={submit} loading={busy} />
+      <Button title={tr("ln.send")} icon="send-outline" onPress={submit} loading={busy} />
     </Screen>
   );
 }

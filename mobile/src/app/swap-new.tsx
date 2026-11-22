@@ -6,7 +6,8 @@ import { Button, Empty, ErrorState, Field, Loading, Screen, Text } from "@/compo
 import { friendlyError, getColleagues, submitSwap } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { addDays, today } from "@/lib/dates";
-import { colors, fonts, radius, space } from "@/lib/theme";
+import { fontOf, tr } from "@/lib/i18n";
+import { colors, radius, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 
 export default function NewSwap() {
@@ -26,11 +27,11 @@ export default function NewSwap() {
 
   async function submit() {
     setErr("");
-    if (!colleague) return setErr("اختر الزميل.");
+    if (!colleague) return setErr(tr("sw.pick"));
     setBusy(true);
     try {
       await submitSwap(colleague, d, note.trim());
-      Alert.alert("تم إرسال الطلب", "سيصلك إشعار عند موافقة الإدارة أو رفضها.");
+      Alert.alert(tr("sw.sent_title"), tr("sw.sent_msg"));
       router.back();
     } catch (e) {
       setErr(friendlyError(e));
@@ -42,29 +43,29 @@ export default function NewSwap() {
   return (
     <Screen>
       <Text style={{ color: colors.muted, marginBottom: space(4), lineHeight: 24 }}>
-        اختر اليوم والزميل اللي تبي تبدّل معه. عند الموافقة تأخذ ورديته في ذاك اليوم ويأخذ ورديتك.
+        {tr("sw.intro")}
       </Text>
 
-      <DateField label="يوم التبديل" value={d} onChange={setD} min={today()} />
+      <DateField label={tr("sw.date")} value={d} onChange={setD} min={today()} />
 
       <Text weight="medium" style={{ fontSize: 15, marginBottom: space(2) }}>
-        الزميل
+        {tr("sw.colleague")}
       </Text>
       {loading ? (
-        <Loading label="جارٍ تحميل الزملاء…" />
+        <Loading label={tr("sw.loading")} />
       ) : error ? (
         <ErrorState error={error} onRetry={retry} />
       ) : !data?.length ? (
-        <Empty icon="people-outline" title="لا يوجد زملاء" hint="لم تُضف الإدارة موظفين آخرين بعد." />
+        <Empty icon="people-outline" title={tr("sw.empty_title")} hint={tr("sw.empty_hint")} />
       ) : (
         <>
           <TextInput
             value={q}
             onChangeText={setQ}
-            placeholder="ابحث بالاسم"
+            placeholder={tr("sw.search_ph")}
             placeholderTextColor={colors.muted}
-            style={styles.search}
-            accessibilityLabel="ابحث عن زميل"
+            style={[styles.search, { fontFamily: fontOf("regular") }]}
+            accessibilityLabel={tr("sw.search_label")}
           />
           <View style={styles.list} accessibilityRole="radiogroup">
             {list.map((c) => {
@@ -91,12 +92,12 @@ export default function NewSwap() {
       )}
 
       <Field
-        label="ملاحظة (اختياري)"
+        label={tr("sw.note")}
         value={note}
         onChangeText={setNote}
         multiline
         maxLength={300}
-        placeholder="مثلاً: اتفقنا على التبديل"
+        placeholder={tr("sw.note_ph")}
       />
 
       {err ? (
@@ -104,7 +105,7 @@ export default function NewSwap() {
           {err}
         </Text>
       ) : null}
-      <Button title="إرسال الطلب" icon="swap-horizontal-outline" onPress={submit} loading={busy} />
+      <Button title={tr("sw.send")} icon="swap-horizontal-outline" onPress={submit} loading={busy} />
     </Screen>
   );
 }
@@ -117,7 +118,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingHorizontal: space(4),
-    fontFamily: fonts.regular,
     fontSize: 16,
     color: colors.text,
     marginBottom: space(2),

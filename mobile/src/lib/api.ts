@@ -1,3 +1,4 @@
+import { tr, type Key } from "./i18n";
 import { supabase } from "./supabase";
 
 export type Profile = {
@@ -39,23 +40,31 @@ export type AppNotification = {
   created_at: string;
 };
 
+/** Stored in the database in Arabic (a constraint on leave_requests.type); shown translated. */
 export const LEAVE_TYPES = ["سنوية", "مرضية", "بدون راتب", "أخرى"] as const;
+const TYPE_KEYS: Record<string, Key> = {
+  "سنوية": "type.annual",
+  "مرضية": "type.sick",
+  "بدون راتب": "type.unpaid",
+  "أخرى": "type.other",
+};
+export const typeLabel = (type: string) => (TYPE_KEYS[type] ? tr(TYPE_KEYS[type]) : type);
 
-/** Turns database/network errors into a short Arabic message. */
+/** Turns database/network errors into a short message in the current language. */
 export function friendlyError(e: unknown): string {
   const msg = String((e as { message?: string })?.message || e || "");
-  if (msg.includes("NOT_LINKED")) return "حسابك غير مرتبط بملف موظف. تواصل مع الموارد البشرية.";
-  if (msg.includes("OVERLAP")) return "لديك طلب معلّق في نفس الفترة.";
-  if (msg.includes("BAD_RANGE")) return "تاريخ النهاية قبل تاريخ البداية.";
-  if (msg.includes("TOO_LONG")) return "مدة الطلب طويلة جداً (الحد ٦٠ يوماً).";
-  if (msg.includes("TOO_MANY_PENDING")) return "لديك طلبات معلّقة كثيرة. انتظر قرار الإدارة عليها أولاً.";
-  if (/could not find the function|PGRST202|42883/i.test(msg)) return "هذه الميزة لم تُفعَّل بعد. تواصل مع الموارد البشرية.";
-  if (msg.includes("SELF_SWAP")) return "اختر زميلاً غيرك.";
-  if (msg.includes("BAD_COLLEAGUE")) return "الزميل غير موجود أو منتهية خدمته.";
-  if (msg.includes("BAD_DATE")) return "اختر تاريخاً من اليوم وحتى ٦٠ يوماً قادمة.";
-  if (msg.includes("DUPLICATE")) return "لديك طلب تبديل معلّق لنفس اليوم.";
-  if (/network|fetch/i.test(msg)) return "تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.";
-  return "حدث خطأ غير متوقع. حاول مرة أخرى.";
+  if (msg.includes("NOT_LINKED")) return tr("err.not_linked");
+  if (msg.includes("OVERLAP")) return tr("err.overlap");
+  if (msg.includes("BAD_RANGE")) return tr("err.bad_range");
+  if (msg.includes("TOO_LONG")) return tr("err.too_long");
+  if (msg.includes("TOO_MANY_PENDING")) return tr("err.too_many");
+  if (/could not find the function|PGRST202|42883/i.test(msg)) return tr("err.not_enabled");
+  if (msg.includes("SELF_SWAP")) return tr("err.self_swap");
+  if (msg.includes("BAD_COLLEAGUE")) return tr("err.bad_colleague");
+  if (msg.includes("BAD_DATE")) return tr("err.bad_date");
+  if (msg.includes("DUPLICATE")) return tr("err.duplicate");
+  if (/network|fetch/i.test(msg)) return tr("err.network");
+  return tr("err.unexpected");
 }
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -178,4 +187,35 @@ export type Policy = { title: string; body: PolicyBody; updated_at: string };
 export async function getPolicy(key: string): Promise<Policy | null> {
   const rows = await rpc<Policy[]>("get_policy", { p_key: key });
   return rows?.[0] ?? null;
+}
+
+/** Localises text that the database trigger stored in Arabic (title by kind, body by known patterns). */
+export function localizeNotification(n: AppNotification): { title: string; body: string } {
+  const titleKey = `notif.${n.kind}` as Key;
+  const known = [
+    "leave_approved",
+    "leave_rejected",
+    "schedule_published",
+    "swap_approved",
+    "swap_rejected",
+    "swap_assigned",
+  ].includes(n.kind);
+  const title = known ? tr(titleKey) : n.title;
+  const b = n.body || "";
+  const D = "(\\d{4}-\\d{2}-\\d{2})";
+  let m: RegExpMatchArray | null;
+  if ((m = b.match(new RegExp(`^(.+?) · ${D} إلى ${D}(?: · (.+))?$`))))
+    return { title, body: [tr("notif.body_leave", { type: typeLabel(m[1]), from: m[2], to: m[3] }), m[4]].filter(Boolean).join(" · ") };
+  if ((m = b.match(new RegExp(`^جدول الأسبوع الذي يبدأ ${D}$`)))) return { title, body: tr("notif.body_schedule", { date: m[1] }) };
+  if ((m = b.match(new RegExp(`^بدّلت الإدارة ورديتك مع (.*) يوم ${D}$`))))
+    return { title, body: tr("notif.body_swap_assigned", { name: m[1], date: m[2] }) };
+  if ((m = b.match(new RegExp(`^مع (.*) · ${D}(?: · (.+))?$`))))
+    return { title, body: [tr("notif.body_swap", { name: m[1], date: m[2] }), m[3]].filter(Boolean).join(" · ") };
+  return { title, body: b };
+}
+
+/** Roster/leave notes: known system notes are translated, notes typed by HR are shown as written. */
+export function noteLabel(note: string): string {
+  if (note === "راحة أسبوعية") return tr("cell.weekly_rest");
+  return typeLabel(note);
 }

@@ -1,39 +1,11 @@
-// Single source for the privacy policy shown in the app.
-// The hostable web version is docs/privacy-policy.html (keep both in sync).
-export const PRIVACY_UPDATED = "22 نوفمبر 2026";
-export const PRIVACY_CONTACT = "Alhssn1422@gmail.com";
+// Single source for the privacy policy: privacy.json feeds both this app and docs/privacy-policy.html.
+import data from "./privacy.json";
+import type { Lang } from "./i18n";
 
-export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
-  {
-    title: "من نحن",
-    body: "تطبيق OVE HR تطبيق داخلي لموظفي OVE Café التابع لمؤسسة الرباعية المتميزة لتقديم المشروبات في الأحساء، المملكة العربية السعودية. التطبيق مخصص للموظفين فقط ولا يُستخدم لأغراض تسويقية.",
-  },
-  {
-    title: "البيانات التي نعالجها",
-    body: "• بيانات الحساب: البريد الإلكتروني وكلمة المرور (مشفّرة ولا نطّلع عليها).\n• بيانات العمل: الاسم، المسمى الوظيفي، الفرع، جدول الدوام، الإجازات ورصيدها.\n• طلبات الإجازة التي ترسلها: النوع والتواريخ والسبب.\n• رمز الإشعارات الخاص بجهازك لإرسال التنبيهات.\nلا نجمع موقعك الجغرافي ولا جهات الاتصال ولا الصور.",
-  },
-  {
-    title: "لماذا نستخدمها",
-    body: "لعرض دوامك وإجازاتك، واستقبال طلبات الإجازة ومعالجتها، وإشعارك بقرارات الطلبات ونشر الجداول.",
-  },
-  {
-    title: "من يطّلع عليها",
-    body: "إدارة الموارد البشرية في OVE Café فقط. لا يرى أي موظف بيانات موظف آخر. لا نبيع البيانات ولا نشاركها مع أي جهة إعلانية. تُخزَّن البيانات لدى مزوّد استضافة سحابي (Supabase عبر Lovable Cloud)، وتُرسل الإشعارات عبر خدمة Expo.",
-  },
-  {
-    title: "الحماية",
-    body: "يتم الاتصال عبر قنوات مشفّرة (HTTPS)، وتطبّق قاعدة البيانات قواعد وصول تمنع أي حساب من قراءة غير بياناته.",
-  },
-  {
-    title: "مدة الاحتفاظ",
-    body: "نحتفظ بالبيانات طوال فترة عملك، وبعد انتهاء الخدمة وفق ما تتطلبه الأنظمة المعمول بها في المملكة العربية السعودية، ثم تُحذف.",
-  },
-  {
-    title: "حقوقك",
-    body: "يحق لك طلب الاطلاع على بياناتك أو تصحيحها أو حذف حسابك في التطبيق، وذلك بالتواصل مع الموارد البشرية. يمكنك إيقاف الإشعارات في أي وقت من إعدادات جوالك.",
-  },
-  {
-    title: "التواصل",
-    body: `لأي استفسار عن الخصوصية: ${PRIVACY_CONTACT}`,
-  },
-];
+export const PRIVACY_UPDATED = data.updated; // ISO date
+export const PRIVACY_CONTACT = data.contact;
+
+/** Sections for a language, with the contact email filled in. */
+export function privacySections(lang: Lang): { title: string; body: string }[] {
+  return data.langs[lang].sections.map((s) => ({ title: s.title, body: s.body.split("{email}").join(PRIVACY_CONTACT) }));
+}

@@ -1,29 +1,34 @@
+import { NotoSansBengali_400Regular, NotoSansBengali_500Medium, NotoSansBengali_700Bold } from "@expo-google-fonts/noto-sans-bengali";
+import {
+  NotoSansDevanagari_400Regular,
+  NotoSansDevanagari_500Medium,
+  NotoSansDevanagari_700Bold,
+} from "@expo-google-fonts/noto-sans-devanagari";
 import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, useFonts } from "@expo-google-fonts/tajawal";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { I18nManager, Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { colors, fonts } from "@/lib/theme";
-
-// Arabic UI: always right-to-left. Native builds are also forced RTL by the
-// expo-localization plugin in app.json; this covers Expo Go and the first launch.
-if (Platform.OS !== "web" && !I18nManager.isRTL) {
-  I18nManager.allowRTL(true);
-  I18nManager.forceRTL(true);
-}
-if (Platform.OS === "web" && typeof document !== "undefined") {
-  document.documentElement.dir = "rtl";
-  document.documentElement.lang = "ar";
-}
+import { fontOf, I18nProvider, tr, useI18n } from "@/lib/i18n";
+import { colors } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Root() {
   const { ready } = useAuth();
-  const [fontsLoaded, fontError] = useFonts({ Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold });
+  const [fontsLoaded, fontError] = useFonts({
+    Tajawal_400Regular,
+    Tajawal_500Medium,
+    Tajawal_700Bold,
+    NotoSansBengali_400Regular,
+    NotoSansBengali_500Medium,
+    NotoSansBengali_700Bold,
+    NotoSansDevanagari_400Regular,
+    NotoSansDevanagari_500Medium,
+    NotoSansDevanagari_700Bold,
+  });
   const done = ready && (fontsLoaded || !!fontError);
 
   useEffect(() => {
@@ -37,7 +42,7 @@ function Root() {
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.primary,
-        headerTitleStyle: { fontFamily: fonts.bold },
+        headerTitleStyle: { fontFamily: fontOf("bold") },
         contentStyle: { backgroundColor: colors.bg },
         headerBackButtonDisplayMode: "minimal",
       }}
@@ -45,23 +50,31 @@ function Root() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="leave-new" options={{ title: "طلب إجازة جديد", presentation: "modal" }} />
-      <Stack.Screen name="privacy" options={{ title: "سياسة الخصوصية" }} />
-      <Stack.Screen name="penalties" options={{ title: "لائحة الجزاءات" }} />
-      <Stack.Screen name="attendance" options={{ title: "سجل الحضور" }} />
-      <Stack.Screen name="swap-new" options={{ title: "طلب تبديل وردية", presentation: "modal" }} />
+      <Stack.Screen name="leave-new" options={{ title: tr("nav.new_leave"), presentation: "modal" }} />
+      <Stack.Screen name="privacy" options={{ title: tr("nav.privacy") }} />
+      <Stack.Screen name="penalties" options={{ title: tr("nav.penalties") }} />
+      <Stack.Screen name="attendance" options={{ title: tr("nav.attendance") }} />
+      <Stack.Screen name="swap-new" options={{ title: tr("nav.swap"), presentation: "modal" }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
     </Stack>
   );
 }
 
+/** Re-creates every screen when the language changes, so all text, dates and fonts refresh together. */
+function LanguageKeyedRoot() {
+  const { lang } = useI18n();
+  return <Root key={lang} />;
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <StatusBar style="dark" />
-        <Root />
-      </AuthProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <StatusBar style="dark" />
+          <LanguageKeyedRoot />
+        </AuthProvider>
+      </I18nProvider>
     </SafeAreaProvider>
   );
 }

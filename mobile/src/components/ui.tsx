@@ -15,12 +15,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { friendlyError, type LeaveStatus } from "@/lib/api";
-import { colors, fonts, radius, space, TOUCH } from "@/lib/theme";
+import { fontOf, tr } from "@/lib/i18n";
+import { colors, radius, space, TOUCH } from "@/lib/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-export function Text({ style, weight = "regular", ...p }: TextProps & { weight?: keyof typeof fonts }) {
-  return <RNText {...p} style={[styles.text, { fontFamily: fonts[weight] }, style]} />;
+export function Text({ style, weight = "regular", ...p }: TextProps & { weight?: "regular" | "medium" | "bold" }) {
+  return <RNText {...p} style={[styles.text, { fontFamily: fontOf(weight) }, style]} />;
 }
 
 export function Screen({
@@ -122,18 +123,23 @@ export function Field({ label, error, ...p }: TextInputProps & { label: string; 
       <TextInput
         placeholderTextColor={colors.muted}
         {...p}
-        style={[styles.input, !!error && { borderColor: colors.danger }, p.multiline && { minHeight: 96, paddingTop: 12 }]}
+        style={[
+          styles.input,
+          { fontFamily: fontOf("regular") },
+          !!error && { borderColor: colors.danger },
+          p.multiline && { minHeight: 96, paddingTop: 12 },
+        ]}
       />
       {error ? <Text style={styles.fieldError}>{error}</Text> : null}
     </View>
   );
 }
 
-export function Loading({ label = "جارٍ التحميل…" }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
   return (
     <View style={styles.center} accessibilityLiveRegion="polite">
       <ActivityIndicator size="large" color={colors.primary} />
-      <Text style={styles.centerText}>{label}</Text>
+      <Text style={styles.centerText}>{label ?? tr("common.loading")}</Text>
     </View>
   );
 }
@@ -159,20 +165,20 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
         <Ionicons name="cloud-offline-outline" size={34} color={colors.danger} />
       </View>
       <Text weight="bold" style={{ fontSize: 18, marginTop: space(3) }}>
-        تعذّر تحميل البيانات
+        {tr("common.load_failed")}
       </Text>
       <Text style={styles.centerText}>{friendlyError(error)}</Text>
       <View style={{ marginTop: space(4), alignSelf: "stretch" }}>
-        <Button title="إعادة المحاولة" icon="refresh" variant="outline" onPress={onRetry} />
+        <Button title={tr("common.retry")} icon="refresh" variant="outline" onPress={onRetry} />
       </View>
     </View>
   );
 }
 
-const STATUS: Record<LeaveStatus, { t: string; fg: string; bg: string; icon: IconName }> = {
-  pending: { t: "قيد المراجعة", fg: colors.warning, bg: colors.warningBg, icon: "time-outline" },
-  approved: { t: "مقبولة", fg: colors.success, bg: colors.successBg, icon: "checkmark-circle-outline" },
-  rejected: { t: "مرفوضة", fg: colors.danger, bg: colors.dangerBg, icon: "close-circle-outline" },
+const STATUS: Record<LeaveStatus, { key: "status.pending" | "status.approved" | "status.rejected"; fg: string; bg: string; icon: IconName }> = {
+  pending: { key: "status.pending", fg: colors.warning, bg: colors.warningBg, icon: "time-outline" },
+  approved: { key: "status.approved", fg: colors.success, bg: colors.successBg, icon: "checkmark-circle-outline" },
+  rejected: { key: "status.rejected", fg: colors.danger, bg: colors.dangerBg, icon: "close-circle-outline" },
 };
 
 export function StatusBadge({ status }: { status: LeaveStatus }) {
@@ -181,7 +187,7 @@ export function StatusBadge({ status }: { status: LeaveStatus }) {
     <View style={[styles.badge, { backgroundColor: s.bg }]}>
       <Ionicons name={s.icon} size={15} color={s.fg} />
       <Text weight="bold" style={{ color: s.fg, fontSize: 13 }}>
-        {s.t}
+        {tr(s.key)}
       </Text>
     </View>
   );
@@ -192,7 +198,7 @@ export function Row({ children, style }: { children: ReactNode; style?: ViewStyl
 }
 
 const styles = StyleSheet.create({
-  text: { color: colors.text, fontSize: 16, writingDirection: "rtl" }, // natural alignment follows RTL on web and native
+  text: { color: colors.text, fontSize: 16 }, // direction and alignment follow the layout direction (RTL for Arabic only)
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space(5), paddingBottom: space(10), flexGrow: 1 },
   title: { fontSize: 28, lineHeight: 38 },
@@ -224,7 +230,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingHorizontal: space(4),
-    fontFamily: fonts.regular,
     fontSize: 16,
     color: colors.text,
   },

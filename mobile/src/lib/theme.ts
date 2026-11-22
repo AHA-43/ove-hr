@@ -20,12 +20,6 @@ export const colors = {
   infoBg: "#E3EBEE",
 };
 
-export const fonts = {
-  regular: "Tajawal_400Regular",
-  medium: "Tajawal_500Medium",
-  bold: "Tajawal_700Bold",
-};
-
 export const radius = { sm: 10, md: 14, lg: 20 };
 export const space = (n: number) => n * 4;
 

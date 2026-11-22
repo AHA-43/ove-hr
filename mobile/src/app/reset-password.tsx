@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 import { Button, Card, Field, Loading, Screen, Text } from "@/components/ui";
+import { tr } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { colors, space } from "@/lib/theme";
 
@@ -48,8 +49,8 @@ export default function ResetPassword() {
 
   async function save() {
     setErr("");
-    if (pw.length < 8) return setErr("كلمة المرور ٨ أحرف على الأقل.");
-    if (pw !== pw2) return setErr("كلمتا المرور غير متطابقتين.");
+    if (pw.length < 8) return setErr(tr("rp.err_len"));
+    if (pw !== pw2) return setErr(tr("rp.err_match"));
     setBusy(true);
     try {
       const { error } = await supabase.auth.updateUser({ password: pw });
@@ -58,7 +59,7 @@ export default function ResetPassword() {
       setStage("done");
     } catch (e) {
       const m = String((e as Error)?.message || "");
-      setErr(/pwned|weak/i.test(m) ? "كلمة المرور ضعيفة أو مسرّبة. اختر كلمة أقوى." : "تعذّر حفظ كلمة المرور. اطلب رابطاً جديداً.");
+      setErr(/pwned|weak/i.test(m) ? tr("rp.err_weak") : tr("rp.err_fail"));
     } finally {
       setBusy(false);
     }
@@ -69,40 +70,40 @@ export default function ResetPassword() {
       <View style={{ height: space(8) }} />
       <Card>
         {stage === "checking" ? (
-          <Loading label="جارٍ التحقق من الرابط…" />
+          <Loading label={tr("rp.checking")} />
         ) : stage === "invalid" ? (
           <>
             <Text weight="bold" style={{ fontSize: 20, textAlign: "center", marginBottom: space(2) }}>
-              الرابط غير صالح أو منتهي
+              {tr("rp.invalid_title")}
             </Text>
             <Text style={{ color: colors.muted, textAlign: "center", marginBottom: space(4) }}>
-              اطلب رابطاً جديداً من «نسيت كلمة المرور؟» في شاشة الدخول.
+              {tr("rp.invalid_hint")}
             </Text>
-            <Button title="الذهاب لتسجيل الدخول" onPress={() => router.replace("/login")} />
+            <Button title={tr("rp.go_login")} onPress={() => router.replace("/login")} />
           </>
         ) : stage === "done" ? (
           <>
             <Text weight="bold" style={{ fontSize: 20, textAlign: "center", marginBottom: space(2) }}>
-              تم تغيير كلمة المرور ✅
+              {tr("rp.done_title")}
             </Text>
             <Text style={{ color: colors.muted, textAlign: "center", marginBottom: space(4) }}>
-              سجّل الدخول الآن بكلمة المرور الجديدة.
+              {tr("rp.done_hint")}
             </Text>
-            <Button title="تسجيل الدخول" onPress={() => router.replace("/login")} />
+            <Button title={tr("rp.login")} onPress={() => router.replace("/login")} />
           </>
         ) : (
           <>
             <Text weight="bold" style={{ fontSize: 20, textAlign: "center", marginBottom: space(4) }}>
-              كلمة مرور جديدة
+              {tr("rp.new_title")}
             </Text>
-            <Field label="كلمة المرور الجديدة" value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
-            <Field label="تأكيد كلمة المرور" value={pw2} onChangeText={setPw2} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
+            <Field label={tr("rp.new_pw")} value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
+            <Field label={tr("rp.confirm")} value={pw2} onChangeText={setPw2} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
             {err ? (
               <Text accessibilityRole="alert" style={{ color: colors.danger, textAlign: "center", marginBottom: space(3) }}>
                 {err}
               </Text>
             ) : null}
-            <Button title="حفظ" onPress={save} loading={busy} />
+            <Button title={tr("rp.save")} onPress={save} loading={busy} />
           </>
         )}
       </Card>
