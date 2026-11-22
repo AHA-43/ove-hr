@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Card, Empty, ErrorState, Loading, Row, Screen, Text, Title } from "@/components/ui";
-import { getLeaves, getRoster } from "@/lib/api";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Button, Card, Empty, ErrorState, Loading, Row, Screen, StatusBadge, Text, Title } from "@/components/ui";
+import { cancelSwap, friendlyError, getColleagues, getLeaves, getRoster, getSwaps, type SwapRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
   addDays,
@@ -35,6 +36,13 @@ export default function Schedule() {
     const [roster, leaves] = await Promise.all([getRoster(from, to), getLeaves(from, to)]);
     return days.map((d) => ({ d, cell: profile ? cellOf(profile, d, roster, leaves) : null }));
   }, [from, to, profile]);
+
+  // Shift swaps (hidden until the phase-2 database step exists).
+  const swaps = useAsync(async () => {
+    const [list, colleagues] = await Promise.all([getSwaps(), getColleagues()]);
+    const names = Object.fromEntries(colleagues.map((c) => [c.emp_id, c.name]));
+    return list.map((x) => ({ ...x, colleagueName: names[x.colleague_emp] || "زميل" }));
+  });
 
   const move = (n: number) => setAnchor(mode === "week" ? addDays(anchor, 7 * n) : addMonths(anchor, n));
   const label = mode === "week" ? `${shortDate(from)} – ${shortDate(to)}` : monthTitle(anchor);
@@ -83,7 +91,74 @@ export default function Schedule() {
       ) : (
         data.map(({ d, cell }) => <DayRow key={d} d={d} cell={cell} />)
       )}
+
+      {swaps.error ? null : (
+        <View style={{ marginTop: space(6) }}>
+          <Text weight="bold" style={{ fontSize: 20, marginBottom: space(3) }}>
+            تبديل الوردية
+          </Text>
+          <View style={{ marginBottom: space(3) }}>
+            <Button
+              title="طلب تبديل وردية"
+              icon="swap-horizontal-outline"
+              variant="outline"
+              onPress={() => router.push("/swap-new")}
+            />
+          </View>
+          {swaps.loading ? null : !swaps.data?.length ? (
+            <Text style={{ color: colors.muted, textAlign: "center" }}>لا توجد طلبات تبديل.</Text>
+          ) : (
+            swaps.data.map((x) => <SwapCard key={x.id} x={x} onChanged={swaps.retry} />)
+          )}
+        </View>
+      )}
     </Screen>
+  );
+}
+
+function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  function cancel() {
+    Alert.alert("إلغاء الطلب", "هل تريد إلغاء طلب التبديل؟", [
+      { text: "تراجع", style: "cancel" },
+      {
+        text: "إلغاء الطلب",
+        style: "destructive",
+        onPress: async () => {
+          setBusy(true);
+          try {
+            await cancelSwap(x.id);
+            onChanged();
+          } catch (e) {
+            Alert.alert("تعذّر الإلغاء", friendlyError(e));
+          } finally {
+            setBusy(false);
+          }
+        },
+      },
+    ]);
+  }
+  return (
+    <Card>
+      <Row style={{ justifyContent: "space-between", marginBottom: space(1) }}>
+        <Text weight="bold">مع {x.colleagueName}</Text>
+        <StatusBadge status={x.status} />
+      </Row>
+      <Text>
+        {dayName(x.d)} {shortDate(x.d)}
+      </Text>
+      {x.note ? <Text style={{ color: colors.muted, marginTop: 2 }}>{x.note}</Text> : null}
+      {x.decision_note ? (
+        <Text style={{ color: x.status === "rejected" ? colors.danger : colors.success, marginTop: 2 }}>
+          ملاحظة الإدارة: {x.decision_note}
+        </Text>
+      ) : null}
+      {x.status === "pending" ? (
+        <View style={{ marginTop: space(3) }}>
+          <Button title="إلغاء الطلب" variant="danger" icon="trash-outline" onPress={cancel} loading={busy} />
+        </View>
+      ) : null}
+    </Card>
   );
 }
 

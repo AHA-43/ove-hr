@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Button, Card, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
-import { getLeaveRequests, getLeaves, getNotifications, getRoster } from "@/lib/api";
+import { getDetails, getLeaveRequests, getLeaves, getNotifications, getRoster } from "@/lib/api";
+import { alertsOf, toneOf } from "@/lib/documents";
 import { useAuth } from "@/lib/auth";
 import { addDays, longDate, t12, today } from "@/lib/dates";
 import { cellOf, type Cell } from "@/lib/schedule";
@@ -19,17 +20,19 @@ export default function Home() {
   const { data, error, loading, refreshing, refresh, retry } = useAsync(async () => {
     const d = today();
     const tomorrow = addDays(d, 1);
-    const [roster, leaves, reqs, notes] = await Promise.all([
+    const [roster, leaves, reqs, notes, details] = await Promise.all([
       getRoster(d, tomorrow),
       getLeaves(d, tomorrow),
       getLeaveRequests(),
       getNotifications(),
+      getDetails().catch(() => null), // optional: works before the phase-2 database step too
     ]);
     return {
       todayCell: profile ? cellOf(profile, d, roster, leaves) : null,
       tomorrowCell: profile ? cellOf(profile, tomorrow, roster, leaves) : null,
       pending: reqs.filter((r) => r.status === "pending").length,
       unread: notes.filter((n) => !n.read_at).length,
+      docAlerts: alertsOf(details),
     };
   }, [profile]);
 
@@ -54,6 +57,23 @@ export default function Home() {
           <ShiftCard title="دوام اليوم" cell={data.todayCell} highlight />
           <ShiftCard title="غداً" cell={data.tomorrowCell} />
 
+          {data.docAlerts.map((a) => {
+            const tone = toneOf(a.level);
+            return (
+              <Card key={a.label} style={{ backgroundColor: tone.bg, borderColor: tone.bg }}>
+                <Row style={{ gap: space(3) }}>
+                  <Ionicons name="document-text-outline" size={26} color={tone.fg} />
+                  <View style={{ flex: 1 }}>
+                    <Text weight="bold" style={{ color: tone.fg }}>
+                      {a.label}: {a.text}
+                    </Text>
+                    <Text style={{ color: tone.fg, fontSize: 14 }}>جدّدها وأرسل النسخة الجديدة للموارد البشرية.</Text>
+                  </View>
+                </Row>
+              </Card>
+            );
+          })}
+
           <Row style={{ gap: space(3), marginBottom: space(3) }}>
             <Stat
               icon="hourglass-outline"
@@ -69,7 +89,15 @@ export default function Home() {
             />
           </Row>
 
-          <Button title="طلب إجازة جديد" icon="add-circle-outline" onPress={() => router.push("/leave-new")} />
+          <View style={{ gap: space(3) }}>
+            <Button title="طلب إجازة جديد" icon="add-circle-outline" onPress={() => router.push("/leave-new")} />
+            <Button
+              title="سجل الحضور"
+              icon="finger-print-outline"
+              variant="outline"
+              onPress={() => router.push("/attendance")}
+            />
+          </View>
         </>
       )}
     </Screen>

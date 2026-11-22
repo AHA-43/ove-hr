@@ -48,7 +48,15 @@ export default function Login() {
           setMode("in");
         }
       } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(e);
+        // The email link opens the web version's reset page (works for phone and browser users).
+        const base =
+          Platform.OS === "web" && typeof window !== "undefined"
+            ? window.location.origin
+            : process.env.EXPO_PUBLIC_WEB_URL;
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          e,
+          base ? { redirectTo: `${base.replace(/\/+$/, "")}/reset-password` } : undefined,
+        );
         if (error) throw error;
         setInfo("إذا كان البريد مسجّلاً ستصلك رسالة لإعادة تعيين كلمة المرور.");
         setMode("in");

@@ -13,6 +13,9 @@ const ICONS: Record<string, { name: React.ComponentProps<typeof Ionicons>["name"
   leave_approved: { name: "checkmark-circle", color: colors.success },
   leave_rejected: { name: "close-circle", color: colors.danger },
   schedule_published: { name: "calendar", color: colors.primary },
+  swap_approved: { name: "swap-horizontal", color: colors.success },
+  swap_rejected: { name: "close-circle", color: colors.danger },
+  swap_assigned: { name: "swap-horizontal", color: colors.primary },
 };
 
 export default function NotificationsScreen() {
@@ -48,7 +51,7 @@ export default function NotificationsScreen() {
 
 function Item({ n }: { n: AppNotification }) {
   const ic = ICONS[n.kind] ?? { name: "notifications" as const, color: colors.primary };
-  const target = n.kind === "schedule_published" ? "/(tabs)/schedule" : "/(tabs)/leave";
+  const target = n.kind === "schedule_published" || n.kind.startsWith("swap_") ? "/(tabs)/schedule" : "/(tabs)/leave";
   return (
     <Pressable accessibilityRole="button" onPress={() => router.navigate(target)}>
       <Card style={!n.read_at ? { borderColor: colors.accent, backgroundColor: "#F7F8F1" } : undefined}>

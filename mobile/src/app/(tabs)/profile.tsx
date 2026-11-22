@@ -3,6 +3,9 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { Button, Card, Row, Screen, Text, Title } from "@/components/ui";
+import { getDetails } from "@/lib/api";
+import { documentsOf, toneOf } from "@/lib/documents";
+import { useAsync } from "@/lib/useAsync";
 import { useAuth } from "@/lib/auth";
 import { DAYS, longDate, t12 } from "@/lib/dates";
 import { colors, space } from "@/lib/theme";
@@ -10,7 +13,9 @@ import { colors, space } from "@/lib/theme";
 export default function Profile() {
   const { profile, session, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
+  const details = useAsync(() => getDetails().catch(() => null));
   if (!profile) return null;
+  const docs = documentsOf(details.data ?? null);
 
   const rows: [React.ComponentProps<typeof Ionicons>["name"], string, string][] = [
     ["briefcase-outline", "المسمى الوظيفي", profile.position || "—"],
@@ -88,11 +93,33 @@ export default function Profile() {
           </Row>
         ))}
       </Card>
+      {docs.length ? (
+        <Card>
+          <Text weight="bold" style={{ marginBottom: space(2) }}>
+            وثائقي
+          </Text>
+          {docs.map((d) => {
+            const tone = toneOf(d.level);
+            return (
+              <Row key={d.label} style={{ justifyContent: "space-between", paddingVertical: space(2) }}>
+                <Text style={{ color: colors.muted }}>{d.label}</Text>
+                <View style={{ backgroundColor: tone.bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                  <Text weight="bold" style={{ color: tone.fg, fontSize: 13 }}>
+                    {d.text}
+                  </Text>
+                </View>
+              </Row>
+            );
+          })}
+        </Card>
+      ) : null}
+
       <Text style={{ color: colors.muted, textAlign: "center", marginBottom: space(4), fontSize: 14 }}>
         لتعديل بياناتك تواصل مع الموارد البشرية.
       </Text>
 
       <View style={{ gap: space(3) }}>
+        <Button title="سجل الحضور" variant="outline" icon="finger-print-outline" onPress={() => router.push("/attendance")} />
         <Button title="سياسة الخصوصية" variant="outline" icon="shield-checkmark-outline" onPress={() => router.push("/privacy")} />
         <Button title="تسجيل الخروج" variant="danger" icon="log-out-outline" onPress={logout} loading={busy} />
       </View>

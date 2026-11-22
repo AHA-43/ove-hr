@@ -8,7 +8,7 @@ export type Cell =
   | { t: "off"; in: ""; out: ""; br: string; note: string }
   | { t: "leave"; in: ""; out: ""; br: string; note: string };
 
-function baseShift(p: Profile, d: string): { in: string; out: string } | null {
+export function baseShift(p: Profile, d: string): { in: string; out: string } | null {
   let h: { from: string; in: string; out: string } | null = null;
   [...(p.hist || [])].sort((a, b) => (a.from < b.from ? -1 : 1)).forEach((x) => {
     if (x.from <= d) h = x;
@@ -44,4 +44,11 @@ export function cellOf(p: Profile, d: string, roster: Record<string, RosterCell>
   const sh = baseShift(p, d);
   if (sh) return { t: "shift", in: sh.in, out: sh.out, br: "", note: "" };
   return null;
+}
+
+/** Shift times for a day: an explicit roster shift wins, otherwise the base shift (web engine shiftOn). */
+export function shiftOn(p: Profile, d: string, roster: Record<string, RosterCell>): { in: string; out: string } | null {
+  const r = roster[d];
+  if (r && r.t === "shift" && r.in && r.out) return { in: r.in, out: r.out };
+  return baseShift(p, d);
 }

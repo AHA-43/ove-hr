@@ -48,6 +48,10 @@ export function friendlyError(e: unknown): string {
   if (msg.includes("OVERLAP")) return "لديك طلب معلّق في نفس الفترة.";
   if (msg.includes("BAD_RANGE")) return "تاريخ النهاية قبل تاريخ البداية.";
   if (msg.includes("TOO_LONG")) return "مدة الطلب طويلة جداً (الحد ٦٠ يوماً).";
+  if (msg.includes("SELF_SWAP")) return "اختر زميلاً غيرك.";
+  if (msg.includes("BAD_COLLEAGUE")) return "الزميل غير موجود أو منتهية خدمته.";
+  if (msg.includes("BAD_DATE")) return "اختر تاريخاً من اليوم وحتى ٦٠ يوماً قادمة.";
+  if (msg.includes("DUPLICATE")) return "لديك طلب تبديل معلّق لنفس اليوم.";
   if (/network|fetch/i.test(msg)) return "تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.";
   return "حدث خطأ غير متوقع. حاول مرة أخرى.";
 }
@@ -104,3 +108,54 @@ export const savePushToken = (token: string, platform: string) =>
   rpc<void>("register_push_token", { p_token: token, p_platform: platform });
 
 export const removePushToken = (token: string) => supabase.from("push_tokens").delete().eq("token", token);
+
+// ---------- Phase 2: documents, attendance, shift swaps ----------
+export type Details = {
+  cat: string;
+  nationality: string;
+  status: string;
+  hc_end: string;
+  iq_end: string;
+  grace: number;
+};
+export type AttendanceRec = {
+  d: string;
+  punches: string[];
+  man: { in?: string; out?: string } | null;
+  appr: { late?: boolean; early?: boolean } | null;
+};
+export type Colleague = { emp_id: string; name: string; branch: string };
+export type SwapRequest = {
+  id: string;
+  colleague_emp: string;
+  d: string;
+  note: string;
+  status: LeaveStatus;
+  decision_note: string;
+  created_at: string;
+};
+
+export async function getDetails(): Promise<Details | null> {
+  const rows = await rpc<Details[]>("my_details");
+  return rows?.[0] ?? null;
+}
+
+export const getAttendance = (from: string, to: string) =>
+  rpc<AttendanceRec[]>("my_attendance", { p_from: from, p_to: to });
+
+export const getColleagues = () => rpc<Colleague[]>("my_colleagues");
+
+export async function getSwaps(): Promise<SwapRequest[]> {
+  const { data, error } = await supabase
+    .from("shift_swaps")
+    .select("id,colleague_emp,d,note,status,decision_note,created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data || []) as SwapRequest[];
+}
+
+export const submitSwap = (colleague: string, d: string, note: string) =>
+  rpc<string>("submit_shift_swap", { p_colleague: colleague, p_date: d, p_note: note });
+
+export const cancelSwap = (id: string) => rpc<void>("cancel_shift_swap", { p_id: id });
