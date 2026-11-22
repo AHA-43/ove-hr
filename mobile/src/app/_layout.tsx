@@ -4,7 +4,7 @@ import {
   NotoSansDevanagari_500Medium,
   NotoSansDevanagari_700Bold,
 } from "@expo-google-fonts/noto-sans-devanagari";
-import { Almarai_400Regular, Almarai_700Bold, Almarai_800ExtraBold, useFonts } from "@expo-google-fonts/almarai";
+import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_700Bold, useFonts } from "@expo-google-fonts/ibm-plex-sans-arabic";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -19,9 +19,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 function Root() {
   const { ready } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
-    Almarai_400Regular,
-    Almarai_700Bold,
-    Almarai_800ExtraBold,
+    IBMPlexSansArabic_400Regular,
+    IBMPlexSansArabic_500Medium,
+    IBMPlexSansArabic_700Bold,
     NotoSansBengali_400Regular,
     NotoSansBengali_500Medium,
     NotoSansBengali_700Bold,

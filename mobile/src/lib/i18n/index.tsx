@@ -34,10 +34,10 @@ export function tr(key: Key, vars?: Record<string, string | number>): string {
   return s;
 }
 
-/** Each script needs a font that has its letters; Almarai covers Arabic and Latin only. */
+/** Each script needs a font that has its letters; IBM Plex Sans Arabic covers Arabic and Latin only. */
 export const FONT_FAMILIES: Record<Lang, { regular: string; medium: string; bold: string }> = {
-  ar: { regular: "Almarai_400Regular", medium: "Almarai_700Bold", bold: "Almarai_800ExtraBold" },
-  en: { regular: "Almarai_400Regular", medium: "Almarai_700Bold", bold: "Almarai_800ExtraBold" },
+  ar: { regular: "IBMPlexSansArabic_400Regular", medium: "IBMPlexSansArabic_500Medium", bold: "IBMPlexSansArabic_700Bold" },
+  en: { regular: "IBMPlexSansArabic_400Regular", medium: "IBMPlexSansArabic_500Medium", bold: "IBMPlexSansArabic_700Bold" },
   bn: { regular: "NotoSansBengali_400Regular", medium: "NotoSansBengali_500Medium", bold: "NotoSansBengali_700Bold" },
   ne: { regular: "NotoSansDevanagari_400Regular", medium: "NotoSansDevanagari_500Medium", bold: "NotoSansDevanagari_700Bold" },
 };
