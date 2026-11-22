@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { Button, Card, Row, Screen, Text, Title } from "@/components/ui";
-import { getDetails } from "@/lib/api";
+import { getDetails, getIds } from "@/lib/api";
 import { documentsOf, toneOf } from "@/lib/documents";
 import { useAsync } from "@/lib/useAsync";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +16,18 @@ export default function Profile() {
   const { profile, session, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
   const details = useAsync(() => getDetails().catch(() => null));
+  const ids = useAsync(() => getIds().catch(() => null));
+  const idRows: [string, string][] = ids.data
+    ? ([
+        [tr("ids.name_en"), ids.data.name_en],
+        [tr("ids.nat"), ids.data.nationality],
+        [tr("ids.iqama"), ids.data.iq_no],
+        [tr("ids.iqama_end"), ids.data.iq_end ? longDate(ids.data.iq_end) : ""],
+        [tr("ids.passport"), ids.data.passport],
+        [tr("ids.contract"), ids.data.contract_no],
+        [tr("ids.contract_end"), ids.data.end_date ? longDate(ids.data.end_date) : ""],
+      ] as [string, string][]).filter(([, v]) => !!v)
+    : [];
   if (!profile) return null;
   const docs = documentsOf(details.data ?? null);
 
@@ -95,6 +107,22 @@ export default function Profile() {
           </Row>
         ))}
       </Card>
+      {idRows.length ? (
+        <Card>
+          <Text weight="bold" style={{ marginBottom: space(1) }}>
+            {tr("ids.title")}
+          </Text>
+          <Text style={{ color: colors.muted, fontSize: 13, marginBottom: space(2) }}>{tr("ids.private")}</Text>
+          {idRows.map(([label, value]) => (
+            <Row key={label} style={{ justifyContent: "space-between", paddingVertical: space(2), gap: space(3) }}>
+              <Text style={{ color: colors.muted }}>{label}</Text>
+              <Text weight="medium" selectable style={{ flexShrink: 1 }}>
+                {value}
+              </Text>
+            </Row>
+          ))}
+        </Card>
+      ) : null}
       {docs.length ? (
         <Card>
           <Text weight="bold" style={{ marginBottom: space(2) }}>

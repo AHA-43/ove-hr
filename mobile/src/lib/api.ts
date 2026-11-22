@@ -151,7 +151,24 @@ export async function getDetails(): Promise<Details | null> {
   return rows?.[0] ?? null;
 }
 
-export const getAttendance = (from: string, to: string) =>
+export type Ids = {
+  name_en: string;
+  nationality: string;
+  iq_no: string;
+  iq_end: string;
+  passport: string;
+  contract_no: string;
+  start_date: string;
+  end_date: string;
+};
+
+/** The employee's own official numbers (iqama, passport, contract). Only they and HR can see them. */
+export async function getIds(): Promise<Ids | null> {
+  const rows = await rpc<Ids[]>("my_ids");
+  return rows?.[0] ?? null;
+}
+
+export const getAttendance =(from: string, to: string) =>
   rpc<AttendanceRec[]>("my_attendance", { p_from: from, p_to: to });
 
 export const getColleagues = () => rpc<Colleague[]>("my_colleagues");
