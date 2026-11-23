@@ -91,7 +91,15 @@ export function hijriDate(s: string) {
   try {
     const f = new Intl.DateTimeFormat(HIJRI_LOCALE[getLang()], { day: "numeric", month: "long", year: "numeric" });
     if (!f.resolvedOptions().calendar.startsWith("islamic")) return "";
-    return f.format(new Date(`${s}T12:00:00`));
+    const d = new Date(`${s}T12:00:00`);
+    if (getLang() === "ar" || getLang() === "en") return f.format(d);
+    // Bengali / Nepali era names read oddly; keep day, month and year only.
+    return f
+      .formatToParts(d)
+      .filter((p) => p.type !== "era")
+      .map((p) => p.value)
+      .join("")
+      .replace(/[\s,]+$/, "");
   } catch {
     return "";
   }
