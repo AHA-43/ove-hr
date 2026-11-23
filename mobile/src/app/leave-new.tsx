@@ -1,10 +1,12 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { alertBox } from "@/components/Dialog";
 import { DateField } from "@/components/DateField";
 import { Button, Field, Screen, Text } from "@/components/ui";
-import { friendlyError, LEAVE_TYPES, submitLeaveRequest, typeLabel } from "@/lib/api";
+import { friendlyError, getBranchLeaves, getLeaveBalance, LEAVE_TYPES, submitLeaveRequest, typeLabel, type BranchLeave, type LeaveBalance } from "@/lib/api";
+import { Ionicons } from "@expo/vector-icons";
+import { shortDate } from "@/lib/dates";
 import { daysLabel, diffDays, today } from "@/lib/dates";
 import { tr } from "@/lib/i18n";
 import { colors, radius, space } from "@/lib/theme";
@@ -18,12 +20,28 @@ export default function NewLeave() {
   const [error, setError] = useState("");
 
   const days = diffDays(to, from) + 1;
+  const annual = type === "سنوية";
+  const [bal, setBal] = useState<LeaveBalance | null>(null);
+  const [mates, setMates] = useState<BranchLeave[]>([]);
+  useEffect(() => {
+    getLeaveBalance().then(setBal).catch(() => null);
+  }, []);
+  useEffect(() => {
+    if (days < 1 || days > 60) return setMates([]);
+    const t = setTimeout(() => getBranchLeaves(from, to).then(setMates).catch(() => setMates([])), 250);
+    return () => clearTimeout(t);
+  }, [from, to, days]);
+  // Annual leave can't go beyond what's left after requests already waiting for approval.
+  const avail = bal?.balance != null ? Math.floor((bal.balance - bal.pending) * 10) / 10 : null;
+  const left = avail != null ? Math.round((avail - Math.max(days, 0)) * 10) / 10 : null;
+  const short = annual && left != null && left < 0;
 
   async function submit() {
     setError("");
     if (days < 1) return setError(tr("ln.err_range"));
     if (days > 60) return setError(tr("ln.err_long"));
     if (type === "أخرى" && !reason.trim()) return setError(tr("ln.err_reason"));
+    if (short) return setError(tr("ln.err_balance", { n: avail ?? 0 }));
     setBusy(true);
     try {
       await submitLeaveRequest(type, from, to, reason.trim());
@@ -70,6 +88,35 @@ export default function NewLeave() {
         {tr("ln.duration", { x: days > 0 ? daysLabel(days) : "—" })}
       </Text>
 
+      {annual && avail != null ? (
+        <View style={[styles.bal, short && { backgroundColor: colors.dangerBg, borderColor: colors.danger }]}>
+          <Ionicons name={short ? "alert-circle" : "airplane"} size={20} color={short ? colors.danger : colors.success} />
+          <View style={{ flex: 1 }}>
+            <Text weight="bold" style={{ color: short ? colors.danger : colors.text }}>
+              {tr("ln.bal_have", { n: avail })}
+            </Text>
+            <Text style={{ color: short ? colors.danger : colors.muted, fontSize: 14 }}>
+              {short ? tr("ln.bal_short", { n: Math.abs(left ?? 0) }) : tr("ln.bal_after", { n: left ?? 0 })}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+
+      {mates.length ? (
+        <View style={styles.mates}>
+          <Text weight="bold" style={{ marginBottom: space(1) }}>
+            {tr("ln.mates_title")}
+          </Text>
+          {mates.map((x, i) => (
+            <Text key={i} style={{ color: colors.muted, fontSize: 14 }}>
+              • {x.name}: {shortDate(x.from_d)} – {shortDate(x.to_d)}
+              {x.pending ? ` (${tr("ln.mates_pending")})` : ""}
+            </Text>
+          ))}
+          <Text style={{ color: colors.muted, fontSize: 12, marginTop: space(1) }}>{tr("ln.mates_hint")}</Text>
+        </View>
+      ) : null}
+
       <Field
         label={type === "أخرى" ? tr("ln.reason") : tr("ln.reason_opt")}
         value={reason}
@@ -84,12 +131,14 @@ export default function NewLeave() {
           {error}
         </Text>
       ) : null}
-      <Button title={tr("ln.send")} icon="send-outline" onPress={submit} loading={busy} />
+      <Button title={tr("ln.send")} icon="send-outline" onPress={submit} loading={busy} disabled={short} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  bal: { flexDirection: "row", gap: space(3), alignItems: "center", padding: space(4), borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.successBg, marginBottom: space(4) },
+  mates: { padding: space(4), borderRadius: radius.md, backgroundColor: colors.infoBg, marginBottom: space(4) },
   types: { flexDirection: "row", flexWrap: "wrap", gap: space(2), marginBottom: space(4) },
   type: {
     minHeight: 48,

@@ -70,10 +70,14 @@ export function friendlyError(e: unknown): string {
 }
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
+  return withOffline(fn + JSON.stringify(args ?? {}), async () => {
+    const { data, error } = await supabase.rpc(fn, args);
+    if (error) throw error;
+    return data as T;
+  });
 }
+
+import { withOffline } from "./offline";
 
 export async function getProfile(): Promise<Profile | null> {
   const rows = await rpc<Profile[]>("my_profile");
@@ -87,7 +91,8 @@ export async function getRoster(from: string, to: string) {
 
 export const getLeaves = (from: string, to: string) => rpc<Leave[]>("my_leaves", { p_from: from, p_to: to });
 
-export async function getLeaveRequests(): Promise<LeaveRequest[]> {
+export const getLeaveRequests = () => withOffline("getLeaveRequests", getLeaveRequestsRaw);
+async function getLeaveRequestsRaw(): Promise<LeaveRequest[]> {
   const { data, error } = await supabase
     .from("leave_requests")
     .select("id,type,from_d,to_d,reason,status,decision_note,decided_at,created_at,mgr_at")
@@ -102,7 +107,8 @@ export const submitLeaveRequest = (type: string, from: string, to: string, reaso
 
 export const cancelLeaveRequest = (id: string) => rpc<void>("cancel_leave_request", { p_id: id });
 
-export async function getNotifications(): Promise<AppNotification[]> {
+export const getNotifications = () => withOffline("getNotifications", getNotificationsRaw);
+async function getNotificationsRaw(): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from("notifications")
     .select("id,kind,title,body,ref,read_at,created_at")
@@ -176,7 +182,8 @@ export const getAttendance =(from: string, to: string) =>
 
 export const getColleagues = () => rpc<Colleague[]>("my_colleagues");
 
-export async function getSwaps(): Promise<SwapRequest[]> {
+export const getSwaps = () => withOffline("getSwaps", getSwapsRaw);
+async function getSwapsRaw(): Promise<SwapRequest[]> {
   const { data, error } = await supabase
     .from("shift_swaps")
     .select("id,colleague_emp,d,note,status,decision_note,created_at,mgr_at")
@@ -252,7 +259,8 @@ export type AdvanceRequest = {
   created_at: string;
 };
 
-export async function getAdvances(): Promise<AdvanceRequest[]> {
+export const getAdvances = () => withOffline("getAdvances", getAdvancesRaw);
+async function getAdvancesRaw(): Promise<AdvanceRequest[]> {
   const { data, error } = await supabase
     .from("advance_requests")
     .select("id,amount,months,reason,status,decision_note,decided_at,created_at")
@@ -463,7 +471,8 @@ export type PermissionRequest = {
   decided_at: string | null;
   created_at: string;
 };
-export async function getPermissions(): Promise<PermissionRequest[]> {
+export const getPermissions = () => withOffline("getPermissions", getPermissionsRaw);
+async function getPermissionsRaw(): Promise<PermissionRequest[]> {
   const { data, error } = await supabase
     .from("permission_requests")
     .select("id,d,kind,minutes,reason,status,decision_note,mgr_at,decided_at,created_at")
@@ -487,7 +496,8 @@ export type LetterRequest = {
   decided_at: string | null;
   created_at: string;
 };
-export async function getLetters(): Promise<LetterRequest[]> {
+export const getLetters = () => withOffline("getLetters", getLettersRaw);
+async function getLettersRaw(): Promise<LetterRequest[]> {
   const { data, error } = await supabase
     .from("letter_requests")
     .select("id,kind,addressee,lang,status,doc_id,decision_note,decided_at,created_at")
@@ -504,3 +514,8 @@ export const cancelLetter = (id: string) => rpc<void>("cancel_letter_request", {
 export type AssetKind = "phone" | "laptop" | "keys" | "uniform" | "card" | "tool" | "other";
 export type MyAsset = { id: string; kind: AssetKind; name: string; serial: string; given_on: string; returned_on: string | null; note: string };
 export const getAssets = () => rpc<MyAsset[]>("my_assets").then((r) => r || []);
+
+// ---------- Leave form helpers (022) ----------
+export type BranchLeave = { name: string; from_d: string; to_d: string; pending: boolean };
+export const getBranchLeaves = (from: string, to: string) =>
+  rpc<BranchLeave[]>("branch_leaves", { p_from: from, p_to: to }).then((r) => r || []);

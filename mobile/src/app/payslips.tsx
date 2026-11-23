@@ -7,6 +7,9 @@ import { monthTitle, shortDate } from "@/lib/dates";
 import { tr } from "@/lib/i18n";
 import { colors, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
+import { openPayslipPdf } from "@/lib/payslipPdf";
+import { useAuth } from "@/lib/auth";
+import { Platform } from "react-native";
 
 export default function Payslips() {
   const { data, error, loading, refreshing, refresh, retry } = useAsync(getPayslips);
@@ -54,7 +57,7 @@ function Slip({ p, open, onToggle }: { p: Payslip; open: boolean; onToggle: () =
           <Text style={{ color: colors.muted, fontSize: 13 }}>{tr("pay.paid_on", { date: shortDate(p.paid_at.slice(0, 10)) })}</Text>
         </View>
         <View style={{ alignItems: "flex-end" }}>
-          <Text weight="bold" style={{ fontSize: 20, color: colors.primaryDark }}>
+          <Text weight="bold" style={{ fontSize: 20, color: colors.text }}>
             {sar(p.net)}
           </Text>
           <Text style={{ color: colors.muted, fontSize: 12 }}>{tr("pay.net")}</Text>
@@ -80,6 +83,7 @@ function Slip({ p, open, onToggle }: { p: Payslip; open: boolean; onToggle: () =
               ))}
             </>
           ) : null}
+          {Platform.OS === "web" ? <PdfButton p={p} /> : null}
           <View style={styles.net}>
             <Text weight="bold" style={{ color: "#fff" }}>
               {tr("pay.net")}
@@ -91,6 +95,22 @@ function Slip({ p, open, onToggle }: { p: Payslip; open: boolean; onToggle: () =
         </View>
       ) : null}
     </Card>
+  );
+}
+
+function PdfButton({ p }: { p: Payslip }) {
+  const { profile } = useAuth();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => openPayslipPdf(p, { name: profile?.name ?? "", branch: profile?.branch, position: profile?.position })}
+      style={styles.pdf}
+    >
+      <Ionicons name="download-outline" size={18} color={colors.primary} />
+      <Text weight="bold" style={{ color: colors.primary }}>
+        {tr("pdf.download")}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -108,6 +128,7 @@ function Line({ k, v, strong, danger }: { k: string; v: string; strong?: boolean
 }
 
 const styles = StyleSheet.create({
+  pdf: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: space(3), paddingVertical: 12, borderRadius: 14, borderWidth: 1.5, borderColor: colors.primary, borderStyle: "dashed" },
   head: { flexDirection: "row", alignItems: "center", gap: space(3), padding: space(4) },
   icon: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
   body: { paddingHorizontal: space(4), paddingBottom: space(4), borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space(3) },

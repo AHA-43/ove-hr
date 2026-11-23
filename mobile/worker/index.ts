@@ -101,19 +101,20 @@ async function handlePush(req: Request, env: Env): Promise<Response> {
   return json({ sent: results.filter((r) => r.status >= 200 && r.status < 300).length, results: results.map((r) => ({ host: new URL(r.endpoint).host, status: r.status })) });
 }
 
-/** 19:00 Riyadh every day: "tomorrow is your day off" / "your leave starts tomorrow" (SQL remind_tomorrow). */
-async function remindTomorrow(env: Env) {
-  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/remind_tomorrow_hook`, {
+async function hook(env: Env, fn: "remind_tomorrow_hook" | "remind_shift_hook") {
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { apikey: env.SUPABASE_ANON_KEY, "content-type": "application/json" },
     body: JSON.stringify({ p_secret: env.PUSH_HOOK_SECRET }),
   });
-  if (!r.ok) throw new Error(`remind_tomorrow_hook ${r.status}`);
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
 }
 
 export default {
-  async scheduled(_event: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
-    ctx.waitUntil(remindTomorrow(env));
+  // "0 16 * * *" = 19:00 Riyadh: tomorrow's day off / leave + document expiry.
+  // "*/15 * * * *": shifts starting in ~30 minutes (SQL remind_shift).
+  async scheduled(event: { cron?: string }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    ctx.waitUntil(hook(env, event.cron === "0 16 * * *" ? "remind_tomorrow_hook" : "remind_shift_hook"));
   },
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);

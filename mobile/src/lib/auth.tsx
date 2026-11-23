@@ -4,6 +4,7 @@ import { getProfile, removePushToken, type Profile } from "./api";
 import { useI18n } from "./i18n";
 import { currentPushToken, registerForPush } from "./push";
 import { forgetPush, syncPush } from "./webpush";
+import { clearOffline } from "./offline";
 import { supabase } from "./supabase";
 
 type Link = "loading" | "linked" | "unlinked" | "error";
@@ -83,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const t = currentPushToken();
     if (t) await removePushToken(t);
     await forgetPush();
+    clearOffline();
     await supabase.auth.signOut();
   }, []);
 

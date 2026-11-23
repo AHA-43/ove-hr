@@ -44,6 +44,8 @@ export const KNOWN_KINDS = [
   "letter_rejected",
   "reminder_off",
   "reminder_leave",
+  "reminder_shift",
+  "doc_expiry",
 ] as const;
 
 export function localizeWith(t: Tr, n: NotificationLike): { title: string; body: string } {
@@ -54,6 +56,9 @@ export function localizeWith(t: Tr, n: NotificationLike): { title: string; body:
   const join = (...p: (string | undefined)[]) => p.filter(Boolean).join(" · ");
   let m: RegExpMatchArray | null;
   if (n.kind === "test") return { title, body: t("notif.body_test") };
+  if ((m = b.match(/^الساعة (\d{1,2}:\d{2})(?: · (.+))?$/))) return { title, body: join(t("notif.body_shift", { t: m[1] ?? "" }), m[2]) };
+  if ((m = b.match(new RegExp(`^(الإقامة|الشهادة الصحية) · ينتهي ${D} · (\\d+) يوم$`))))
+    return { title, body: t("notif.body_doc_exp", { doc: t(DOC_KEYS[m[1] ?? ""] ?? "doc.other"), date: m[2] ?? "", n: m[3] ?? "" }) };
   if ((m = b.match(new RegExp(`^يوم راحة ${D}$`)))) return { title, body: t("notif.body_off", { date: m[1] ?? "" }) };
   if ((m = b.match(new RegExp(`^(تأخير|خروج مبكر) · ${D} · (\\d+) د(?: · (.+))?$`))))
     return {

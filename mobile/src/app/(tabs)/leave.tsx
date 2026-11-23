@@ -173,7 +173,7 @@ export default function Requests() {
       <QuickRow>
         <QuickTile icon="swap-horizontal" label={tr("home.q_swap")} tint={colors.infoBg} fg={colors.info} to="/swap-new" />
         <QuickTile icon="mail-open" label={tr("req.q_letter")} tint={colors.warningBg} fg={colors.warning} to="/letter-new" />
-        <QuickTile icon="cloud-upload" label={tr("req.q_doc")} tint={colors.surfaceAlt} fg={colors.primaryDark} to="/document-new" />
+        <QuickTile icon="cloud-upload" label={tr("req.q_doc")} tint={colors.surfaceAlt} fg={colors.text} to="/document-new" />
       </QuickRow>
 
       <Section title={tr("req.mine")} />

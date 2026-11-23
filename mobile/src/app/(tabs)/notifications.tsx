@@ -66,7 +66,7 @@ function Item({ n }: { n: AppNotification }) {
         : "/(tabs)/leave";
   return (
     <Pressable accessibilityRole="button" onPress={() => router.navigate(target)} style={({ pressed }) => pressed && { opacity: 0.8 }}>
-      <Card style={!n.read_at ? { borderColor: "rgba(126,139,99,0.35)", backgroundColor: "#FAFBF5" } : undefined}>
+      <Card style={!n.read_at ? { borderColor: "rgba(126,139,99,0.35)", backgroundColor: colors.surface } : undefined}>
         <Row style={{ alignItems: "flex-start", gap: space(3) }}>
           <IconCircle name={ic.name} color={ic.color} bg={ic.bg} />
           <View style={{ flex: 1 }}>

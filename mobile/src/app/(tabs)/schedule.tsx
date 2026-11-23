@@ -197,7 +197,7 @@ function DayRow({ d, cell }: { d: string; cell: Cell | null }) {
       <View style={{ flex: 1 }}>
         <View style={[styles.pill, { backgroundColor: tone.bg, flexDirection: "row", alignItems: "center", gap: 6 }]}>
           <Ionicons name={icon} size={14} color={tone.fg} />
-          <Text weight="bold" style={{ color: cell?.t === "shift" ? colors.primaryDark : tone.fg }}>
+          <Text weight="bold" style={{ color: cell?.t === "shift" ? colors.text : tone.fg }}>
             {text}
           </Text>
         </View>

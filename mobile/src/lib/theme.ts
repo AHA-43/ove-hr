@@ -1,5 +1,9 @@
 // OVE brand: deep forest green, olive, warm cream. Soft shadows instead of hard borders.
-export const colors = {
+export const colors: Record<string, string> & {
+  bg: string; surface: string; surfaceAlt: string; border: string; text: string; muted: string; primary: string; primaryDark: string;
+  primarySoft: string; onPrimary: string; accent: string; olive: string; sand: string; gold: string; success: string; successBg: string;
+  warning: string; warningBg: string; danger: string; dangerBg: string; info: string; infoBg: string;
+} = {
   bg: "#F4F1E8",
   surface: "#FFFFFF",
   surfaceAlt: "#EEEBDF",
@@ -25,10 +29,67 @@ export const colors = {
 };
 
 export const gradients = {
-  hero: ["#0F1F12", "#20391F", "#3B5A33"] as const,
-  primary: ["#335833", "#1E3A20"] as const,
-  sand: ["#FBF3DC", "#F2E4BC"] as const,
+  hero: ["#0F1F12", "#20391F", "#3B5A33"] as const as readonly [string, string, string],
+  primary: ["#335833", "#1E3A20"] as const as readonly [string, string],
+  sand: ["#FBF3DC", "#F2E4BC"] as const as readonly [string, string],
 };
+
+// ---------- Night mode ----------
+// Chosen once at start-up (before any StyleSheet is built): "light" | "dark" | "auto" (follows the phone).
+// Changing it reloads the app so every screen picks up the new palette.
+export type ThemePref = "light" | "dark" | "auto";
+const DARK: Partial<typeof colors> = {
+  bg: "#0E1A11",
+  surface: "#16251A",
+  surfaceAlt: "#1D3022",
+  border: "#263A2B",
+  text: "#EEF1E6",
+  muted: "#9CA895",
+  primary: "#B7C597",
+  primaryDark: "#16291A",
+  primarySoft: "#223628",
+  onPrimary: "#10200F",
+  accent: "#A9B78A",
+  olive: "#A9B78A",
+  sand: "#2E2A1B",
+  gold: "#DDAE55",
+  success: "#77C99A",
+  successBg: "#17321F",
+  warning: "#E8B96C",
+  warningBg: "#352A18",
+  danger: "#F0907E",
+  dangerBg: "#3B201B",
+  info: "#93B6CA",
+  infoBg: "#1A2B33",
+};
+export function themePref(): ThemePref {
+  try {
+    const v = globalThis.localStorage?.getItem("ove.theme");
+    return v === "dark" || v === "auto" ? v : "light";
+  } catch {
+    return "light";
+  }
+}
+export const isDark = (() => {
+  const p = themePref();
+  if (p === "dark") return true;
+  if (p === "auto") return !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches;
+  return false;
+})();
+if (isDark) {
+  Object.assign(colors, DARK);
+  gradients.primary = ["#C2CFA2", "#94A574"];
+  gradients.sand = ["#2E2A1B", "#262316"];
+  gradients.hero = ["#070F09", "#122216", "#22391F"];
+}
+export function setThemePref(p: ThemePref) {
+  try {
+    globalThis.localStorage?.setItem("ove.theme", p);
+  } catch {
+    /* private mode */
+  }
+  globalThis.location?.reload();
+}
 
 export const radius = { sm: 12, md: 16, lg: 22, xl: 30 };
 export const space = (n: number) => n * 4;

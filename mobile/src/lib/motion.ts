@@ -16,6 +16,9 @@ const CSS = `
 @keyframes m-brew{0%{transform:translateY(22px)}100%{transform:translateY(0)}}
 @keyframes m-fall{0%{transform:translateY(-10vh) rotate(0)}100%{transform:translateY(110vh) rotate(540deg)}}
 @keyframes m-sheet{0%{opacity:0;transform:translateY(40px) scale(.9)}60%{transform:translateY(-4px) scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes m-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+[data-m~=bar]{animation:m-bar .6s cubic-bezier(.6,0,.2,1) .15s both;transform-origin:right}
+[dir=ltr] [data-m~=bar]{transform-origin:left}
 [data-m~=steam]{animation:m-steam 2.2s ease-out infinite both}
 [data-m~=brew]{animation:m-brew 1s ease-in-out infinite alternate}
 [data-m~=fall]{animation:m-fall linear both}

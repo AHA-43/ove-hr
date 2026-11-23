@@ -30,6 +30,7 @@ import { useAsync } from "@/lib/useAsync";
 import { haptic, m } from "@/lib/motion";
 import { usePullCup } from "@/components/PullCup";
 import { Celebrate } from "@/components/Celebrate";
+import { MonthSummary } from "@/components/MonthSummary";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 const MARK = require("../../../assets/brand/ove-mark.png");
@@ -176,8 +177,7 @@ export default function Home() {
             <>
               <Celebrate notes={data.notes} />
               <Ticket yesterday={data.cells[0]} today={data.cells[1]} now={now} />
-              <PushCard />
-              <AnnouncementsCard list={data.news} />
+              <MonthSummary />
 
               {data.docAlerts.map((a) => {
                 const tone = toneOf(a.level);
@@ -196,11 +196,14 @@ export default function Home() {
 
               <Section title={tr("home.quick")} />
               <QuickRow>
-                <QuickTile icon="airplane" label={tr("home.q_leave")} tint="#E1F1E7" fg={colors.success} to="/leave-new" />
+                <QuickTile icon="airplane" label={tr("home.q_leave")} tint={colors.successBg} fg={colors.success} to="/leave-new" />
                 <QuickTile icon="cash" label={tr("home.q_adv")} tint={colors.sand} fg={colors.gold} to="/advance-new" />
                 <QuickTile icon="swap-horizontal" label={tr("home.q_swap")} tint={colors.infoBg} fg={colors.info} to="/swap-new" />
                 <QuickTile icon="finger-print" label={tr("home.q_att")} tint={colors.primarySoft} fg={colors.primary} to="/attendance" />
               </QuickRow>
+
+              <AnnouncementsCard list={data.news} />
+              <PushCard />
 
               <Section title={tr("home.week")} action={tr("home.see_all")} onAction={() => router.navigate("/(tabs)/schedule")} />
               <Week cells={data.cells.slice(1)} sel={sel} onSel={setSel} />
@@ -520,7 +523,7 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space(2) },
   chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   timeLabel: { color: colors.muted, fontSize: 12 },
-  time: { fontSize: 26, lineHeight: 34, color: colors.primaryDark },
+  time: { fontSize: 26, lineHeight: 34, color: colors.text },
   track: { flex: 1, alignItems: "center", marginHorizontal: space(2), marginBottom: 6 },
   trackLine: { position: "absolute", top: 15, left: 0, right: 0, borderTopWidth: 2, borderStyle: "dashed", borderColor: colors.border },
   trackIcon: {

@@ -64,9 +64,9 @@ export function PushCard() {
       <View style={[styles.row, { marginTop: space(4) }]}>
         <Pressable accessibilityRole="button" onPress={enable} disabled={busy} style={[styles.btn, { backgroundColor: "#fff", flex: 1 }]}>
           {busy ? (
-            <ActivityIndicator color={colors.primary} />
+            <ActivityIndicator color="#2B4A2B" />
           ) : (
-            <Text weight="bold" style={{ color: colors.primary }}>
+            <Text weight="bold" style={{ color: "#2B4A2B" }}>
               {tr("push.enable")}
             </Text>
           )}

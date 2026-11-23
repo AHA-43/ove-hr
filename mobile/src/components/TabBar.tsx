@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { accentFor, Text } from "@/components/ui";
 import { OveIcon, type OveIconName } from "@/components/OveIcon";
-import { colors, shadow } from "@/lib/theme";
+import { colors, isDark, shadow } from "@/lib/theme";
 import { haptic, m } from "@/lib/motion";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     width: "100%",
     maxWidth: 520,
-    backgroundColor: Platform.OS === "web" ? "rgba(255,255,255,0.92)" : colors.surface,
+    backgroundColor: Platform.OS === "web" ? (isDark ? "rgba(22,37,26,0.92)" : "rgba(255,255,255,0.92)") : colors.surface,
     borderRadius: 28,
     paddingVertical: 8,
     paddingHorizontal: 6,

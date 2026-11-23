@@ -65,14 +65,28 @@ export function Screen({
   );
 }
 
+/** Stack header title: the page name with the "ove" underline bar beneath it. */
+export function HeaderTitle({ children }: { children: string }) {
+  return (
+    <View style={{ alignSelf: "flex-start" }}>
+      <Text weight="bold" numberOfLines={1} style={{ fontSize: 18, color: colors.text }} accessibilityRole="header">
+        {children}
+      </Text>
+      <View {...m("bar")} style={{ height: 4, backgroundColor: colors.accent, marginTop: 2 }} />
+    </View>
+  );
+}
+
 export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
     <View style={{ marginBottom: space(5), marginTop: space(2) }}>
-      <View style={styles.titleBar} />
-      <Text weight="bold" style={styles.title} accessibilityRole="header">
-        {children}
-      </Text>
-      {sub ? <Text style={styles.sub}>{sub}</Text> : null}
+      <View style={{ alignSelf: "flex-start" }}>
+        <Text weight="bold" style={styles.title} accessibilityRole="header">
+          {children}
+        </Text>
+        <View {...m("bar")} style={styles.titleBar} />
+      </View>
+      {sub ? <Text style={[styles.sub, { marginTop: space(2) }]}>{sub}</Text> : null}
     </View>
   );
 }
@@ -383,7 +397,8 @@ const styles = StyleSheet.create({
   skel: Platform.OS === "web" ? ({ animationKeyframes: [pulse], animationDuration: "1.3s", animationIterationCount: "infinite" } as object) : {},
   bone: { backgroundColor: colors.surfaceAlt, borderRadius: 7 },
   title: { fontSize: 30, lineHeight: 42, letterSpacing: -0.3 },
-  titleBar: { width: 28, height: 5, borderRadius: 3, backgroundColor: colors.olive, marginBottom: space(2) },
+  // The wordmark's underline: flat, square, as wide as the word.
+  titleBar: { alignSelf: "stretch", height: 6, backgroundColor: colors.accent, marginTop: 2 },
   sub: { color: colors.muted, fontSize: 15, marginTop: 2 },
   section: {
     flexDirection: "row",

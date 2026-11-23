@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { alertBox } from "@/components/Dialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card, ListRow, Row, Section, Text } from "@/components/ui";
+import { Card, Chips, ListRow, Row, Section, Text } from "@/components/ui";
 import { getDetails, getIds, isBranchManager } from "@/lib/api";
 import { documentsOf, toneOf } from "@/lib/documents";
 import { useAsync } from "@/lib/useAsync";
@@ -14,7 +14,7 @@ import { dayNames, daysLabel, longDate, t12 } from "@/lib/dates";
 import { arrow, tr } from "@/lib/i18n";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { PushRow } from "@/components/PushCard";
-import { colors, gradients, shadow, space, TABBAR_SPACE } from "@/lib/theme";
+import { colors, gradients, shadow, space, TABBAR_SPACE , setThemePref, themePref } from "@/lib/theme";
 
 export default function Profile() {
   const { profile, session, signOut } = useAuth();
@@ -167,6 +167,20 @@ export default function Profile() {
         <Section title={tr("lang.title")} />
         <Card>
           <LanguagePicker />
+        </Card>
+
+        <Section title={tr("theme.title")} />
+        <Card>
+          <Chips
+            value={themePref()}
+            onChange={(v) => setThemePref(v)}
+            options={[
+              { value: "light", label: tr("theme.light"), icon: "sunny" },
+              { value: "dark", label: tr("theme.dark"), icon: "moon" },
+              { value: "auto", label: tr("theme.auto"), icon: "phone-portrait" },
+            ]}
+          />
+          <Text style={{ color: colors.muted, fontSize: 13, marginTop: space(2) }}>{tr("theme.hint")}</Text>
         </Card>
 
         <Card style={{ paddingVertical: space(1), marginTop: space(3) }}>

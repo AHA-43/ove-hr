@@ -103,7 +103,7 @@ const KIND: Record<Kind, { bar: string; key: string }> = {
   ok: { bar: colors.success, key: "att.k_ok" },
   late: { bar: "#D9822B", key: "att.k_late" },
   absent: { bar: colors.danger, key: "att.k_absent" },
-  off: { bar: colors.primaryDark, key: "att.k_off" },
+  off: { bar: colors.text, key: "att.k_off" },
   leave: { bar: colors.info, key: "att.k_leave" },
   none: { bar: "transparent", key: "" },
   future: { bar: "transparent", key: "" },

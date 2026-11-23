@@ -12,9 +12,11 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost } from "@/components/Dialog";
+import { OfflineBanner } from "@/components/OfflineBanner";
+import { HeaderTitle } from "@/components/ui";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { fontOf, I18nProvider, tr, useI18n } from "@/lib/i18n";
-import { colors } from "@/lib/theme";
+import { colors, isDark } from "@/lib/theme";
 import { onPushNavigate, registerServiceWorker } from "@/lib/webpush";
 import { installMotion } from "@/lib/motion";
 
@@ -48,7 +50,19 @@ function Root() {
   const done = ready && (fontsLoaded || !!fontError);
 
   useEffect(() => {
-    if (done) SplashScreen.hideAsync().catch(() => {});
+    if (!done) return;
+    SplashScreen.hideAsync().catch(() => {});
+    // Web splash (public/index.html): let the bar finish drawing, then fade out.
+    if (Platform.OS === "web" && typeof document !== "undefined") {
+      const el = document.getElementById("ove-splash");
+      const at = (window as unknown as { __oveSplashAt?: number }).__oveSplashAt ?? 0;
+      const wait = Math.max(0, 1300 - (Date.now() - at));
+      const t = setTimeout(() => {
+        el?.classList.add("gone");
+        setTimeout(() => el?.remove(), 500);
+      }, wait);
+      return () => clearTimeout(t);
+    }
   }, [done]);
 
   // Web: service worker for push notifications; a tapped notification opens its screen.
@@ -66,6 +80,7 @@ function Root() {
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.primary,
         headerTitleStyle: { fontFamily: fontOf("bold") },
+        headerTitle: ({ children }) => <HeaderTitle>{children}</HeaderTitle>,
         contentStyle: { backgroundColor: colors.bg },
         headerBackButtonDisplayMode: "minimal",
       }}
@@ -90,6 +105,7 @@ function Root() {
       <Stack.Screen name="permission-new" options={{ title: tr("nav.perm_new"), presentation: "modal" }} />
       <Stack.Screen name="letter-new" options={{ title: tr("nav.letter_new"), presentation: "modal" }} />
     </Stack>
+    <OfflineBanner />
     <DialogHost />
     </>
   );
@@ -106,7 +122,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <I18nProvider>
         <AuthProvider>
-          <StatusBar style="dark" />
+          <StatusBar style={isDark ? "light" : "dark"} />
           <LanguageKeyedRoot />
         </AuthProvider>
       </I18nProvider>

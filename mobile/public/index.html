@@ -16,10 +16,44 @@
       html, body { height: 100%; }
       body { overflow: hidden; background-color: #F5F2EA; }
       #root { display: flex; height: 100%; flex: 1; }
+      html.ove-dark body { background-color: #0E1A11; }
+      #ove-splash { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+        background: radial-gradient(120% 80% at 70% 10%, #3B5A33 0%, #20391F 45%, #0F1F12 100%); transition: opacity .45s ease, visibility .45s; }
+      #ove-splash.gone { opacity: 0; visibility: hidden; }
+      #ove-splash .sp-in { display: flex; flex-direction: column; align-items: center; }
+      #ove-splash img { opacity: 0; transform: translateY(8px) scale(.96); animation: spLogo .7s cubic-bezier(.2,.8,.2,1) .1s forwards; }
+      #ove-splash .sp-bar { width: 150px; height: 12px; margin-top: 2px; }
+      #ove-splash .sp-bar i { display: block; height: 100%; width: 0; background: #7E8B63; animation: spBar .65s cubic-bezier(.6,0,.2,1) .55s forwards; }
+      #ove-splash .sp-dots { display: flex; gap: 8px; margin-top: 34px; }
+      #ove-splash .sp-dots b { width: 8px; height: 8px; border-radius: 50%; background: #A9B78A; opacity: .25; animation: spDot 1.2s ease-in-out 1.1s infinite; }
+      #ove-splash .sp-dots b:nth-child(2) { animation-delay: 1.3s; } #ove-splash .sp-dots b:nth-child(3) { animation-delay: 1.5s; }
+      @keyframes spLogo { to { opacity: 1; transform: none; } }
+      @keyframes spBar { to { width: 100%; } }
+      @keyframes spDot { 0%,100% { opacity: .25; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
+      @media (prefers-reduced-motion: reduce) { #ove-splash * { animation: none !important; opacity: 1 !important; width: auto; } #ove-splash .sp-bar i { width: 100%; } }
     </style>
   </head>
   <body>
     <noscript>OVE HR needs JavaScript.</noscript>
+    <div id="ove-splash" aria-hidden="true">
+      <div class="sp-in">
+        <img src="/brand/ove-mark.png" alt="" width="150" />
+        <div class="sp-bar"><i></i></div>
+        <div class="sp-dots"><b></b><b></b><b></b></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("ove.theme") || "light";
+          var dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("ove-dark");
+        } catch (e) {}
+        window.__oveSplashAt = Date.now();
+        // Safety net: never keep the splash longer than 6 s.
+        setTimeout(function () { var s = document.getElementById("ove-splash"); if (s) s.remove(); }, 6000);
+      })();
+    </script>
     <div id="root"></div>
   </body>
 </html>
