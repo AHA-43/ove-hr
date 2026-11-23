@@ -138,6 +138,8 @@ export default function Login() {
     if (mode === "up" && !/^\d{6}$/.test(code.trim()))
       return setError(tr("login.val_code"));
     if (pw.length < 8) return setError(tr("login.val_pw"));
+    // Digits-only / one repeated character passwords are always refused by the server's leaked-password check.
+    if (mode === "up" && (/^\d+$/.test(pw) || /^(.)\1+$/.test(pw))) return setError(tr("login.err_weak"));
     setBusy(true);
     try {
       if (mode === "up") {

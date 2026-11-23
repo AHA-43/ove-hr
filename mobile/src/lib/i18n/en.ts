@@ -55,7 +55,7 @@ export const en = {
   "login.err_invalid": "Wrong email or password.",
   "login.err_unconfirmed": "Confirm your email first, using the message we sent you.",
   "login.err_registered": "This email is already registered. Please log in.",
-  "login.err_weak": "Password is too weak. Use at least 8 characters.",
+  "login.err_weak": "That password is too weak or too common. Use at least 8 characters, mixing letters and numbers, and avoid sequences like 12345678.",
   "login.err_rate": "Too many attempts. Wait a moment and try again.",
   "login.err_network": "Couldn't connect. Check your internet.",
   "login.err_generic": "Something went wrong. Please try again.",
