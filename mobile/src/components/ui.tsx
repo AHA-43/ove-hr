@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -169,7 +170,7 @@ export function ListRow({
     </View>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.6, transform: [{ scale: 0.99 }] }}>
       {body}
     </Pressable>
   ) : (
@@ -262,14 +263,34 @@ export function Field({ label, error, ...p }: TextInputProps & { label: string; 
   );
 }
 
+/** Skeleton cards that pulse while data loads (a spinner only on native). */
 export function Loading({ label }: { label?: string }) {
+  if (Platform.OS !== "web")
+    return (
+      <View style={styles.center} accessibilityLiveRegion="polite">
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.centerText}>{label ?? tr("common.loading")}</Text>
+      </View>
+    );
   return (
-    <View style={styles.center} accessibilityLiveRegion="polite">
-      <ActivityIndicator size="large" color={colors.primary} />
-      <Text style={styles.centerText}>{label ?? tr("common.loading")}</Text>
+    <View accessibilityLabel={label ?? tr("common.loading")} accessibilityLiveRegion="polite" style={{ gap: space(3), paddingTop: space(1) }}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={[styles.card, styles.skel, { animationDelay: `${i * 120}ms` } as object]}>
+          <View style={{ flexDirection: "row", gap: space(3), alignItems: "center" }}>
+            <View style={[styles.bone, { width: 42, height: 42, borderRadius: 14 }]} />
+            <View style={{ flex: 1, gap: 8 }}>
+              <View style={[styles.bone, { width: "60%", height: 14 }]} />
+              <View style={[styles.bone, { width: "85%", height: 12 }]} />
+            </View>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
+
+const pulse = { "0%": { opacity: 1 }, "50%": { opacity: 0.45 }, "100%": { opacity: 1 } };
+const enter = { "0%": { opacity: 0, transform: [{ translateY: 10 }] }, "100%": { opacity: 1, transform: [{ translateY: 0 }] } };
 
 export function Empty({ icon = "cafe-outline", title, hint }: { icon?: IconName; title: string; hint?: string }) {
   return (
@@ -327,7 +348,17 @@ export function Row({ children, style }: { children: ReactNode; style?: ViewStyl
 const styles = StyleSheet.create({
   text: { color: colors.text, fontSize: 16 }, // direction and alignment follow the layout direction (RTL for Arabic only)
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space(5), paddingBottom: TABBAR_SPACE, flexGrow: 1, width: "100%", maxWidth: 640, alignSelf: "center" },
+  content: {
+    padding: space(5),
+    paddingBottom: TABBAR_SPACE,
+    flexGrow: 1,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+    ...(Platform.OS === "web" ? ({ animationKeyframes: [enter], animationDuration: "320ms", animationTimingFunction: "ease-out" } as object) : null),
+  },
+  skel: Platform.OS === "web" ? ({ animationKeyframes: [pulse], animationDuration: "1.3s", animationIterationCount: "infinite" } as object) : {},
+  bone: { backgroundColor: colors.surfaceAlt, borderRadius: 7 },
   title: { fontSize: 30, lineHeight: 42, letterSpacing: -0.3 },
   titleBar: { width: 28, height: 5, borderRadius: 3, backgroundColor: colors.olive, marginBottom: space(2) },
   sub: { color: colors.muted, fontSize: 15, marginTop: 2 },
