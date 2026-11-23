@@ -354,8 +354,8 @@ const styles = StyleSheet.create({
   },
   badge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   track: { flexDirection: "row", marginTop: space(4), paddingTop: space(3), borderTopWidth: 1, borderTopColor: colors.border },
-  bar: { position: "absolute", top: 9, end: "50%", width: "100%", height: 2 },
-  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  bar: { position: "absolute", top: 9, start: "-50%", width: "100%", height: 2 },
+  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: "center", justifyContent: "center", zIndex: 1 },
   cancel: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 },
   link: {
     flexDirection: "row",
