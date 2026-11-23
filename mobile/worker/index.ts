@@ -101,7 +101,20 @@ async function handlePush(req: Request, env: Env): Promise<Response> {
   return json({ sent: results.filter((r) => r.status >= 200 && r.status < 300).length, results: results.map((r) => ({ host: new URL(r.endpoint).host, status: r.status })) });
 }
 
+/** 19:00 Riyadh every day: "tomorrow is your day off" / "your leave starts tomorrow" (SQL remind_tomorrow). */
+async function remindTomorrow(env: Env) {
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/remind_tomorrow_hook`, {
+    method: "POST",
+    headers: { apikey: env.SUPABASE_ANON_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ p_secret: env.PUSH_HOOK_SECRET }),
+  });
+  if (!r.ok) throw new Error(`remind_tomorrow_hook ${r.status}`);
+}
+
 export default {
+  async scheduled(_event: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    ctx.waitUntil(remindTomorrow(env));
+  },
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === "/api/push") return handlePush(req, env);

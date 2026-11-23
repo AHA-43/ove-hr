@@ -30,6 +30,7 @@ export type LeaveRequest = {
   decision_note: string;
   decided_at: string | null;
   created_at: string;
+  mgr_at?: string | null;
 };
 export type AppNotification = {
   id: string;
@@ -89,7 +90,7 @@ export const getLeaves = (from: string, to: string) => rpc<Leave[]>("my_leaves",
 export async function getLeaveRequests(): Promise<LeaveRequest[]> {
   const { data, error } = await supabase
     .from("leave_requests")
-    .select("id,type,from_d,to_d,reason,status,decision_note,decided_at,created_at")
+    .select("id,type,from_d,to_d,reason,status,decision_note,decided_at,created_at,mgr_at")
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw error;
@@ -145,6 +146,7 @@ export type SwapRequest = {
   status: LeaveStatus;
   decision_note: string;
   created_at: string;
+  mgr_at?: string | null;
 };
 
 export async function getDetails(): Promise<Details | null> {
@@ -177,7 +179,7 @@ export const getColleagues = () => rpc<Colleague[]>("my_colleagues");
 export async function getSwaps(): Promise<SwapRequest[]> {
   const { data, error } = await supabase
     .from("shift_swaps")
-    .select("id,colleague_emp,d,note,status,decision_note,created_at")
+    .select("id,colleague_emp,d,note,status,decision_note,created_at,mgr_at")
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw error;
@@ -246,13 +248,14 @@ export type AdvanceRequest = {
   reason: string;
   status: LeaveStatus;
   decision_note: string;
+  decided_at?: string | null;
   created_at: string;
 };
 
 export async function getAdvances(): Promise<AdvanceRequest[]> {
   const { data, error } = await supabase
     .from("advance_requests")
-    .select("id,amount,months,reason,status,decision_note,created_at")
+    .select("id,amount,months,reason,status,decision_note,decided_at,created_at")
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw error;
@@ -358,7 +361,7 @@ export async function getPayslips(): Promise<Payslip[]> {
 }
 
 // ---------- Documents (016) ----------
-export type DocKind = "iqama" | "passport" | "contract" | "health" | "other";
+export type DocKind = "iqama" | "passport" | "contract" | "health" | "letter" | "other";
 export type MyDocument = {
   id: string;
   kind: DocKind;
@@ -446,3 +449,53 @@ export async function getTeamBranches(): Promise<string[]> {
   const t = await rpc<{ branch: string }[]>("mgr_team");
   return Array.from(new Set((t || []).map((x) => x.branch).filter(Boolean))).sort();
 }
+
+// ---------- Permission (late / early) and letter requests (018) ----------
+export type PermissionRequest = {
+  id: string;
+  d: string;
+  kind: "late" | "early";
+  minutes: number;
+  reason: string;
+  status: LeaveStatus;
+  decision_note: string;
+  mgr_at: string | null;
+  decided_at: string | null;
+  created_at: string;
+};
+export async function getPermissions(): Promise<PermissionRequest[]> {
+  const { data, error } = await supabase
+    .from("permission_requests")
+    .select("id,d,kind,minutes,reason,status,decision_note,mgr_at,decided_at,created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data || []) as PermissionRequest[];
+}
+export const submitPermission = (d: string, kind: PermissionRequest["kind"], minutes: number, reason: string) =>
+  rpc<string>("submit_permission_request", { p_d: d, p_kind: kind, p_minutes: minutes, p_reason: reason });
+export const cancelPermission = (id: string) => rpc<void>("cancel_permission_request", { p_id: id });
+
+export type LetterRequest = {
+  id: string;
+  kind: "salary" | "employment";
+  addressee: string;
+  lang: "ar" | "en";
+  status: "pending" | "done" | "rejected";
+  doc_id: string | null;
+  decision_note: string;
+  decided_at: string | null;
+  created_at: string;
+};
+export async function getLetters(): Promise<LetterRequest[]> {
+  const { data, error } = await supabase
+    .from("letter_requests")
+    .select("id,kind,addressee,lang,status,doc_id,decision_note,decided_at,created_at")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) throw error;
+  return (data || []) as LetterRequest[];
+}
+export const submitLetter = (kind: LetterRequest["kind"], addressee: string, lang: LetterRequest["lang"]) =>
+  rpc<string>("submit_letter_request", { p_kind: kind, p_addressee: addressee, p_lang: lang });
+export const cancelLetter = (id: string) => rpc<void>("cancel_letter_request", { p_id: id });

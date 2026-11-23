@@ -83,6 +83,8 @@ function Root() {
       <Stack.Screen name="document-new" options={{ title: tr("nav.doc_new"), presentation: "modal" }} />
       <Stack.Screen name="announcements" options={{ title: tr("ann.title") }} />
       <Stack.Screen name="announce-new" options={{ title: tr("ann.new"), presentation: "modal" }} />
+      <Stack.Screen name="permission-new" options={{ title: tr("nav.perm_new"), presentation: "modal" }} />
+      <Stack.Screen name="letter-new" options={{ title: tr("nav.letter_new"), presentation: "modal" }} />
     </Stack>
     <DialogHost />
     </>

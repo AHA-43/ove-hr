@@ -20,6 +20,7 @@ const DOC_KEYS: Record<string, Key> = {
   "جواز السفر": "doc.passport",
   "العقد": "doc.contract",
   "مستند": "doc.other",
+  "خطاب": "doc.letter",
 };
 
 /** Kinds whose title comes from the dictionary; anything else (e.g. announcements) keeps the stored title. */
@@ -37,6 +38,12 @@ export const KNOWN_KINDS = [
   "doc_approved",
   "doc_rejected",
   "test",
+  "perm_approved",
+  "perm_rejected",
+  "letter_ready",
+  "letter_rejected",
+  "reminder_off",
+  "reminder_leave",
 ] as const;
 
 export function localizeWith(t: Tr, n: NotificationLike): { title: string; body: string } {
@@ -47,6 +54,14 @@ export function localizeWith(t: Tr, n: NotificationLike): { title: string; body:
   const join = (...p: (string | undefined)[]) => p.filter(Boolean).join(" · ");
   let m: RegExpMatchArray | null;
   if (n.kind === "test") return { title, body: t("notif.body_test") };
+  if ((m = b.match(new RegExp(`^يوم راحة ${D}$`)))) return { title, body: t("notif.body_off", { date: m[1] ?? "" }) };
+  if ((m = b.match(new RegExp(`^(تأخير|خروج مبكر) · ${D} · (\\d+) د(?: · (.+))?$`))))
+    return {
+      title,
+      body: join(t("notif.body_perm", { kind: t(m[1] === "تأخير" ? "perm.late" : "perm.early"), date: m[2] ?? "", n: m[3] ?? "" }), m[4]),
+    };
+  if ((m = b.match(/^(تعريف بالراتب|تعريف بالعمل)(?: · (.+))?$/)))
+    return { title, body: join(t(m[1] === "تعريف بالراتب" ? "letter.salary" : "letter.employment"), m[2]) };
   if ((m = b.match(new RegExp(`^(.+?) · ${D} إلى ${D}(?: · (.+))?$`))))
     return { title, body: join(t("notif.body_leave", { type: typeLabelWith(t, m[1] ?? ""), from: m[2] ?? "", to: m[3] ?? "" }), m[4]) };
   if ((m = b.match(/^سلفة ([\d.]+) ريال · (\d+) شهر(?: · (.+))?$/)))
@@ -58,18 +73,19 @@ export function localizeWith(t: Tr, n: NotificationLike): { title: string; body:
     return { title, body: join(t("notif.body_swap", { name: m[1] ?? "", date: m[2] ?? "" }), m[3]) };
   if ((m = b.match(/^شهر (\d{4}-\d{2}) · الصافي ([\d.,]+) ريال$/)))
     return { title, body: t("notif.body_payslip", { month: m[1] ?? "", net: m[2] ?? "" }) };
-  if ((m = b.match(/^(الشهادة الصحية|الإقامة|جواز السفر|العقد|مستند)(?: · (.+))?$/)))
+  if ((m = b.match(/^(الشهادة الصحية|الإقامة|جواز السفر|العقد|خطاب|مستند)(?: · (.+))?$/)))
     return { title, body: join(t(DOC_KEYS[m[1] ?? ""] ?? "doc.other"), m[2]) };
   return { title, body: b };
 }
 
 /** Where tapping a notification should take the employee. */
 export function targetOf(kind: string): string {
-  if (kind === "schedule_published" || kind.startsWith("swap_")) return "/schedule";
+  if (kind === "schedule_published" || kind.startsWith("swap_") || kind.startsWith("reminder_")) return "/schedule";
+  if (kind === "letter_ready") return "/documents";
   if (kind === "penalty") return "/penalties";
   if (kind === "payslip") return "/payslips";
   if (kind.startsWith("doc_")) return "/documents";
   if (kind === "announcement") return "/";
-  if (kind.startsWith("leave_") || kind.startsWith("advance_")) return "/leave";
+  if (kind.startsWith("leave_") || kind.startsWith("advance_") || kind.startsWith("perm_") || kind.startsWith("letter_")) return "/leave";
   return "/notifications";
 }

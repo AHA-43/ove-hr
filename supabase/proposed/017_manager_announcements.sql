@@ -12,7 +12,8 @@ alter table public.shift_swaps
   add column if not exists mgr_at timestamptz;
 
 -- Pending requests of the manager's team (same employees as mgr_team), newest first.
-create or replace function public.mgr_requests()
+drop function if exists public.mgr_requests();
+create function public.mgr_requests()
 returns table (
   kind text, id uuid, emp_id text, name text, branch text, type text, from_d date, to_d date, d date,
   colleague text, note text, created_at timestamptz, mgr_opinion text, mgr_note text

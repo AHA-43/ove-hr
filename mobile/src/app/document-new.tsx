@@ -12,7 +12,7 @@ import { MAX_BYTES, pickFile, type Picked } from "@/lib/pickFile";
 import { colors, radius, space } from "@/lib/theme";
 
 const KINDS: DocKind[] = ["health", "iqama", "passport", "other"];
-const KEY = { health: "doc.health", iqama: "doc.iqama", passport: "doc.passport", other: "doc.other", contract: "doc.contract" } as const;
+const KEY = { health: "doc.health", iqama: "doc.iqama", passport: "doc.passport", other: "doc.other", contract: "doc.contract", letter: "doc.letter" } as const;
 
 export default function DocumentNew() {
   const [kind, setKind] = useState<DocKind>("health");

@@ -32,7 +32,7 @@ create table if not exists public.emp_documents (
   id          uuid primary key default gen_random_uuid(),
   owner_id    uuid not null default auth.uid(),
   emp_id      text not null,
-  kind        text not null check (kind in ('iqama', 'passport', 'contract', 'health', 'other')),
+  kind        text not null check (kind in ('iqama', 'passport', 'contract', 'health', 'letter', 'other')),
   path        text not null unique,
   file_name   text not null default '' check (char_length(file_name) <= 200),
   mime        text not null default '',

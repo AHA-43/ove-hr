@@ -17,6 +17,7 @@ export const DOC_META: Record<DocKind, { key: Key; icon: IconName; fg: string; b
   iqama: { key: "doc.iqama", icon: "card", fg: colors.info, bg: colors.infoBg },
   passport: { key: "doc.passport", icon: "globe", fg: colors.gold, bg: colors.sand },
   contract: { key: "doc.contract", icon: "document-text", fg: colors.primary, bg: colors.primarySoft },
+  letter: { key: "doc.letter", icon: "mail-open", fg: colors.gold, bg: colors.sand },
   other: { key: "doc.other", icon: "document-attach", fg: colors.muted, bg: colors.surfaceAlt },
 };
 
