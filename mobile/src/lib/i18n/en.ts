@@ -224,6 +224,8 @@ export const en = {
   "home.q_att": "My punches",
   "home.week": "Your week",
   "home.see_all": "Full schedule",
+  "login.remember": "Remember me",
+  "login.remember_off": "You'll need to sign in again after closing the browser.",
   "prof.title": "My profile",
   "prof.position": "Job title",
   "prof.branch": "Branch",

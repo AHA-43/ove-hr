@@ -1,5 +1,6 @@
 import { Link, Redirect } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -16,7 +17,7 @@ import { Button, Card, Field, Row, Text } from "@/components/ui";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useAuth } from "@/lib/auth";
 import { tr } from "@/lib/i18n";
-import { supabase } from "@/lib/supabase";
+import { getRemember, setRemember, supabase } from "@/lib/supabase";
 import { phoneDigits, phoneEmail } from "@/lib/phone";
 import { colors, gradients, radius, shadow, space } from "@/lib/theme";
 
@@ -24,6 +25,7 @@ const MARK = require("../../assets/brand/ove-mark.png");
 
 type Mode = "in" | "up" | "reset";
 type Via = "phone" | "email";
+const LAST_LOGIN = "ove.lastLogin";
 
 function authError(msg: string) {
   if (/invalid login/i.test(msg)) return tr("login.err_invalid");
@@ -49,8 +51,32 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const [remember, setRememberState] = useState(getRemember);
+
+  // Pre-fill the last phone / email when "remember me" was on.
+  useEffect(() => {
+    AsyncStorage.getItem(LAST_LOGIN)
+      .then((raw) => {
+        if (!raw) return;
+        const last = JSON.parse(raw) as { via?: Via; id?: string };
+        if (last.via === "email" && last.id) {
+          setVia("email");
+          setEmail((v) => v || last.id || "");
+        } else if (last.id) {
+          setPhone((v) => v || last.id || "");
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   if (session) return <Redirect href="/(tabs)" />;
+
+  /** Call right before signing in so the session lands in the right storage. */
+  function applyRemember(id: string) {
+    setRemember(remember);
+    if (remember) AsyncStorage.setItem(LAST_LOGIN, JSON.stringify({ via, id })).catch(() => {});
+    else AsyncStorage.removeItem(LAST_LOGIN).catch(() => {});
+  }
 
   async function submit() {
     setError("");
@@ -62,12 +88,14 @@ export default function Login() {
     setBusy(true);
     try {
       if (mode === "in") {
+        applyRemember(e);
         const { error } = await supabase.auth.signInWithPassword({
           email: e,
           password: pw,
         });
         if (error) throw error;
       } else if (mode === "up") {
+        applyRemember(e);
         const { data, error } = await supabase.auth.signUp({
           email: e,
           password: pw,
@@ -129,6 +157,7 @@ export default function Login() {
         }
         if (!data?.email) throw new Error("SIGNUP_FAILED");
       }
+      applyRemember(phone.trim());
       const { error } = await supabase.auth.signInWithPassword({
         email: phoneEmail(phone),
         password: pw,
@@ -263,6 +292,25 @@ export default function Login() {
               onSubmitEditing={submit}
             />
           ) : null}
+          {mode !== "reset" ? (
+            <Pressable
+              role="checkbox"
+              aria-checked={remember}
+              accessibilityState={{ checked: remember }}
+              onPress={() => setRememberState(!remember)}
+              style={styles.remember}
+            >
+              <View style={[styles.box, remember && styles.boxOn]}>
+                {remember ? <Ionicons name="checkmark" size={16} color={colors.onPrimary} /> : null}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text weight="medium">{tr("login.remember")}</Text>
+                {!remember ? (
+                  <Text style={{ color: colors.muted, fontSize: 13 }}>{tr("login.remember_off")}</Text>
+                ) : null}
+              </View>
+            </Pressable>
+          ) : null}
 
           {error ? (
             <Text accessibilityRole="alert" style={styles.error}>
@@ -380,4 +428,23 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tabOn: { backgroundColor: colors.surface, ...shadow.sm },
+  remember: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space(3),
+    minHeight: 44,
+    marginTop: -space(1),
+    marginBottom: space(4),
+  },
+  box: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
 });
