@@ -403,6 +403,8 @@ export const ne: Record<Key, string> = {
   "asset.returned": "फिर्ता",
   "asset.given": "प्राप्त {d}",
   "asset.back_on": "फिर्ता {d}",
+  "ids.national": "परिचयपत्र नम्बर",
+  "ids.national_end": "परिचयपत्रको म्याद",
   "prof.title": "मेरो प्रोफाइल",
   "prof.position": "पद",
   "prof.branch": "शाखा",

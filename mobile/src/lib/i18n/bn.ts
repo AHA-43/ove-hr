@@ -403,6 +403,8 @@ export const bn: Record<Key, string> = {
   "asset.returned": "ফেরত",
   "asset.given": "গ্রহণ {d}",
   "asset.back_on": "ফেরত {d}",
+  "ids.national": "আইডি নম্বর",
+  "ids.national_end": "আইডির মেয়াদ",
   "prof.title": "আমার প্রোফাইল",
   "prof.position": "পদবি",
   "prof.branch": "শাখা",

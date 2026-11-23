@@ -403,6 +403,8 @@ export const en = {
   "asset.returned": "Returned",
   "asset.given": "Received {d}",
   "asset.back_on": "Returned {d}",
+  "ids.national": "ID number",
+  "ids.national_end": "ID expiry",
   "prof.title": "My profile",
   "prof.position": "Job title",
   "prof.branch": "Branch",

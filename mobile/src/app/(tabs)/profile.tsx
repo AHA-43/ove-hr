@@ -23,12 +23,14 @@ export default function Profile() {
   const details = useAsync(() => getDetails().catch(() => null));
   const ids = useAsync(() => getIds().catch(() => null));
   const manager = useAsync(isBranchManager);
+  // Saudis carry a national ID (starts with 1); everyone else an iqama (starts with 2).
+  const saudi = !!ids.data && (/سعود|saudi/i.test(ids.data.nationality || "") || /^1/.test(ids.data.iq_no || ""));
   const idRows: [string, string][] = ids.data
     ? ([
         [tr("ids.name_en"), ids.data.name_en],
         [tr("ids.nat"), ids.data.nationality],
-        [tr("ids.iqama"), ids.data.iq_no],
-        [tr("ids.iqama_end"), ids.data.iq_end ? longDate(ids.data.iq_end) : ""],
+        [saudi ? tr("ids.national") : tr("ids.iqama"), ids.data.iq_no],
+        [saudi ? tr("ids.national_end") : tr("ids.iqama_end"), ids.data.iq_end ? longDate(ids.data.iq_end) : ""],
         [tr("ids.passport"), ids.data.passport],
         [tr("ids.contract"), ids.data.contract_no],
         [tr("ids.contract_end"), ids.data.end_date ? longDate(ids.data.end_date) : ""],

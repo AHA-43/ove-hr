@@ -403,6 +403,8 @@ export const ar: Record<Key, string> = {
   "asset.returned": "مسترجعة",
   "asset.given": "تاريخ الاستلام {d}",
   "asset.back_on": "أُرجعت {d}",
+  "ids.national": "رقم الهوية",
+  "ids.national_end": "انتهاء الهوية",
   "prof.title": "حسابي",
   "prof.position": "المسمى الوظيفي",
   "prof.branch": "الفرع",
