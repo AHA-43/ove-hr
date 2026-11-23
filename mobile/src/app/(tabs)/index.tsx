@@ -1,180 +1,523 @@
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Button, Card, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Card, ErrorState, IconCircle, ListRow, Loading, Section, Text } from "@/components/ui";
 import { InstallHint } from "@/components/InstallHint";
-import { getDetails, getLeaveRequests, getLeaves, getNotifications, getRoster, noteLabel } from "@/lib/api";
+import { getDetails, getLeaveRequests, getLeaves, getNotifications, getRoster, isBranchManager, noteLabel } from "@/lib/api";
 import { arrow, tr } from "@/lib/i18n";
 import { alertsOf, toneOf } from "@/lib/documents";
 import { useAuth } from "@/lib/auth";
-import { addDays, longDate, t12, today } from "@/lib/dates";
+import { addDays, dayName, dayShortNames, longDate, parse, shortDate, t12, today } from "@/lib/dates";
 import { cellOf, type Cell } from "@/lib/schedule";
-import { colors, radius, space } from "@/lib/theme";
+import { colors, gradients, radius, shadow, space, TABBAR_SPACE } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
+
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+const MARK = require("../../../assets/brand/ove-mark.png");
+
+function useNow(ms = 30_000) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+/** Start/end of a shift on day d; an end at or before the start rolls over to the next day. */
+function span(d: string, cell: Cell) {
+  const at = (hm: string) => {
+    const x = parse(d);
+    x.setHours(+hm.slice(0, 2), +hm.slice(3, 5), 0, 0);
+    return x;
+  };
+  const s = at(cell.in);
+  let e = at(cell.out);
+  if (e <= s) e = new Date(e.getTime() + 864e5);
+  return [s, e] as const;
+}
+
+function dur(ms: number) {
+  const mins = Math.max(0, Math.round(ms / 60000));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (!h) return tr("unit.min", { n: m });
+  if (!m) return tr("unit.hour", { n: h });
+  return tr("unit.hour_min", { h, m });
+}
+
+const isAM = (c: Cell) => +c.in.slice(0, 2) >= 4 && +c.in.slice(0, 2) < 12;
 
 export default function Home() {
   const { profile } = useAuth();
+  const insets = useSafeAreaInsets();
+  const now = useNow();
+  const [sel, setSel] = useState(1);
   const { data, error, loading, refreshing, refresh, retry } = useAsync(async () => {
     const d = today();
-    const tomorrow = addDays(d, 1);
-    const [roster, leaves, reqs, notes, details] = await Promise.all([
-      getRoster(d, tomorrow),
-      getLeaves(d, tomorrow),
+    const from = addDays(d, -1);
+    const to = addDays(d, 6);
+    const [roster, leaves, reqs, notes, details, manager] = await Promise.all([
+      getRoster(from, to),
+      getLeaves(from, to),
       getLeaveRequests(),
       getNotifications(),
       getDetails().catch(() => null), // optional: works before the phase-2 database step too
+      isBranchManager().catch(() => false),
     ]);
+    const days = Array.from({ length: 8 }, (_, i) => addDays(from, i));
     return {
-      todayCell: profile ? cellOf(profile, d, roster, leaves) : null,
-      tomorrowCell: profile ? cellOf(profile, tomorrow, roster, leaves) : null,
+      cells: days.map((x) => ({ d: x, cell: profile ? cellOf(profile, x, roster, leaves) : null })),
       pending: reqs.filter((r) => r.status === "pending").length,
       unread: notes.filter((n) => !n.read_at).length,
       docAlerts: alertsOf(details),
+      manager,
     };
   }, [profile]);
 
   const first = profile?.name.split(" ")[0] ?? "";
+  const initial = profile?.name.trim().charAt(0) ?? "";
+  const morning = now.getHours() < 12;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
-      <View style={{ marginBottom: space(5) }}>
-        <Text style={{ color: colors.muted }}>{longDate(today())}</Text>
-        <Text weight="bold" style={{ fontSize: 28, lineHeight: 40 }}>
-          {tr(new Date().getHours() < 12 ? "home.greeting_morning" : "home.greeting_evening", { name: first })}
-        </Text>
-        {profile?.branch ? <Text style={{ color: colors.muted }}>{profile.branch}</Text> : null}
-      </View>
-      <InstallHint />
-
-      {loading ? (
-        <Loading />
-      ) : error || !data ? (
-        <ErrorState error={error} onRetry={retry} />
-      ) : (
-        <>
-          <ShiftCard title={tr("home.today")} cell={data.todayCell} highlight />
-          <ShiftCard title={tr("home.tomorrow")} cell={data.tomorrowCell} />
-
-          {data.docAlerts.map((a) => {
-            const tone = toneOf(a.level);
-            return (
-              <Card key={a.label} style={{ backgroundColor: tone.bg, borderColor: tone.bg }}>
-                <Row style={{ gap: space(3) }}>
-                  <Ionicons name="document-text-outline" size={26} color={tone.fg} />
-                  <View style={{ flex: 1 }}>
-                    <Text weight="bold" style={{ color: tone.fg }}>
-                      {a.label}: {a.text}
-                    </Text>
-                    <Text style={{ color: tone.fg, fontSize: 14 }}>{tr("home.doc_hint")}</Text>
-                  </View>
-                </Row>
-              </Card>
-            );
-          })}
-
-          <Row style={{ gap: space(3), marginBottom: space(3) }}>
-            <Stat
-              icon="hourglass-outline"
-              n={data.pending}
-              label={tr("home.pending")}
-              onPress={() => router.navigate("/(tabs)/leave")}
-            />
-            <Stat
-              icon="notifications-outline"
-              n={data.unread}
-              label={tr("home.unread")}
-              onPress={() => router.navigate("/(tabs)/notifications")}
-            />
-          </Row>
-
-          <View style={{ gap: space(3) }}>
-            <Button title={tr("home.btn_leave")} icon="add-circle-outline" onPress={() => router.push("/leave-new")} />
-            <Button
-              title={tr("home.btn_att")}
-              icon="finger-print-outline"
-              variant="outline"
-              onPress={() => router.push("/attendance")}
-            />
-            <Button
-              title={tr("home.btn_pen")}
-              icon="document-text-outline"
-              variant="outline"
-              onPress={() => router.push("/penalties")}
-            />
+    <View style={styles.root}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: TABBAR_SPACE }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.onPrimary} />}
+      >
+        <LinearGradient
+          colors={gradients.hero}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.hero, { paddingTop: insets.top + space(4) }]}
+        >
+          <View style={[styles.orb, { width: 260, height: 260, top: -90, end: -70 }]} />
+          <View style={[styles.orb, { width: 160, height: 160, bottom: -40, start: -50, opacity: 0.5 }]} />
+          <View style={styles.inner}>
+            <View style={styles.heroTop}>
+              <Image source={MARK} style={styles.mark} resizeMode="contain" accessibilityLabel="OVE" />
+              <View style={{ flexDirection: "row", gap: space(2) }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={tr("tabs.notifications")}
+                  onPress={() => router.navigate("/(tabs)/notifications")}
+                  style={styles.glassBtn}
+                >
+                  <Ionicons name="notifications-outline" size={22} color="#fff" />
+                  {data?.unread ? <View style={styles.dot} /> : null}
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={tr("tabs.profile")}
+                  onPress={() => router.navigate("/(tabs)/profile")}
+                  style={[styles.glassBtn, { backgroundColor: colors.olive }]}
+                >
+                  <Text weight="bold" style={{ color: colors.primaryDark, fontSize: 18 }}>
+                    {initial}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+            <Text style={styles.heroDate}>{longDate(today())}</Text>
+            <Text weight="bold" style={styles.heroHello}>
+              {tr(morning ? "home.greeting_morning" : "home.greeting_evening", { name: first })}
+            </Text>
+            {profile?.branch ? (
+              <View style={styles.branchChip}>
+                <Ionicons name="location" size={14} color={colors.olive} />
+                <Text weight="medium" style={{ color: "#fff", fontSize: 13 }}>
+                  {profile.branch}
+                </Text>
+              </View>
+            ) : null}
           </View>
-        </>
-      )}
-    </Screen>
+        </LinearGradient>
+
+        <View style={[styles.inner, styles.body]}>
+          {loading ? (
+            <Card style={{ marginTop: -64 }}>
+              <Loading />
+            </Card>
+          ) : error || !data ? (
+            <Card style={{ marginTop: -64 }}>
+              <ErrorState error={error} onRetry={retry} />
+            </Card>
+          ) : (
+            <>
+              <Ticket yesterday={data.cells[0]} today={data.cells[1]} now={now} />
+
+              {data.docAlerts.map((a) => {
+                const tone = toneOf(a.level);
+                return (
+                  <Card key={a.label} style={{ backgroundColor: tone.bg, borderColor: tone.bg, flexDirection: "row", gap: space(3) }}>
+                    <IconCircle name="document-text" color={tone.fg} bg="rgba(255,255,255,0.6)" />
+                    <View style={{ flex: 1 }}>
+                      <Text weight="bold" style={{ color: tone.fg }}>
+                        {a.label}: {a.text}
+                      </Text>
+                      <Text style={{ color: tone.fg, fontSize: 14 }}>{tr("home.doc_hint")}</Text>
+                    </View>
+                  </Card>
+                );
+              })}
+
+              <Section title={tr("home.quick")} />
+              <View style={styles.quick}>
+                <Quick icon="airplane" label={tr("home.q_leave")} tint="#E1F1E7" fg={colors.success} to="/leave-new" />
+                <Quick icon="cash" label={tr("home.q_adv")} tint={colors.sand} fg={colors.gold} to="/advance-new" />
+                <Quick icon="swap-horizontal" label={tr("home.q_swap")} tint={colors.infoBg} fg={colors.info} to="/swap-new" />
+                <Quick icon="finger-print" label={tr("home.q_att")} tint={colors.primarySoft} fg={colors.primary} to="/attendance" />
+              </View>
+
+              <Section title={tr("home.week")} action={tr("home.see_all")} onAction={() => router.navigate("/(tabs)/schedule")} />
+              <Week cells={data.cells.slice(1)} sel={sel} onSel={setSel} />
+
+              <View style={styles.stats}>
+                <Stat
+                  icon="hourglass"
+                  n={data.pending}
+                  label={tr("home.pending")}
+                  fg={colors.warning}
+                  bg={colors.warningBg}
+                  onPress={() => router.navigate("/(tabs)/leave")}
+                />
+                <Stat
+                  icon="notifications"
+                  n={data.unread}
+                  label={tr("home.unread")}
+                  fg={colors.info}
+                  bg={colors.infoBg}
+                  onPress={() => router.navigate("/(tabs)/notifications")}
+                />
+              </View>
+
+              <Card style={{ paddingVertical: space(1) }}>
+                {data.manager ? (
+                  <ListRow
+                    first
+                    icon="business"
+                    label={tr("prof.btn_branches")}
+                    tone={{ fg: colors.primary, bg: colors.primarySoft }}
+                    onPress={() => router.push("/branches")}
+                  />
+                ) : null}
+                <ListRow
+                  first={!data.manager}
+                  icon="shield-checkmark"
+                  label={tr("home.btn_pen")}
+                  onPress={() => router.push("/penalties")}
+                />
+              </Card>
+              <InstallHint />
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
-function ShiftCard({ title, cell, highlight }: { title: string; cell: Cell | null; highlight?: boolean }) {
-  const fg = highlight ? colors.onPrimary : colors.text;
-  const sub = highlight ? "rgba(255,255,255,0.8)" : colors.muted;
-  let main = tr("cell.none");
-  let icon: React.ComponentProps<typeof Ionicons>["name"] = "help-circle-outline";
-  if (cell?.t === "shift") {
-    main = `${t12(cell.in)} ${arrow()} ${t12(cell.out)}`;
-    icon = "time-outline";
-  } else if (cell?.t === "off") {
-    main = tr("cell.off_long");
-    icon = "cafe-outline";
-  } else if (cell?.t === "leave") {
-    main = tr("cell.leave");
-    icon = "airplane-outline";
+function Ticket({ yesterday, today: td, now }: { yesterday: { d: string; cell: Cell | null }; today: { d: string; cell: Cell | null }; now: Date }) {
+  // A night shift that started yesterday and is still running counts as the current shift.
+  let d = td.d;
+  let cell = td.cell;
+  let overnight = false;
+  if (yesterday.cell?.t === "shift" && yesterday.cell.in && yesterday.cell.out) {
+    const [s, e] = span(yesterday.d, yesterday.cell);
+    if (now >= s && now < e) {
+      d = yesterday.d;
+      cell = yesterday.cell;
+      overnight = true;
+    }
   }
-  return (
-    <Card style={highlight ? { backgroundColor: colors.primary, borderColor: colors.primary } : undefined}>
-      <Row style={{ justifyContent: "space-between" }}>
+
+  if (cell?.t !== "shift" || !cell.in || !cell.out) {
+    const off = cell?.t === "off";
+    const leave = cell?.t === "leave";
+    const icon: IconName = off ? "cafe" : leave ? "airplane" : "help-circle";
+    return (
+      <View style={[styles.ticket, { flexDirection: "row", alignItems: "center", gap: space(4) }]}>
+        <IconCircle name={icon} size={56} color={colors.gold} bg={colors.sand} />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: sub }}>{title}</Text>
-          <Text weight="bold" style={{ color: fg, fontSize: highlight ? 26 : 20, marginTop: 2 }}>
-            {main}
+          <Text style={{ color: colors.muted, fontSize: 14 }}>{tr("home.your_shift")}</Text>
+          <Text weight="bold" style={{ fontSize: 20, marginTop: 2 }}>
+            {off ? tr("home.off_msg") : leave ? tr("home.leave_msg") : tr("cell.none")}
           </Text>
-          {cell?.br ? <Text style={{ color: sub, marginTop: 2 }}>{tr("cell.at", { branch: cell.br })}</Text> : null}
-          {cell?.note && cell.t !== "off" ? <Text style={{ color: sub, marginTop: 2 }}>{noteLabel(cell.note)}</Text> : null}
+          {leave && cell?.note ? <Text style={{ color: colors.muted, marginTop: 2 }}>{noteLabel(cell.note)}</Text> : null}
         </View>
-        <Ionicons name={icon} size={highlight ? 40 : 28} color={highlight ? colors.accent : colors.primary} />
-      </Row>
+      </View>
+    );
+  }
+
+  const [s, e] = span(d, cell);
+  const total = e.getTime() - s.getTime();
+  const live = now >= s && now < e;
+  const done = now >= e;
+  const pct = live ? Math.min(1, (now.getTime() - s.getTime()) / total) : done ? 1 : 0;
+  const status = live
+    ? { text: tr("home.live"), fg: colors.success, bg: colors.successBg, icon: "radio-button-on" as IconName }
+    : done
+      ? { text: tr("home.ended"), fg: colors.muted, bg: colors.surfaceAlt, icon: "checkmark-done" as IconName }
+      : { text: tr("home.upcoming"), fg: colors.gold, bg: colors.sand, icon: "time" as IconName };
+  const line = live
+    ? tr("home.left", { t: dur(e.getTime() - now.getTime()) })
+    : done
+      ? tr("home.done")
+      : tr("home.starts_in", { t: dur(s.getTime() - now.getTime()) });
+
+  return (
+    <View style={styles.ticket}>
+      <View style={styles.rowBetween}>
+        <Text style={{ color: colors.muted, fontSize: 14 }}>{overnight ? tr("home.overnight") : tr("home.your_shift")}</Text>
+        <View style={[styles.chip, { backgroundColor: status.bg }]}>
+          <Ionicons name={status.icon} size={13} color={status.fg} />
+          <Text weight="bold" style={{ color: status.fg, fontSize: 12 }}>
+            {status.text}
+          </Text>
+        </View>
+      </View>
+
+      <View style={[styles.rowBetween, { marginTop: space(4), alignItems: "flex-end" }]}>
+        <View>
+          <Text style={styles.timeLabel}>{tr("home.in")}</Text>
+          <Text weight="bold" style={styles.time}>
+            {t12(cell.in)}
+          </Text>
+        </View>
+        <View style={styles.track}>
+          <View style={styles.trackLine} />
+          <View style={styles.trackIcon}>
+            <Ionicons name={isAM(cell) ? "sunny" : "moon"} size={16} color={colors.gold} />
+          </View>
+          <Text style={styles.trackDur}>{dur(total)}</Text>
+        </View>
+        <View style={{ alignItems: "flex-end" }}>
+          <Text style={styles.timeLabel}>{tr("home.out")}</Text>
+          <Text weight="bold" style={styles.time}>
+            {t12(cell.out)}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.perf}>
+        <View style={[styles.notch, { marginStart: -11 }]} />
+        {Array.from({ length: 16 }, (_, i) => (
+          <View key={i} style={styles.perfDot} />
+        ))}
+        <View style={[styles.notch, { marginEnd: -11 }]} />
+      </View>
+
+      <View style={styles.progress}>
+        <LinearGradient
+          colors={live ? ["#5E8B4E", colors.primary] : done ? [colors.border, colors.border] : [colors.sand, colors.sand]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ width: `${Math.max(pct, live ? 0.04 : done ? 1 : 0) * 100}%`, height: "100%", borderRadius: 4 }}
+        />
+      </View>
+      <View style={[styles.rowBetween, { marginTop: space(2) }]}>
+        <Text weight="medium" style={{ color: live ? colors.success : colors.text, fontSize: 14, flexShrink: 1 }}>
+          {line}
+        </Text>
+        {cell.br ? (
+          <Text style={{ color: colors.muted, fontSize: 13 }}>
+            {tr("cell.at", { branch: cell.br })}
+          </Text>
+        ) : null}
+      </View>
+      {cell.note ? <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>{noteLabel(cell.note)}</Text> : null}
+    </View>
+  );
+}
+
+function Quick({ icon, label, tint, fg, to }: { icon: IconName; label: string; tint: string; fg: string; to: "/leave-new" | "/advance-new" | "/swap-new" | "/attendance" }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => router.push(to)}
+      style={({ pressed }) => [styles.quickItem, pressed && { transform: [{ scale: 0.96 }], opacity: 0.85 }]}
+    >
+      <View style={[styles.quickIcon, { backgroundColor: tint }]}>
+        <Ionicons name={icon} size={26} color={fg} />
+      </View>
+      <Text weight="medium" numberOfLines={2} style={styles.quickLabel}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function Week({ cells, sel, onSel }: { cells: { d: string; cell: Cell | null }[]; sel: number; onSel: (i: number) => void }) {
+  const short = dayShortNames();
+  const cur = cells[sel];
+  let detail = tr("cell.none");
+  if (cur?.cell?.t === "shift") detail = `${t12(cur.cell.in)} ${arrow()} ${t12(cur.cell.out)}`;
+  else if (cur?.cell?.t === "off") detail = tr("cell.off_long");
+  else if (cur?.cell?.t === "leave") detail = tr("cell.leave");
+  return (
+    <Card style={{ paddingHorizontal: space(3) }}>
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {cells.map(({ d, cell }, i) => {
+          const on = i === sel;
+          const isToday = i === 0;
+          const ic: IconName =
+            cell?.t === "shift" ? (isAM(cell) ? "sunny" : "moon") : cell?.t === "off" ? "cafe" : cell?.t === "leave" ? "airplane" : "remove";
+          const icColor = on ? colors.olive : cell?.t === "shift" ? (isAM(cell) ? colors.gold : colors.info) : colors.muted;
+          return (
+            <Pressable
+              key={d}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${dayName(d)} ${shortDate(d)}`}
+              onPress={() => onSel(i)}
+              style={[styles.day, on && styles.dayOn, !on && isToday && styles.dayToday]}
+            >
+              <Text weight="medium" numberOfLines={1} style={{ fontSize: 11, color: on ? "rgba(255,255,255,0.8)" : colors.muted }}>
+                {short[parse(d).getDay()]}
+              </Text>
+              <Text weight="bold" style={{ fontSize: 18, color: on ? "#fff" : colors.text, marginVertical: 2 }}>
+                {parse(d).getDate()}
+              </Text>
+              <Ionicons name={ic} size={14} color={icColor} />
+            </Pressable>
+          );
+        })}
+      </View>
+      {cur ? (
+        <View style={styles.weekDetail}>
+          <Text style={{ color: colors.muted, fontSize: 14 }}>
+            {sel === 0 ? tr("home.today") : sel === 1 ? tr("home.tomorrow") : dayName(cur.d)} · {shortDate(cur.d)}
+          </Text>
+          <Text weight="bold" style={{ fontSize: 16 }}>
+            {detail}
+          </Text>
+        </View>
+      ) : null}
+      {cur?.cell?.br ? <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center" }}>{tr("cell.at", { branch: cur.cell.br })}</Text> : null}
     </Card>
   );
 }
 
-function Stat({
-  icon,
-  n,
-  label,
-  onPress,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  n: number;
-  label: string;
-  onPress: () => void;
-}) {
+function Stat({ icon, n, label, fg, bg, onPress }: { icon: IconName; n: number; label: string; fg: string; bg: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${n}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.stat, pressed && { opacity: 0.8 }]}
+      style={({ pressed }) => [styles.stat, pressed && { opacity: 0.85 }]}
     >
-      <Ionicons name={icon} size={24} color={colors.primary} />
-      <Text weight="bold" style={{ fontSize: 30, marginTop: space(2) }}>
+      <IconCircle name={icon} size={40} color={fg} bg={bg} />
+      <Text weight="bold" style={{ fontSize: 28, marginTop: space(2) }}>
         {n}
       </Text>
-      <Text style={{ color: colors.muted, fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: colors.muted, fontSize: 13 }} numberOfLines={2}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  stat: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space(4),
-    minHeight: 120,
+  root: { flex: 1, backgroundColor: colors.bg },
+  inner: { width: "100%", maxWidth: 640, alignSelf: "center" },
+  hero: {
+    paddingHorizontal: space(5),
+    paddingBottom: 92,
+    borderBottomLeftRadius: 36,
+    borderBottomRightRadius: 36,
+    overflow: "hidden",
   },
+  orb: { position: "absolute", borderRadius: 999, backgroundColor: "rgba(169,183,138,0.14)" },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: space(5) },
+  mark: { width: 70, height: 31 },
+  glassBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.16)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dot: {
+    position: "absolute",
+    top: 9,
+    end: 10,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#F0B35B",
+    borderWidth: 2,
+    borderColor: "#20391F",
+  },
+  heroDate: { color: "rgba(255,255,255,0.7)", fontSize: 14 },
+  heroHello: { color: "#fff", fontSize: 28, lineHeight: 40, marginTop: 2 },
+  branchChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    marginTop: space(3),
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
+  },
+  body: { paddingHorizontal: space(5) },
+  ticket: {
+    marginTop: -64,
+    backgroundColor: colors.surface,
+    borderRadius: 26,
+    padding: space(5),
+    marginBottom: space(3),
+    ...shadow.lg,
+  },
+  rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space(2) },
+  chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  timeLabel: { color: colors.muted, fontSize: 12 },
+  time: { fontSize: 26, lineHeight: 34, color: colors.primaryDark },
+  track: { flex: 1, alignItems: "center", marginHorizontal: space(2), marginBottom: 6 },
+  trackLine: { position: "absolute", top: 15, left: 0, right: 0, borderTopWidth: 2, borderStyle: "dashed", borderColor: colors.border },
+  trackIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.sand,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: colors.surface,
+  },
+  trackDur: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  perf: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginVertical: space(4), marginHorizontal: -space(5) },
+  notch: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.bg },
+  perfDot: { width: 6, height: 2, borderRadius: 1, backgroundColor: colors.border },
+  progress: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: "hidden" },
+  quick: { flexDirection: "row", gap: space(3), marginBottom: space(2) },
+  quickItem: { flex: 1, alignItems: "center", gap: space(2) },
+  quickIcon: { width: 62, height: 62, borderRadius: 22, alignItems: "center", justifyContent: "center", ...shadow.sm },
+  quickLabel: { fontSize: 13, textAlign: "center", lineHeight: 18 },
+  day: { flex: 1, alignItems: "center", paddingVertical: space(2), borderRadius: radius.md, minHeight: 72 },
+  dayOn: { backgroundColor: colors.primary, ...shadow.glow },
+  dayToday: { backgroundColor: colors.primarySoft },
+  weekDetail: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: space(3),
+    paddingTop: space(3),
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingHorizontal: space(1),
+    gap: space(2),
+  },
+  stats: { flexDirection: "row", gap: space(3), marginVertical: space(3) },
+  stat: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space(4), ...shadow.sm },
 });

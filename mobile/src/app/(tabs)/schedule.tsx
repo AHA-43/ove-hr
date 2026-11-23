@@ -19,7 +19,7 @@ import {
   weekStart,
 } from "@/lib/dates";
 import { cellOf, type Cell } from "@/lib/schedule";
-import { colors, radius, space } from "@/lib/theme";
+import { colors, radius, shadow, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 
 type Mode = "week" | "month";
@@ -63,7 +63,7 @@ export default function Schedule() {
             onPress={() => setMode(m)}
             style={[styles.segBtn, mode === m && styles.segOn]}
           >
-            <Text weight="bold" style={{ color: mode === m ? colors.onPrimary : colors.primary }}>
+            <Text weight="bold" style={{ color: mode === m ? colors.primary : colors.muted }}>
               {m === "week" ? tr("sch.week") : tr("sch.month")}
             </Text>
           </Pressable>
@@ -167,26 +167,36 @@ function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }
 function DayRow({ d, cell }: { d: string; cell: Cell | null }) {
   const isToday = d === today();
   let text = "—";
+  let icon: React.ComponentProps<typeof Ionicons>["name"] = "remove";
   let tone = { fg: colors.muted, bg: colors.surfaceAlt };
   if (cell?.t === "shift") {
     text = `${t12(cell.in)} ${arrow()} ${t12(cell.out)}`;
-    tone = { fg: colors.primaryDark, bg: colors.surfaceAlt };
+    const am = +cell.in.slice(0, 2) >= 4 && +cell.in.slice(0, 2) < 12;
+    icon = am ? "sunny" : "moon";
+    tone = am ? { fg: colors.gold, bg: colors.sand } : { fg: colors.info, bg: colors.infoBg };
   } else if (cell?.t === "off") {
     text = tr("cell.off_short");
-    tone = { fg: colors.info, bg: colors.infoBg };
+    icon = "cafe";
+    tone = { fg: colors.accent, bg: colors.primarySoft };
   } else if (cell?.t === "leave") {
     text = tr("cell.leave");
+    icon = "airplane";
     tone = { fg: colors.success, bg: colors.successBg };
   }
   return (
     <Card style={[styles.day, isToday && { borderColor: colors.primary, borderWidth: 2 }] as never}>
-      <View style={{ width: 84 }}>
-        <Text weight="bold">{dayName(d)}</Text>
-        <Text style={{ color: colors.muted, fontSize: 14 }}>{shortDate(d)}</Text>
+      <View style={[styles.dateTile, isToday && { backgroundColor: colors.primary }]}>
+        <Text weight="bold" style={{ fontSize: 20, lineHeight: 24, color: isToday ? "#fff" : colors.text }}>
+          {+d.slice(8, 10)}
+        </Text>
+        <Text style={{ fontSize: 11, color: isToday ? "rgba(255,255,255,0.8)" : colors.muted }} numberOfLines={1}>
+          {dayName(d)}
+        </Text>
       </View>
       <View style={{ flex: 1 }}>
-        <View style={[styles.pill, { backgroundColor: tone.bg }]}>
-          <Text weight="bold" style={{ color: tone.fg }}>
+        <View style={[styles.pill, { backgroundColor: tone.bg, flexDirection: "row", alignItems: "center", gap: 6 }]}>
+          <Ionicons name={icon} size={14} color={tone.fg} />
+          <Text weight="bold" style={{ color: cell?.t === "shift" ? colors.primaryDark : tone.fg }}>
             {text}
           </Text>
         </View>
@@ -200,17 +210,32 @@ function DayRow({ d, cell }: { d: string; cell: Cell | null }) {
 const styles = StyleSheet.create({
   segment: {
     flexDirection: "row",
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: 4,
+    gap: 4,
     marginBottom: space(4),
   },
   segBtn: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.sm },
-  segOn: { backgroundColor: colors.primary },
-  nav: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  segOn: { backgroundColor: colors.surface, ...shadow.sm },
+  nav: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+    ...shadow.sm,
+  },
   day: { flexDirection: "row", alignItems: "center", gap: space(3), paddingVertical: space(3) },
+  dateTile: {
+    width: 56,
+    height: 60,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surfaceAlt,
+  },
   pill: { alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   extra: { color: colors.muted, fontSize: 14, marginTop: 4 },
 });

@@ -1,7 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
+import { useEffect, useState } from "react";
 import { View, type ColorValue } from "react-native";
+import { TabBar } from "@/components/TabBar";
+import { getNotifications } from "@/lib/api";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Button, Empty, ErrorState, Loading, Screen } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -15,8 +18,29 @@ function icon(name: IconName) {
   };
 }
 
+/** Unread count for the tab badge: polled every minute, cleared when the list is opened. */
+function useUnread(enabled: boolean) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const load = () =>
+      getNotifications()
+        .then((list) => alive && setN(list.filter((x) => !x.read_at).length))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 60_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [enabled]);
+  return [n, setN] as const;
+}
+
 export default function TabsLayout() {
   const { session, link, reloadProfile, signOut } = useAuth();
+  const [unread, setUnread] = useUnread(!!session && link === "linked");
   if (!session) return <Redirect href="/login" />;
 
   if (link === "loading")
@@ -49,6 +73,16 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      tabBar={(p) => <TabBar {...p} />}
+      screenListeners={({ route }) => ({
+        // Opening the list marks everything read, so clear the badge on the way in and out.
+        focus: () => {
+          if (route.name === "notifications") setUnread(0);
+        },
+        blur: () => {
+          if (route.name === "notifications") setUnread(0);
+        },
+      })}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
@@ -60,7 +94,11 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: tr("tabs.home"), tabBarIcon: icon("home-outline") }} />
       <Tabs.Screen name="schedule" options={{ title: tr("tabs.schedule"), tabBarIcon: icon("calendar-outline") }} />
       <Tabs.Screen name="leave" options={{ title: tr("tabs.leave"), tabBarIcon: icon("document-text-outline") }} />
-      <Tabs.Screen name="notifications" options={{ title: tr("tabs.notifications"), tabBarIcon: icon("notifications-outline") }} />
+      <Tabs.Screen name="notifications" options={{
+          title: tr("tabs.notifications"),
+          tabBarIcon: icon("notifications-outline"),
+          tabBarBadge: unread ? (unread > 9 ? "9+" : unread) : undefined,
+        }} />
       <Tabs.Screen name="profile" options={{ title: tr("tabs.profile"), tabBarIcon: icon("person-outline") }} />
     </Tabs>
   );

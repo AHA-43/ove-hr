@@ -1,8 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, View } from "react-native";
-import { Button, Card, Row, Screen, Text, Title } from "@/components/ui";
+import { LinearGradient } from "expo-linear-gradient";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Card, ListRow, Row, Section, Text } from "@/components/ui";
 import { getDetails, getIds, isBranchManager } from "@/lib/api";
 import { documentsOf, toneOf } from "@/lib/documents";
 import { useAsync } from "@/lib/useAsync";
@@ -10,10 +12,11 @@ import { useAuth } from "@/lib/auth";
 import { dayNames, daysLabel, longDate, t12 } from "@/lib/dates";
 import { arrow, tr } from "@/lib/i18n";
 import { LanguagePicker } from "@/components/LanguagePicker";
-import { colors, space } from "@/lib/theme";
+import { colors, gradients, shadow, space, TABBAR_SPACE } from "@/lib/theme";
 
 export default function Profile() {
   const { profile, session, signOut } = useAuth();
+  const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const details = useAsync(() => getDetails().catch(() => null));
   const ids = useAsync(() => getIds().catch(() => null));
@@ -67,104 +70,143 @@ export default function Profile() {
   }
 
   return (
-    <Screen>
-      <Title>{tr("prof.title")}</Title>
-      <Card style={{ alignItems: "center", paddingVertical: space(6) }}>
-        <View
-          style={{
-            width: 76,
-            height: 76,
-            borderRadius: 38,
-            backgroundColor: colors.surfaceAlt,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text weight="bold" style={{ fontSize: 30, color: colors.primary }}>
-            {profile.name.trim().charAt(0)}
-          </Text>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: TABBAR_SPACE }}>
+      <LinearGradient
+        colors={gradients.hero}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.hero, { paddingTop: insets.top + space(6) }]}
+      >
+        <View style={[styles.orb, { width: 240, height: 240, top: -100, start: -60 }]} />
+        <View style={styles.avatarRing}>
+          <View style={styles.avatar}>
+            <Text weight="bold" style={{ fontSize: 34, color: colors.primaryDark }}>
+              {profile.name.trim().charAt(0)}
+            </Text>
+          </View>
         </View>
-        <Text weight="bold" style={{ fontSize: 22, marginTop: space(3) }}>
+        <Text weight="bold" style={styles.name}>
           {profile.name}
         </Text>
-      </Card>
+        <Text style={styles.role}>
+          {[profile.position, profile.branch].filter(Boolean).join(" · ") || "—"}
+        </Text>
+      </LinearGradient>
 
-      <Card>
-        {rows.map(([icon, label, value], i) => (
-          <Row
-            key={label}
-            style={{
-              paddingVertical: space(3),
-              borderTopWidth: i ? 1 : 0,
-              borderTopColor: colors.border,
-              gap: space(3),
-            }}
-          >
-            <Ionicons name={icon} size={22} color={colors.primary} />
-            <Text style={{ color: colors.muted, flex: 1 }}>{label}</Text>
-            <Text weight="medium" style={{ flexShrink: 1 }}>
-              {value}
-            </Text>
-          </Row>
-        ))}
-      </Card>
-      {idRows.length ? (
-        <Card>
-          <Text weight="bold" style={{ marginBottom: space(1) }}>
-            {tr("ids.title")}
-          </Text>
-          <Text style={{ color: colors.muted, fontSize: 13, marginBottom: space(2) }}>{tr("ids.private")}</Text>
-          {idRows.map(([label, value]) => (
-            <Row key={label} style={{ justifyContent: "space-between", paddingVertical: space(2), gap: space(3) }}>
-              <Text style={{ color: colors.muted }}>{label}</Text>
-              <Text weight="medium" selectable style={{ flexShrink: 1 }}>
-                {value}
-              </Text>
-            </Row>
+      <View style={styles.body}>
+        <Card style={{ paddingVertical: space(1), ...shadow.md }}>
+          {rows.map(([icon, label, value], i) => (
+            <ListRow key={label} first={!i} icon={icon} label={label} value={value} />
           ))}
         </Card>
-      ) : null}
-      {docs.length ? (
-        <Card>
-          <Text weight="bold" style={{ marginBottom: space(2) }}>
-            {tr("prof.docs")}
-          </Text>
-          {docs.map((d) => {
-            const tone = toneOf(d.level);
-            return (
-              <Row key={d.label} style={{ justifyContent: "space-between", paddingVertical: space(2) }}>
-                <Text style={{ color: colors.muted }}>{d.label}</Text>
-                <View style={{ backgroundColor: tone.bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                  <Text weight="bold" style={{ color: tone.fg, fontSize: 13 }}>
-                    {d.text}
-                  </Text>
-                </View>
+
+        {idRows.length ? (
+          <>
+            <Section title={tr("ids.title")} />
+            <Card>
+              <Row style={{ gap: space(2), marginBottom: space(2) }}>
+                <Ionicons name="lock-closed" size={14} color={colors.accent} />
+                <Text style={{ color: colors.muted, fontSize: 13, flex: 1 }}>{tr("ids.private")}</Text>
               </Row>
-            );
-          })}
-        </Card>
-      ) : null}
-
-      <Text style={{ color: colors.muted, textAlign: "center", marginBottom: space(4), fontSize: 14 }}>
-        {tr("prof.hint")}
-      </Text>
-
-      <Card>
-        <Text weight="bold" style={{ marginBottom: space(3) }}>
-          {tr("lang.title")}
-        </Text>
-        <LanguagePicker />
-      </Card>
-
-      <View style={{ gap: space(3) }}>
-        {manager.data ? (
-          <Button title={tr("prof.btn_branches")} icon="business-outline" onPress={() => router.push("/branches")} />
+              {idRows.map(([label, value], i) => (
+                <Row
+                  key={label}
+                  style={{
+                    justifyContent: "space-between",
+                    paddingVertical: space(3),
+                    gap: space(3),
+                    borderTopWidth: i ? 1 : 0,
+                    borderTopColor: colors.border,
+                  }}
+                >
+                  <Text style={{ color: colors.muted }}>{label}</Text>
+                  <Text weight="medium" selectable style={{ flexShrink: 1 }}>
+                    {value}
+                  </Text>
+                </Row>
+              ))}
+            </Card>
+          </>
         ) : null}
-        <Button title={tr("prof.btn_att")} variant="outline" icon="finger-print-outline" onPress={() => router.push("/attendance")} />
-        <Button title={tr("prof.btn_pen")} variant="outline" icon="document-text-outline" onPress={() => router.push("/penalties")} />
-        <Button title={tr("prof.btn_priv")} variant="outline" icon="shield-checkmark-outline" onPress={() => router.push("/privacy")} />
-        <Button title={tr("prof.signout")} variant="danger" icon="log-out-outline" onPress={logout} loading={busy} />
+
+        {docs.length ? (
+          <>
+            <Section title={tr("prof.docs")} />
+            <Card>
+              {docs.map((d, i) => {
+                const tone = toneOf(d.level);
+                return (
+                  <Row
+                    key={d.label}
+                    style={{
+                      justifyContent: "space-between",
+                      paddingVertical: space(3),
+                      borderTopWidth: i ? 1 : 0,
+                      borderTopColor: colors.border,
+                    }}
+                  >
+                    <Text style={{ color: colors.muted }}>{d.label}</Text>
+                    <View style={{ backgroundColor: tone.bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                      <Text weight="bold" style={{ color: tone.fg, fontSize: 13 }}>
+                        {d.text}
+                      </Text>
+                    </View>
+                  </Row>
+                );
+              })}
+            </Card>
+          </>
+        ) : null}
+
+        <Text style={{ color: colors.muted, textAlign: "center", marginVertical: space(2), fontSize: 13 }}>{tr("prof.hint")}</Text>
+
+        <Section title={tr("lang.title")} />
+        <Card>
+          <LanguagePicker />
+        </Card>
+
+        <Card style={{ paddingVertical: space(1), marginTop: space(3) }}>
+          {manager.data ? (
+            <ListRow first icon="business" label={tr("prof.btn_branches")} onPress={() => router.push("/branches")} />
+          ) : null}
+          <ListRow first={!manager.data} icon="finger-print" label={tr("prof.btn_att")} onPress={() => router.push("/attendance")} />
+          <ListRow icon="document-text" label={tr("prof.btn_pen")} onPress={() => router.push("/penalties")} />
+          <ListRow icon="shield-checkmark" label={tr("prof.btn_priv")} onPress={() => router.push("/privacy")} />
+        </Card>
+        <Card style={{ paddingVertical: space(1) }}>
+          <ListRow
+            first
+            icon="log-out"
+            label={busy ? tr("common.loading") : tr("prof.signout")}
+            tone={{ fg: colors.danger, bg: colors.dangerBg }}
+            onPress={busy ? undefined : logout}
+          />
+        </Card>
       </View>
-    </Screen>
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: {
+    alignItems: "center",
+    paddingHorizontal: space(5),
+    paddingBottom: 72,
+    borderBottomLeftRadius: 36,
+    borderBottomRightRadius: 36,
+    overflow: "hidden",
+  },
+  orb: { position: "absolute", borderRadius: 999, backgroundColor: "rgba(169,183,138,0.14)" },
+  avatarRing: { padding: 4, borderRadius: 999, borderWidth: 2, borderColor: "rgba(255,255,255,0.25)" },
+  avatar: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: colors.olive,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  name: { color: "#fff", fontSize: 24, marginTop: space(3), textAlign: "center" },
+  role: { color: "rgba(255,255,255,0.72)", marginTop: 2, textAlign: "center" },
+  body: { width: "100%", maxWidth: 640, alignSelf: "center", paddingHorizontal: space(5), marginTop: -48 },
+});

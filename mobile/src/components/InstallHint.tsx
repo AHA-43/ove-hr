@@ -52,7 +52,7 @@ export function InstallHint() {
   };
 
   return (
-    <Card style={{ borderWidth: 1, borderColor: colors.primary }}>
+    <Card style={{ borderWidth: 1, borderColor: "rgba(126,139,99,0.4)", backgroundColor: "#FAFBF5" }}>
       <Row style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
         <Row style={{ flex: 1, gap: space(3) }}>
           <Ionicons name="phone-portrait-outline" size={26} color={colors.primary} />

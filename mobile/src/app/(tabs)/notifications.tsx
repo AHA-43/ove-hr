@@ -3,20 +3,23 @@ import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { Platform, Pressable, View } from "react-native";
-import { Card, Empty, ErrorState, Loading, Row, Screen, Text, Title } from "@/components/ui";
+import { Card, Empty, ErrorState, IconCircle, Loading, Row, Screen, Text, Title } from "@/components/ui";
 import { getNotifications, localizeNotification, markAllRead, type AppNotification } from "@/lib/api";
 import { tr } from "@/lib/i18n";
 import { timeAgo } from "@/lib/dates";
 import { colors, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 
-const ICONS: Record<string, { name: React.ComponentProps<typeof Ionicons>["name"]; color: string }> = {
-  leave_approved: { name: "checkmark-circle", color: colors.success },
-  leave_rejected: { name: "close-circle", color: colors.danger },
-  schedule_published: { name: "calendar", color: colors.primary },
-  swap_approved: { name: "swap-horizontal", color: colors.success },
-  swap_rejected: { name: "close-circle", color: colors.danger },
-  swap_assigned: { name: "swap-horizontal", color: colors.primary },
+const ICONS: Record<string, { name: React.ComponentProps<typeof Ionicons>["name"]; color: string; bg: string }> = {
+  leave_approved: { name: "checkmark-circle", color: colors.success, bg: colors.successBg },
+  leave_rejected: { name: "close-circle", color: colors.danger, bg: colors.dangerBg },
+  schedule_published: { name: "calendar", color: colors.primary, bg: colors.primarySoft },
+  swap_approved: { name: "swap-horizontal", color: colors.success, bg: colors.successBg },
+  swap_rejected: { name: "close-circle", color: colors.danger, bg: colors.dangerBg },
+  swap_assigned: { name: "swap-horizontal", color: colors.info, bg: colors.infoBg },
+  advance_approved: { name: "cash", color: colors.success, bg: colors.successBg },
+  advance_rejected: { name: "cash", color: colors.danger, bg: colors.dangerBg },
+  penalty: { name: "alert-circle", color: colors.warning, bg: colors.warningBg },
 };
 
 export default function NotificationsScreen() {
@@ -52,13 +55,18 @@ export default function NotificationsScreen() {
 
 function Item({ n }: { n: AppNotification }) {
   const text = localizeNotification(n);
-  const ic = ICONS[n.kind] ?? { name: "notifications" as const, color: colors.primary };
-  const target = n.kind === "schedule_published" || n.kind.startsWith("swap_") ? "/(tabs)/schedule" : "/(tabs)/leave";
+  const ic = ICONS[n.kind] ?? { name: "notifications" as const, color: colors.primary, bg: colors.primarySoft };
+  const target =
+    n.kind === "schedule_published" || n.kind.startsWith("swap_")
+      ? "/(tabs)/schedule"
+      : n.kind === "penalty"
+        ? "/penalties"
+        : "/(tabs)/leave";
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.navigate(target)}>
-      <Card style={!n.read_at ? { borderColor: colors.accent, backgroundColor: "#F7F8F1" } : undefined}>
+    <Pressable accessibilityRole="button" onPress={() => router.navigate(target)} style={({ pressed }) => pressed && { opacity: 0.8 }}>
+      <Card style={!n.read_at ? { borderColor: "rgba(126,139,99,0.35)", backgroundColor: "#FAFBF5" } : undefined}>
         <Row style={{ alignItems: "flex-start", gap: space(3) }}>
-          <Ionicons name={ic.name} size={28} color={ic.color} />
+          <IconCircle name={ic.name} color={ic.color} bg={ic.bg} />
           <View style={{ flex: 1 }}>
             <Text weight="bold">{text.title}</Text>
             {text.body ? <Text style={{ color: colors.muted, marginTop: 2 }}>{text.body}</Text> : null}

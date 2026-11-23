@@ -3,7 +3,7 @@ import { FONT_FAMILIES, LANGS, tr, useI18n } from "@/lib/i18n";
 import { colors, radius, space } from "@/lib/theme";
 
 /** Four language chips. Each label is written in its own script and font. */
-export function LanguagePicker({ compact }: { compact?: boolean }) {
+export function LanguagePicker({ compact, dark }: { compact?: boolean; dark?: boolean }) {
   const { lang, setLang } = useI18n();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={tr("lang.title")} style={[styles.row, compact && { gap: space(2) }]}>
@@ -15,13 +15,13 @@ export function LanguagePicker({ compact }: { compact?: boolean }) {
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => !on && setLang(l.code)}
-            style={[styles.chip, on && styles.chipOn]}
+            style={[styles.chip, on && styles.chipOn, dark && styles.chipDark, dark && on && styles.chipDarkOn]}
           >
             <RNText
               style={{
                 fontFamily: FONT_FAMILIES[l.code][on ? "bold" : "medium"],
                 fontSize: 15,
-                color: on ? colors.onPrimary : colors.primary,
+                color: dark ? (on ? colors.primaryDark : "#fff") : on ? colors.onPrimary : colors.primary,
               }}
             >
               {l.label}
@@ -40,11 +40,11 @@ const styles = StyleSheet.create({
     minWidth: 76,
     paddingHorizontal: space(4),
     borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
   chipOn: { backgroundColor: colors.primary },
+  chipDark: { backgroundColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", minHeight: 38, minWidth: 64 },
+  chipDarkOn: { backgroundColor: "#fff", borderColor: "#fff" },
 });

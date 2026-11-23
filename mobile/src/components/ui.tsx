@@ -13,10 +13,12 @@ import {
   type TextProps,
   type ViewStyle,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { friendlyError, type LeaveStatus } from "@/lib/api";
-import { fontOf, tr } from "@/lib/i18n";
-import { colors, radius, space, TOUCH } from "@/lib/theme";
+import { fontOf, isRtl, tr } from "@/lib/i18n";
+import { colors, gradients, radius, shadow, space, TABBAR_SPACE, TOUCH } from "@/lib/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -57,12 +59,88 @@ export function Screen({
 
 export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
-    <View style={{ marginBottom: space(5) }}>
-      <Text weight="bold" style={styles.title}>
+    <View style={{ marginBottom: space(5), marginTop: space(2) }}>
+      <View style={styles.titleBar} />
+      <Text weight="bold" style={styles.title} accessibilityRole="header">
         {children}
       </Text>
       {sub ? <Text style={styles.sub}>{sub}</Text> : null}
     </View>
+  );
+}
+
+/** Small section heading with an optional action on the opposite side. */
+export function Section({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={styles.section}>
+      <Text weight="bold" style={{ fontSize: 18 }} accessibilityRole="header">
+        {title}
+      </Text>
+      {action && onAction ? (
+        <Pressable accessibilityRole="button" onPress={onAction} hitSlop={10}>
+          <Text weight="medium" style={{ color: colors.accent, fontSize: 14 }}>
+            {action}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export function IconCircle({
+  name,
+  size = 44,
+  color = colors.primary,
+  bg = colors.primarySoft,
+}: {
+  name: IconName;
+  size?: number;
+  color?: string;
+  bg?: string;
+}) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2.6, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
+      <Ionicons name={name} size={Math.round(size * 0.5)} color={color} />
+    </View>
+  );
+}
+
+/** Settings-style row: tinted icon, label, optional value, chevron when tappable. */
+export function ListRow({
+  icon,
+  label,
+  value,
+  onPress,
+  tone,
+  first,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  tone?: { fg: string; bg: string };
+  first?: boolean;
+}) {
+  const body = (
+    <View style={[styles.listRow, !first && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+      <IconCircle name={icon} size={38} color={tone?.fg ?? colors.primary} bg={tone?.bg ?? colors.primarySoft} />
+      <Text weight={onPress ? "medium" : "regular"} style={{ flex: 1, color: onPress ? (tone?.fg ?? colors.text) : colors.muted }}>
+        {label}
+      </Text>
+      {value ? (
+        <Text weight="medium" selectable style={{ flexShrink: 1, maxWidth: "58%" }}>
+          {value}
+        </Text>
+      ) : null}
+      {onPress ? <Ionicons name={isRtl() ? "chevron-back" : "chevron-forward"} size={18} color={colors.muted} /> : null}
+    </View>
+  );
+  return onPress ? (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+      {body}
+    </Pressable>
+  ) : (
+    body
   );
 }
 
@@ -86,6 +164,16 @@ export function Button({
   disabled?: boolean;
 }) {
   const fg = variant === "primary" ? colors.onPrimary : variant === "danger" ? colors.danger : colors.primary;
+  const inner = loading ? (
+    <ActivityIndicator color={fg} />
+  ) : (
+    <>
+      {icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
+      <Text weight="bold" style={{ color: fg, fontSize: 17 }}>
+        {title}
+      </Text>
+    </>
+  );
   return (
     <Pressable
       accessibilityRole="button"
@@ -93,28 +181,25 @@ export function Button({
       onPress={onPress}
       disabled={disabled || loading}
       style={({ pressed }) => [
-        styles.btn,
-        variant === "primary" ? styles.btnPrimary : styles.btnOutline,
-        variant === "danger" && { borderColor: colors.danger },
+        styles.btnWrap,
+        variant === "primary" && shadow.glow,
         (disabled || loading) && { opacity: 0.55 },
-        pressed && { opacity: 0.8 },
+        pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] },
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={fg} />
+      {variant === "primary" ? (
+        <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.btn}>
+          {inner}
+        </LinearGradient>
       ) : (
-        <>
-          {icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
-          <Text weight="bold" style={{ color: fg, fontSize: 17 }}>
-            {title}
-          </Text>
-        </>
+        <View style={[styles.btn, { backgroundColor: variant === "danger" ? colors.dangerBg : colors.primarySoft }]}>{inner}</View>
       )}
     </Pressable>
   );
 }
 
 export function Field({ label, error, ...p }: TextInputProps & { label: string; error?: string }) {
+  const [focus, setFocus] = useState(false);
   return (
     <View style={{ marginBottom: space(4) }}>
       <Text weight="medium" style={styles.label}>
@@ -123,9 +208,18 @@ export function Field({ label, error, ...p }: TextInputProps & { label: string; 
       <TextInput
         placeholderTextColor={colors.muted}
         {...p}
+        onFocus={(e) => {
+          setFocus(true);
+          p.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocus(false);
+          p.onBlur?.(e);
+        }}
         style={[
           styles.input,
           { fontFamily: fontOf("regular") },
+          focus && styles.inputFocus,
           !!error && { borderColor: colors.danger },
           p.multiline && { minHeight: 96, paddingTop: 12 },
         ]}
@@ -200,19 +294,30 @@ export function Row({ children, style }: { children: ReactNode; style?: ViewStyl
 const styles = StyleSheet.create({
   text: { color: colors.text, fontSize: 16 }, // direction and alignment follow the layout direction (RTL for Arabic only)
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space(5), paddingBottom: space(10), flexGrow: 1 },
-  title: { fontSize: 28, lineHeight: 38 },
+  content: { padding: space(5), paddingBottom: TABBAR_SPACE, flexGrow: 1, width: "100%", maxWidth: 640, alignSelf: "center" },
+  title: { fontSize: 30, lineHeight: 42, letterSpacing: -0.3 },
+  titleBar: { width: 28, height: 5, borderRadius: 3, backgroundColor: colors.olive, marginBottom: space(2) },
   sub: { color: colors.muted, fontSize: 15, marginTop: 2 },
+  section: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: space(3),
+    marginBottom: space(3),
+  },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "rgba(22,41,26,0.05)",
     padding: space(4),
     marginBottom: space(3),
+    ...shadow.sm,
   },
+  listRow: { flexDirection: "row", alignItems: "center", gap: space(3), paddingVertical: space(3), minHeight: 56 },
+  btnWrap: { borderRadius: radius.md },
   btn: {
-    minHeight: TOUCH,
+    minHeight: TOUCH + 2,
     borderRadius: radius.md,
     flexDirection: "row",
     alignItems: "center",
@@ -220,27 +325,26 @@ const styles = StyleSheet.create({
     gap: space(2),
     paddingHorizontal: space(5),
   },
-  btnPrimary: { backgroundColor: colors.primary },
-  btnOutline: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.primary },
   label: { fontSize: 15, marginBottom: space(2) },
   input: {
-    minHeight: TOUCH,
+    minHeight: TOUCH + 2,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingHorizontal: space(4),
     fontSize: 16,
     color: colors.text,
   },
+  inputFocus: { borderColor: colors.primary, boxShadow: "0 0 0 4px rgba(43,74,43,0.12)" },
   fieldError: { color: colors.danger, fontSize: 14, marginTop: space(1) },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: space(8), minHeight: 300 },
   centerText: { color: colors.muted, textAlign: "center", marginTop: space(2), lineHeight: 24 },
   emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.surfaceAlt,
+    width: 84,
+    height: 84,
+    borderRadius: 30,
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },

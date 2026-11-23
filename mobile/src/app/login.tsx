@@ -1,19 +1,26 @@
 import { Link, Redirect } from "expo-router";
 import { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
-import { Button, Card, Field, Screen, Text } from "@/components/ui";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, Card, Field, Row, Text } from "@/components/ui";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useAuth } from "@/lib/auth";
 import { tr } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { phoneDigits, phoneEmail } from "@/lib/phone";
-import { colors, space } from "@/lib/theme";
+import { colors, gradients, radius, shadow, space } from "@/lib/theme";
+
+const MARK = require("../../assets/brand/ove-mark.png");
 
 type Mode = "in" | "up" | "reset";
 type Via = "phone" | "email";
@@ -31,6 +38,7 @@ function authError(msg: string) {
 }
 
 export default function Login() {
+  const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [mode, setMode] = useState<Mode>("in");
   const [via, setVia] = useState<Via>("phone");
@@ -138,21 +146,28 @@ export default function Login() {
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Screen>
-        <View style={{ marginTop: space(2) }}>
-          <LanguagePicker compact />
-        </View>
-        <View style={styles.brand}>
-          <Text weight="bold" style={styles.logo}>
-            o v e
-          </Text>
-          <View style={styles.logoBar} />
-          <Text style={{ color: colors.muted, marginTop: space(3) }}>
-            {tr("login.tagline")}
-          </Text>
-        </View>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: colors.bg }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: space(8) }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <LinearGradient
+          colors={gradients.hero}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.hero, { paddingTop: insets.top + space(4) }]}
+        >
+          <View style={[styles.orb, { width: 300, height: 300, top: -120, end: -90 }]} />
+          <View style={[styles.orb, { width: 180, height: 180, bottom: -60, start: -60, opacity: 0.6 }]} />
+          <LanguagePicker compact dark />
+          <View style={styles.brand}>
+            <Image source={MARK} style={styles.mark} resizeMode="contain" accessibilityLabel="OVE" />
+            <Text style={styles.tagline}>{tr("login.tagline")}</Text>
+          </View>
+        </LinearGradient>
 
-        <Card>
+        <View style={styles.body}>
+        <Card style={styles.card}>
           <Text weight="bold" style={styles.heading}>
             {mode === "in"
               ? tr("login.title_in")
@@ -173,10 +188,15 @@ export default function Login() {
                 }}
                 style={[styles.tab, via === v && styles.tabOn]}
               >
+                <Ionicons
+                  name={v === "phone" ? "call" : "mail"}
+                  size={16}
+                  color={via === v ? colors.primary : colors.muted}
+                />
                 <Text
                   weight="bold"
                   style={{
-                    color: via === v ? colors.onPrimary : colors.primary,
+                    color: via === v ? colors.primary : colors.muted,
                   }}
                 >
                   {v === "phone"
@@ -285,14 +305,14 @@ export default function Login() {
 
         <Link href="/privacy" asChild>
           <Pressable style={styles.link}>
-            <Text
-              style={{ color: colors.muted, textDecorationLine: "underline" }}
-            >
-              {tr("login.link_privacy")}
-            </Text>
+            <Row>
+              <Ionicons name="shield-checkmark-outline" size={16} color={colors.muted} />
+              <Text style={{ color: colors.muted }}>{tr("login.link_privacy")}</Text>
+            </Row>
           </Pressable>
         </Link>
-      </Screen>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -306,7 +326,7 @@ function TextLink({
 }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.link}>
-      <Text weight="medium" style={{ color: colors.primary }}>
+      <Text weight="medium" style={{ color: colors.primary, textAlign: "center" }}>
         {children}
       </Text>
     </Pressable>
@@ -314,20 +334,19 @@ function TextLink({
 }
 
 const styles = StyleSheet.create({
-  brand: { alignItems: "center", marginTop: space(8), marginBottom: space(6) },
-  logo: {
-    fontSize: 52,
-    color: colors.primaryDark,
-    letterSpacing: 6,
-    writingDirection: "ltr",
+  hero: {
+    paddingHorizontal: space(5),
+    paddingBottom: 128,
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40,
+    overflow: "hidden",
   },
-  logoBar: {
-    width: 110,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.accent,
-    marginTop: -4,
-  },
+  orb: { position: "absolute", borderRadius: 999, backgroundColor: "rgba(169,183,138,0.14)" },
+  brand: { alignItems: "center", marginTop: space(10) },
+  mark: { width: 156, height: 69 },
+  tagline: { color: "rgba(255,255,255,0.75)", marginTop: space(4), fontSize: 16, textAlign: "center" },
+  body: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: space(5), marginTop: -96 },
+  card: { padding: space(6), borderRadius: 28, ...shadow.lg },
   heading: { fontSize: 22, textAlign: "center", marginBottom: space(4) },
   hint: {
     color: colors.muted,
@@ -343,15 +362,22 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  tabs: { flexDirection: "row", gap: space(2), marginBottom: space(4) },
+  tabs: {
+    flexDirection: "row",
+    gap: 4,
+    padding: 4,
+    marginBottom: space(5),
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+  },
   tab: {
     flex: 1,
     minHeight: 44,
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
+    borderRadius: radius.sm,
+    flexDirection: "row",
+    gap: 6,
     alignItems: "center",
     justifyContent: "center",
   },
-  tabOn: { backgroundColor: colors.primary },
+  tabOn: { backgroundColor: colors.surface, ...shadow.sm },
 });
