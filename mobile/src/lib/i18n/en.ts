@@ -454,6 +454,8 @@ export const en = {
   "pw.hide": "Hide password",
   "pw.err_rules": "Your password doesn't meet the rules yet. Fix the items in red under the field.",
   "ln.bal_negative": "Your balance is {n} days below zero (more leave taken than earned)",
+  "pay.gosi": "Social insurance (GOSI)",
+  "pay.other_ded": "Other deductions",
   "prof.title": "My profile",
   "prof.position": "Job title",
   "prof.branch": "Branch",

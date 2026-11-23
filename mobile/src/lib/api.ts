@@ -348,6 +348,8 @@ export type Payslip = {
   absence_ded: number;
   advance: number;
   penalties: number;
+  gosi: number; // social insurance (details.gosi)
+  other_ded: number; // deductions imported from Foodics (details.ded)
   net: number;
 };
 export async function getPayslips(): Promise<Payslip[]> {
@@ -364,6 +366,8 @@ export async function getPayslips(): Promise<Payslip[]> {
     absence_ded: Number(r.absence_ded),
     advance: Number(r.advance),
     penalties: Number(r.penalties),
+    gosi: Number((r.details as { gosi?: number } | null)?.gosi ?? 0),
+    other_ded: Number((r.details as { ded?: number } | null)?.ded ?? 0),
     net: Number(r.net),
   }));
 }

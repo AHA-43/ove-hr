@@ -20,6 +20,8 @@ export function payslipHtml(p: Payslip, who: { name: string; branch?: string; po
     [tr("pay.absence", { n: p.absence_days }), p.absence_ded],
     [tr("pay.advance"), p.advance],
     [tr("pay.penalties"), p.penalties],
+    [tr("pay.gosi"), p.gosi],
+    [tr("pay.other_ded"), p.other_ded],
   ].filter(([, v]) => +v > 0) as [string, number][];
   return `<!doctype html><html lang="${getLang()}" dir="${rtl ? "rtl" : "ltr"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>OVE · ${esc(monthTitle(p.month + "-01"))}</title>

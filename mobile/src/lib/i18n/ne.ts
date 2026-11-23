@@ -454,6 +454,8 @@ export const ne: Record<Key, string> = {
   "pw.hide": "पासवर्ड लुकाउनुहोस्",
   "pw.err_rules": "पासवर्डले सर्त पूरा गरेन। बाकसमुनि रातोमा भएका कुरा मिलाउनुहोस्।",
   "ln.bal_negative": "तपाईंको ब्यालेन्स {n} दिन माइनसमा छ (पाउनुभन्दा बढी बिदा लिइसक्नुभयो)",
+  "pay.gosi": "सामाजिक बीमा (GOSI)",
+  "pay.other_ded": "अन्य कटौती",
   "prof.title": "मेरो प्रोफाइल",
   "prof.position": "पद",
   "prof.branch": "शाखा",

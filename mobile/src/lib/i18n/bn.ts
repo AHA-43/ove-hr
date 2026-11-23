@@ -454,6 +454,8 @@ export const bn: Record<Key, string> = {
   "pw.hide": "পাসওয়ার্ড লুকান",
   "pw.err_rules": "পাসওয়ার্ড শর্ত পূরণ করেনি। ঘরের নিচে লাল অংশগুলো ঠিক করুন।",
   "ln.bal_negative": "আপনার ব্যালেন্স {n} দিন ঋণাত্মক (প্রাপ্যের চেয়ে বেশি ছুটি নেওয়া হয়েছে)",
+  "pay.gosi": "সামাজিক বীমা (GOSI)",
+  "pay.other_ded": "অন্যান্য কর্তন",
   "prof.title": "আমার প্রোফাইল",
   "prof.position": "পদবি",
   "prof.branch": "শাখা",

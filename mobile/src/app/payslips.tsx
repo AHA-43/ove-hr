@@ -43,6 +43,8 @@ function Slip({ p, open, onToggle }: { p: Payslip; open: boolean; onToggle: () =
     [tr("pay.absence", { n: p.absence_days }), p.absence_ded],
     [tr("pay.advance"), p.advance],
     [tr("pay.penalties"), p.penalties],
+    [tr("pay.gosi"), p.gosi],
+    [tr("pay.other_ded"), p.other_ded],
   ].filter(([, v]) => (v as number) > 0) as [string, number][];
   return (
     <Card style={{ padding: 0, overflow: "hidden" }}>
