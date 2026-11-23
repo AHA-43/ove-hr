@@ -50,6 +50,8 @@ export const supabase = createClient(url, key, {
     persistSession: true,
     detectSessionInUrl: false,
   },
+  // No built-in 1s+2s+4s retry: when the phone is offline the app should show its saved copy at once (see offline.ts).
+  db: { retry: false },
 });
 
 // Refresh tokens only while the app is in the foreground.

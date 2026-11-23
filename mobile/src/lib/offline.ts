@@ -54,6 +54,14 @@ export function isNetworkError(e: unknown) {
 
 /** Runs `fn`; keeps the result; on a network failure returns the last kept result instead. */
 export async function withOffline<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  // The phone says it has no network: skip the attempt and show the saved copy straight away.
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    const c = load<T>(key);
+    if (c) {
+      setOffline(true);
+      return c.v;
+    }
+  }
   try {
     const v = await fn();
     save(key, v);
