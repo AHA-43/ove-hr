@@ -5,7 +5,7 @@ import {
   NotoSansDevanagari_700Bold,
 } from "@expo-google-fonts/noto-sans-devanagari";
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_700Bold, useFonts } from "@expo-google-fonts/ibm-plex-sans-arabic";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import { Platform } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -15,6 +15,7 @@ import { DialogHost } from "@/components/Dialog";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { fontOf, I18nProvider, tr, useI18n } from "@/lib/i18n";
 import { colors } from "@/lib/theme";
+import { onPushNavigate, registerServiceWorker } from "@/lib/webpush";
 
 /** Thmanyah Sans is used with the publisher's written permission; it ships as web fonts only, so phones use IBM Plex. */
 const THMANYAH = Platform.OS === "web"
@@ -47,6 +48,12 @@ function Root() {
     if (done) SplashScreen.hideAsync().catch(() => {});
   }, [done]);
 
+  // Web: service worker for push notifications; a tapped notification opens its screen.
+  useEffect(() => {
+    registerServiceWorker();
+    return onPushNavigate((path) => router.push(path as never));
+  }, []);
+
   if (!done) return null;
   return (
     <>
@@ -71,6 +78,11 @@ function Root() {
       <Stack.Screen name="advance-new" options={{ title: tr("adv.btn_new"), presentation: "modal" }} />
       <Stack.Screen name="swap-new" options={{ title: tr("nav.swap"), presentation: "modal" }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
+      <Stack.Screen name="payslips" options={{ title: tr("nav.payslips") }} />
+      <Stack.Screen name="documents" options={{ title: tr("nav.documents") }} />
+      <Stack.Screen name="document-new" options={{ title: tr("nav.doc_new"), presentation: "modal" }} />
+      <Stack.Screen name="announcements" options={{ title: tr("ann.title") }} />
+      <Stack.Screen name="announce-new" options={{ title: tr("ann.new"), presentation: "modal" }} />
     </Stack>
     <DialogHost />
     </>

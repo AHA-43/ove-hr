@@ -1,4 +1,5 @@
 import { tr, type Key } from "./i18n";
+import { localizeWith, typeLabelWith } from "./notifText";
 import { supabase } from "./supabase";
 
 export type Profile = {
@@ -42,13 +43,7 @@ export type AppNotification = {
 
 /** Stored in the database in Arabic (a constraint on leave_requests.type); shown translated. */
 export const LEAVE_TYPES = ["سنوية", "مرضية", "بدون راتب", "أخرى"] as const;
-const TYPE_KEYS: Record<string, Key> = {
-  "سنوية": "type.annual",
-  "مرضية": "type.sick",
-  "بدون راتب": "type.unpaid",
-  "أخرى": "type.other",
-};
-export const typeLabel = (type: string) => (TYPE_KEYS[type] ? tr(TYPE_KEYS[type]) : type);
+export const typeLabel = (type: string) => typeLabelWith(tr, type);
 
 /** Turns database/network errors into a short message in the current language. */
 export function friendlyError(e: unknown): string {
@@ -65,6 +60,10 @@ export function friendlyError(e: unknown): string {
   if (msg.includes("DUPLICATE")) return tr("err.duplicate");
   if (msg.includes("ADV_PENDING")) return tr("err.adv_pending");
   if (msg.includes("BAD_AMOUNT")) return tr("err.bad_amount");
+  if (msg.includes("RATE_LIMIT")) return tr("err.rate_limit");
+  if (msg.includes("NOT_MANAGER")) return tr("err.not_manager");
+  if (/maximum allowed size|too large|413/i.test(msg)) return tr("docs.err_big");
+  if (/mime type|not supported/i.test(msg)) return tr("docs.err_type");
   if (/network|fetch/i.test(msg)) return tr("err.network");
   return tr("err.unexpected");
 }
@@ -210,32 +209,7 @@ export async function getPolicy(key: string): Promise<Policy | null> {
 
 /** Localises text that the database trigger stored in Arabic (title by kind, body by known patterns). */
 export function localizeNotification(n: AppNotification): { title: string; body: string } {
-  const titleKey = `notif.${n.kind}` as Key;
-  const known = [
-    "leave_approved",
-    "leave_rejected",
-    "schedule_published",
-    "swap_approved",
-    "swap_rejected",
-    "swap_assigned",
-    "advance_approved",
-    "advance_rejected",
-    "penalty",
-  ].includes(n.kind);
-  const title = known ? tr(titleKey) : n.title;
-  const b = n.body || "";
-  const D = "(\\d{4}-\\d{2}-\\d{2})";
-  let m: RegExpMatchArray | null;
-  if ((m = b.match(new RegExp(`^(.+?) · ${D} إلى ${D}(?: · (.+))?$`))))
-    return { title, body: [tr("notif.body_leave", { type: typeLabel(m[1]), from: m[2], to: m[3] }), m[4]].filter(Boolean).join(" · ") };
-  if ((m = b.match(/^سلفة ([\d.]+) ريال · (\d+) شهر(?: · (.+))?$/)))
-    return { title, body: [tr("notif.body_advance", { amount: m[1], months: m[2] }), m[3]].filter(Boolean).join(" · ") };
-  if ((m = b.match(new RegExp(`^جدول الأسبوع الذي يبدأ ${D}$`)))) return { title, body: tr("notif.body_schedule", { date: m[1] }) };
-  if ((m = b.match(new RegExp(`^بدّلت الإدارة ورديتك مع (.*) يوم ${D}$`))))
-    return { title, body: tr("notif.body_swap_assigned", { name: m[1], date: m[2] }) };
-  if ((m = b.match(new RegExp(`^مع (.*) · ${D}(?: · (.+))?$`))))
-    return { title, body: [tr("notif.body_swap", { name: m[1], date: m[2] }), m[3]].filter(Boolean).join(" · ") };
-  return { title, body: b };
+  return localizeWith(tr, n);
 }
 
 /** Roster/leave notes: known system notes are translated, notes typed by HR are shown as written. */
@@ -318,4 +292,157 @@ export async function getTeamWeek(from: string, to: string) {
   const punchBy: Record<string, string[]> = {};
   for (const a of att || []) punchBy[`${a.emp_id}|${a.d}`] = [...(a.punches || [])].sort();
   return { team: team || [], rosterBy, leavesBy, punchBy };
+}
+
+// ---------- Leave balance (014) ----------
+export type LeaveBalance = {
+  since: string | null;
+  opening: number | null;
+  base_rate: number;
+  rate: number;
+  accrued: number | null;
+  used: number | null;
+  pending: number;
+  balance: number | null;
+  service_years: number | null;
+};
+const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
+export async function getLeaveBalance(): Promise<LeaveBalance | null> {
+  const rows = await rpc<Record<string, unknown>[]>("my_leave_balance");
+  const r = rows?.[0];
+  if (!r) return null;
+  return {
+    since: (r.since as string) ?? null,
+    opening: num(r.opening),
+    base_rate: Number(r.base_rate ?? 21),
+    rate: Number(r.rate ?? 21),
+    accrued: num(r.accrued),
+    used: num(r.used),
+    pending: Number(r.pending ?? 0),
+    balance: num(r.balance),
+    service_years: num(r.service_years),
+  };
+}
+
+// ---------- Payslips (015) ----------
+export type Payslip = {
+  month: string;
+  paid_at: string;
+  basic: number;
+  housing: number;
+  transport: number;
+  other_allow: number;
+  gross: number;
+  absence_days: number;
+  absence_ded: number;
+  advance: number;
+  penalties: number;
+  net: number;
+};
+export async function getPayslips(): Promise<Payslip[]> {
+  const rows = await rpc<Record<string, unknown>[]>("my_payslips");
+  return (rows || []).map((r) => ({
+    month: String(r.month),
+    paid_at: String(r.paid_at),
+    basic: Number(r.basic),
+    housing: Number(r.housing),
+    transport: Number(r.transport),
+    other_allow: Number(r.other_allow),
+    gross: Number(r.gross),
+    absence_days: Number(r.absence_days),
+    absence_ded: Number(r.absence_ded),
+    advance: Number(r.advance),
+    penalties: Number(r.penalties),
+    net: Number(r.net),
+  }));
+}
+
+// ---------- Documents (016) ----------
+export type DocKind = "iqama" | "passport" | "contract" | "health" | "other";
+export type MyDocument = {
+  id: string;
+  kind: DocKind;
+  path: string;
+  file_name: string;
+  mime: string;
+  size: number;
+  doc_no: string;
+  expires_on: string;
+  status: LeaveStatus;
+  source: "hr" | "employee";
+  note: string;
+  created_at: string;
+};
+const DOCS = "emp-docs";
+export const getDocuments = () => rpc<MyDocument[]>("my_documents");
+export async function docUrl(path: string) {
+  const { data, error } = await supabase.storage.from(DOCS).createSignedUrl(path, 600);
+  if (error) throw error;
+  return data.signedUrl;
+}
+/** Uploads into the employee's own folder, then registers it for HR review. */
+export async function uploadDocument(
+  file: Blob,
+  meta: { kind: DocKind; fileName: string; mime: string; docNo?: string; expiresOn?: string },
+) {
+  const folder = await rpc<string>("my_doc_folder");
+  if (!folder) throw new Error("NOT_LINKED");
+  const ext = meta.mime === "application/pdf" ? "pdf" : meta.mime === "image/png" ? "png" : "jpg";
+  const path = `${folder}${meta.kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await supabase.storage.from(DOCS).upload(path, file, { contentType: meta.mime, upsert: false });
+  if (error) throw error;
+  return rpc<string>("submit_document", {
+    p_kind: meta.kind,
+    p_path: path,
+    p_file_name: meta.fileName.slice(0, 200),
+    p_mime: meta.mime,
+    p_size: file.size,
+    p_doc_no: meta.docNo ?? "",
+    p_expires_on: meta.expiresOn ?? "",
+  });
+}
+export async function cancelDocument(d: Pick<MyDocument, "id" | "path">) {
+  await supabase.storage.from(DOCS).remove([d.path]);
+  await rpc<void>("cancel_document", { p_id: d.id });
+}
+
+// ---------- Announcements + manager reviews (017) ----------
+export type Announcement = {
+  id: string;
+  branch: string;
+  title: string;
+  body: string;
+  author: string;
+  author_kind: "hr" | "manager";
+  pinned: boolean;
+  created_at: string;
+  mine: boolean;
+};
+export const getAnnouncements = () => rpc<Announcement[]>("my_announcements");
+export type Opinion = "support" | "oppose" | "neutral";
+export type MgrRequest = {
+  kind: "leave" | "swap";
+  id: string;
+  emp_id: string;
+  name: string;
+  branch: string;
+  type: string | null;
+  from_d: string | null;
+  to_d: string | null;
+  d: string | null;
+  colleague: string | null;
+  note: string;
+  created_at: string;
+  mgr_opinion: Opinion | null;
+  mgr_note: string;
+};
+export const getMgrRequests = () => rpc<MgrRequest[]>("mgr_requests");
+export const mgrReview = (kind: MgrRequest["kind"], id: string, opinion: Opinion, note: string) =>
+  rpc<void>("mgr_review", { p_kind: kind, p_id: id, p_opinion: opinion, p_note: note });
+export const postAnnouncement = (branch: string, title: string, body: string, days: number) =>
+  rpc<string>("mgr_post_announcement", { p_branch: branch, p_title: title, p_body: body, p_days: days });
+export const deleteAnnouncement = (id: string) => rpc<void>("mgr_delete_announcement", { p_id: id });
+export async function getTeamBranches(): Promise<string[]> {
+  const t = await rpc<{ branch: string }[]>("mgr_team");
+  return Array.from(new Set((t || []).map((x) => x.branch).filter(Boolean))).sort();
 }

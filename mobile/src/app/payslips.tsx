@@ -1,0 +1,126 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Card, Empty, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
+import { getPayslips, sar, type Payslip } from "@/lib/api";
+import { monthTitle, shortDate } from "@/lib/dates";
+import { tr } from "@/lib/i18n";
+import { colors, space } from "@/lib/theme";
+import { useAsync } from "@/lib/useAsync";
+
+export default function Payslips() {
+  const { data, error, loading, refreshing, refresh, retry } = useAsync(getPayslips);
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <Screen refreshing={refreshing} onRefresh={refresh}>
+      <Text style={{ color: colors.muted, marginBottom: space(4) }}>{tr("pay.private")}</Text>
+      {loading ? (
+        <Loading />
+      ) : error || !data ? (
+        <ErrorState error={error} onRetry={retry} />
+      ) : !data.length ? (
+        <Empty icon="wallet-outline" title={tr("pay.empty_title")} hint={tr("pay.empty_hint")} />
+      ) : (
+        data.map((p, i) => (
+          <Slip key={p.month} p={p} open={open === p.month || (open === null && i === 0)} onToggle={() => setOpen(open === p.month ? "" : p.month)} />
+        ))
+      )}
+    </Screen>
+  );
+}
+
+function Slip({ p, open, onToggle }: { p: Payslip; open: boolean; onToggle: () => void }) {
+  const earnings: [string, number][] = [
+    [tr("pay.basic"), p.basic],
+    [tr("pay.housing"), p.housing],
+    [tr("pay.transport"), p.transport],
+    [tr("pay.other"), p.other_allow],
+  ].filter(([, v], i) => i === 0 || (v as number) > 0) as [string, number][];
+  const deductions: [string, number][] = [
+    [tr("pay.absence", { n: p.absence_days }), p.absence_ded],
+    [tr("pay.advance"), p.advance],
+    [tr("pay.penalties"), p.penalties],
+  ].filter(([, v]) => (v as number) > 0) as [string, number][];
+  return (
+    <Card style={{ padding: 0, overflow: "hidden" }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={styles.head}>
+        <View style={styles.icon}>
+          <Ionicons name="wallet" size={22} color={colors.primary} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text weight="bold" style={{ fontSize: 17 }}>
+            {monthTitle(`${p.month}-01`)}
+          </Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>{tr("pay.paid_on", { date: shortDate(p.paid_at.slice(0, 10)) })}</Text>
+        </View>
+        <View style={{ alignItems: "flex-end" }}>
+          <Text weight="bold" style={{ fontSize: 20, color: colors.primaryDark }}>
+            {sar(p.net)}
+          </Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>{tr("pay.net")}</Text>
+        </View>
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+      </Pressable>
+      {open ? (
+        <View style={styles.body}>
+          <Text weight="bold" style={styles.group}>
+            {tr("pay.earnings")}
+          </Text>
+          {earnings.map(([k, v]) => (
+            <Line key={k} k={k} v={sar(v)} />
+          ))}
+          <Line k={tr("pay.gross")} v={sar(p.gross)} strong />
+          {deductions.length ? (
+            <>
+              <Text weight="bold" style={[styles.group, { marginTop: space(3) }]}>
+                {tr("pay.deductions")}
+              </Text>
+              {deductions.map(([k, v]) => (
+                <Line key={k} k={k} v={`− ${sar(v)}`} danger />
+              ))}
+            </>
+          ) : null}
+          <View style={styles.net}>
+            <Text weight="bold" style={{ color: "#fff" }}>
+              {tr("pay.net")}
+            </Text>
+            <Text weight="bold" style={{ color: "#fff", fontSize: 22 }}>
+              {sar(p.net)}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+function Line({ k, v, strong, danger }: { k: string; v: string; strong?: boolean; danger?: boolean }) {
+  return (
+    <Row style={strong ? { ...styles.line, borderTopWidth: 1, borderTopColor: colors.border, marginTop: space(1) } : styles.line}>
+      <Text weight={strong ? "bold" : "regular"} style={{ flex: 1, color: strong ? colors.text : colors.muted }}>
+        {k}
+      </Text>
+      <Text weight={strong ? "bold" : "medium"} style={{ color: danger ? colors.danger : colors.text }}>
+        {v}
+      </Text>
+    </Row>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { flexDirection: "row", alignItems: "center", gap: space(3), padding: space(4) },
+  icon: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  body: { paddingHorizontal: space(4), paddingBottom: space(4), borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space(3) },
+  group: { fontSize: 13, color: colors.accent, marginBottom: space(1) },
+  line: { justifyContent: "space-between", paddingVertical: space(2) },
+  net: {
+    marginTop: space(3),
+    backgroundColor: colors.primary,
+    borderRadius: 14,
+    paddingHorizontal: space(4),
+    paddingVertical: space(3),
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+});

@@ -69,6 +69,39 @@ export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode 
   );
 }
 
+/** Single-choice chips (radio group). */
+export function Chips<T extends string | number>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string; icon?: IconName }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View style={styles.chips} accessibilityRole="radiogroup">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={String(o.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(o.value)}
+            style={[styles.chip, on && styles.chipOn]}
+          >
+            {o.icon ? <Ionicons name={o.icon} size={16} color={on ? colors.onPrimary : colors.primary} /> : null}
+            <Text weight="bold" style={{ color: on ? colors.onPrimary : colors.primary }}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Small section heading with an optional action on the opposite side. */
 export function Section({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
@@ -314,6 +347,20 @@ const styles = StyleSheet.create({
     marginBottom: space(3),
     ...shadow.sm,
   },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space(2), marginBottom: space(4) },
+  chip: {
+    minHeight: 46,
+    paddingHorizontal: space(4),
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    flexDirection: "row",
+    gap: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary, boxShadow: "0 6px 16px rgba(43,74,43,0.3)" },
   listRow: { flexDirection: "row", alignItems: "center", gap: space(3), paddingVertical: space(3), minHeight: 56 },
   btnWrap: { borderRadius: radius.md },
   btn: {

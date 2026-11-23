@@ -1,6 +1,18 @@
-// Cloudflare Worker that serves the web version: npm run deploy:web (needs CLOUDFLARE_API_TOKEN)
+// Cloudflare Worker that serves the web version and sends Web Push: npm run deploy:web (needs CLOUDFLARE_API_TOKEN)
+// Secrets (wrangler secret put): PUSH_HOOK_SECRET, VAPID_PRIVATE_JWK, SUPABASE_ANON_KEY
 {
   "name": "ove-hr",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "VAPID_PUBLIC": "BC57R-_yedDFbbJ2bPDugf5o0p_vLCLVG0jMMcVK_RbsFfpQtKhrdVO3gvJwxTXRU0dDGGXVKXb2jHmeUXdYY2w",
+    "VAPID_SUBJECT": "https://ove-hr.alhssn1422.workers.dev",
+    "SUPABASE_URL": "https://c--fd9a62ad-4c93-4b91-8173-3d4b75f7abbf-prod.lovable.cloud"
+  }
 }

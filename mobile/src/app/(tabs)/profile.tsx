@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { dayNames, daysLabel, longDate, t12 } from "@/lib/dates";
 import { arrow, tr } from "@/lib/i18n";
 import { LanguagePicker } from "@/components/LanguagePicker";
+import { PushRow } from "@/components/PushCard";
 import { colors, gradients, shadow, space, TABBAR_SPACE } from "@/lib/theme";
 
 export default function Profile() {
@@ -167,10 +168,14 @@ export default function Profile() {
         </Card>
 
         <Card style={{ paddingVertical: space(1), marginTop: space(3) }}>
+          <PushRow first />
           {manager.data ? (
-            <ListRow first icon="business" label={tr("prof.btn_branches")} onPress={() => router.push("/branches")} />
+            <ListRow icon="business" label={tr("prof.btn_branches")} onPress={() => router.push("/branches")} />
           ) : null}
-          <ListRow first={!manager.data} icon="finger-print" label={tr("prof.btn_att")} onPress={() => router.push("/attendance")} />
+          <ListRow icon="wallet" label={tr("nav.payslips")} onPress={() => router.push("/payslips")} />
+          <ListRow icon="folder-open" label={tr("nav.documents")} onPress={() => router.push("/documents")} />
+          <ListRow icon="megaphone" label={tr("ann.title")} onPress={() => router.push("/announcements")} />
+          <ListRow icon="finger-print" label={tr("prof.btn_att")} onPress={() => router.push("/attendance")} />
           <ListRow icon="document-text" label={tr("prof.btn_pen")} onPress={() => router.push("/penalties")} />
           <ListRow icon="shield-checkmark" label={tr("prof.btn_priv")} onPress={() => router.push("/privacy")} />
         </Card>

@@ -6,7 +6,20 @@ import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, ErrorState, IconCircle, ListRow, Loading, Section, Text } from "@/components/ui";
 import { InstallHint } from "@/components/InstallHint";
-import { getDetails, getLeaveRequests, getLeaves, getNotifications, getRoster, isBranchManager, noteLabel } from "@/lib/api";
+import { PushCard } from "@/components/PushCard";
+import { QuickRow, QuickTile } from "@/components/QuickTile";
+import {
+  getAnnouncements,
+  getDetails,
+  getLeaveRequests,
+  getLeaves,
+  getNotifications,
+  getRoster,
+  isBranchManager,
+  noteLabel,
+  type Announcement,
+} from "@/lib/api";
+import { AnnouncementsCard } from "@/components/Announcements";
 import { arrow, tr } from "@/lib/i18n";
 import { alertsOf, toneOf } from "@/lib/documents";
 import { useAuth } from "@/lib/auth";
@@ -60,13 +73,14 @@ export default function Home() {
     const d = today();
     const from = addDays(d, -1);
     const to = addDays(d, 6);
-    const [roster, leaves, reqs, notes, details, manager] = await Promise.all([
+    const [roster, leaves, reqs, notes, details, manager, news] = await Promise.all([
       getRoster(from, to),
       getLeaves(from, to),
       getLeaveRequests(),
       getNotifications(),
       getDetails().catch(() => null), // optional: works before the phase-2 database step too
       isBranchManager().catch(() => false),
+      getAnnouncements().catch(() => [] as Announcement[]),
     ]);
     const days = Array.from({ length: 8 }, (_, i) => addDays(from, i));
     return {
@@ -75,6 +89,7 @@ export default function Home() {
       unread: notes.filter((n) => !n.read_at).length,
       docAlerts: alertsOf(details),
       manager,
+      news,
     };
   }, [profile]);
 
@@ -151,6 +166,8 @@ export default function Home() {
           ) : (
             <>
               <Ticket yesterday={data.cells[0]} today={data.cells[1]} now={now} />
+              <PushCard />
+              <AnnouncementsCard list={data.news} />
 
               {data.docAlerts.map((a) => {
                 const tone = toneOf(a.level);
@@ -168,12 +185,12 @@ export default function Home() {
               })}
 
               <Section title={tr("home.quick")} />
-              <View style={styles.quick}>
-                <Quick icon="airplane" label={tr("home.q_leave")} tint="#E1F1E7" fg={colors.success} to="/leave-new" />
-                <Quick icon="cash" label={tr("home.q_adv")} tint={colors.sand} fg={colors.gold} to="/advance-new" />
-                <Quick icon="swap-horizontal" label={tr("home.q_swap")} tint={colors.infoBg} fg={colors.info} to="/swap-new" />
-                <Quick icon="finger-print" label={tr("home.q_att")} tint={colors.primarySoft} fg={colors.primary} to="/attendance" />
-              </View>
+              <QuickRow>
+                <QuickTile icon="airplane" label={tr("home.q_leave")} tint="#E1F1E7" fg={colors.success} to="/leave-new" />
+                <QuickTile icon="cash" label={tr("home.q_adv")} tint={colors.sand} fg={colors.gold} to="/advance-new" />
+                <QuickTile icon="swap-horizontal" label={tr("home.q_swap")} tint={colors.infoBg} fg={colors.info} to="/swap-new" />
+                <QuickTile icon="finger-print" label={tr("home.q_att")} tint={colors.primarySoft} fg={colors.primary} to="/attendance" />
+              </QuickRow>
 
               <Section title={tr("home.week")} action={tr("home.see_all")} onAction={() => router.navigate("/(tabs)/schedule")} />
               <Week cells={data.cells.slice(1)} sel={sel} onSel={setSel} />
@@ -336,24 +353,6 @@ function Ticket({ yesterday, today: td, now }: { yesterday: { d: string; cell: C
   );
 }
 
-function Quick({ icon, label, tint, fg, to }: { icon: IconName; label: string; tint: string; fg: string; to: "/leave-new" | "/advance-new" | "/swap-new" | "/attendance" }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => router.push(to)}
-      style={({ pressed }) => [styles.quickItem, pressed && { transform: [{ scale: 0.96 }], opacity: 0.85 }]}
-    >
-      <View style={[styles.quickIcon, { backgroundColor: tint }]}>
-        <Ionicons name={icon} size={26} color={fg} />
-      </View>
-      <Text weight="medium" numberOfLines={2} style={styles.quickLabel}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 function Week({ cells, sel, onSel }: { cells: { d: string; cell: Cell | null }[]; sel: number; onSel: (i: number) => void }) {
   const short = dayShortNames();
   const cur = cells[sel];
@@ -503,10 +502,6 @@ const styles = StyleSheet.create({
   notch: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.bg },
   perfDot: { width: 6, height: 2, borderRadius: 1, backgroundColor: colors.border },
   progress: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: "hidden" },
-  quick: { flexDirection: "row", gap: space(3), marginBottom: space(2) },
-  quickItem: { flex: 1, alignItems: "center", gap: space(2) },
-  quickIcon: { width: 62, height: 62, borderRadius: 22, alignItems: "center", justifyContent: "center", ...shadow.sm },
-  quickLabel: { fontSize: 13, textAlign: "center", lineHeight: 18 },
   day: { flex: 1, alignItems: "center", paddingVertical: space(2), borderRadius: radius.md, minHeight: 72 },
   dayOn: { backgroundColor: colors.primary, ...shadow.glow },
   dayToday: { backgroundColor: colors.primarySoft },

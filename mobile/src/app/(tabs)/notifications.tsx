@@ -9,6 +9,7 @@ import { tr } from "@/lib/i18n";
 import { timeAgo } from "@/lib/dates";
 import { colors, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
+import { clearAppBadge } from "@/lib/webpush";
 
 const ICONS: Record<string, { name: React.ComponentProps<typeof Ionicons>["name"]; color: string; bg: string }> = {
   leave_approved: { name: "checkmark-circle", color: colors.success, bg: colors.successBg },
@@ -30,6 +31,7 @@ export default function NotificationsScreen() {
   useEffect(() => {
     if (!unread) return;
     markAllRead().catch(() => {});
+    clearAppBadge();
     if (Platform.OS !== "web") Notifications.setBadgeCountAsync(0).catch(() => {});
   }, [unread]);
 

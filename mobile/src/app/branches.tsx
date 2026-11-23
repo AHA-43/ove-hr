@@ -10,7 +10,9 @@ import {
   Screen,
   Text,
 } from "@/components/ui";
+import { MgrReviews } from "@/components/MgrReviews";
 import { getTeamWeek, noteLabel } from "@/lib/api";
+import { router } from "expo-router";
 import {
   addDays,
   dayShortNames,
@@ -55,6 +57,16 @@ export default function Branches() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
+      <MgrReviews key={refreshing ? "r" : "n"} />
+      <Pressable accessibilityRole="button" onPress={() => router.push("/announcements")} style={styles.annBtn}>
+        <Ionicons name="megaphone" size={20} color={colors.gold} />
+        <Text weight="bold" style={{ flex: 1 }}>
+          {tr("ann.title")}
+        </Text>
+        <Text weight="medium" style={{ color: colors.accent }}>
+          {tr("ann.new")}
+        </Text>
+      </Pressable>
       <Row style={{ justifyContent: "space-between", marginBottom: space(3) }}>
         <Pressable
           onPress={() => moveWeek(-1)}
@@ -335,6 +347,15 @@ export default function Branches() {
 }
 
 const styles = StyleSheet.create({
+  annBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space(3),
+    backgroundColor: colors.sand,
+    borderRadius: radius.lg,
+    padding: space(4),
+    marginBottom: space(4),
+  },
   chip: {
     width: 52,
     height: 58,

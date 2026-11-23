@@ -2,12 +2,15 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { alertBox } from "@/components/Dialog";
-import { Button, Card, Empty, ErrorState, Loading, Row, Screen, StatusBadge, Text, Title } from "@/components/ui";
+import { BalanceCard } from "@/components/BalanceCard";
+import { QuickRow, QuickTile } from "@/components/QuickTile";
+import { Button, Card, Empty, ErrorState, Loading, Row, Screen, Section, StatusBadge, Text, Title } from "@/components/ui";
 import {
   cancelAdvance,
   cancelLeaveRequest,
   friendlyError,
   getAdvances,
+  getLeaveBalance,
   getLeaveRequests,
   sar,
   typeLabel,
@@ -22,6 +25,7 @@ import { useAsync } from "@/lib/useAsync";
 export default function LeaveList() {
   const { data, error, loading, refreshing, refresh, retry } = useAsync(getLeaveRequests);
   const adv = useAsync(() => getAdvances().catch(() => [] as AdvanceRequest[]));
+  const bal = useAsync(() => getLeaveBalance().catch(() => null));
   const pending = data?.filter((r) => r.status === "pending").length ?? 0;
 
   return (
@@ -30,16 +34,21 @@ export default function LeaveList() {
       onRefresh={() => {
         refresh();
         adv.refresh();
+        bal.refresh();
       }}
     >
       <Title sub={data ? (pending ? tr("leave.sub_pending", { n: pending }) : tr("leave.sub_none")) : undefined}>
         {tr("req.title")}
       </Title>
-      <View style={{ marginBottom: space(4) }}>
-        <Button title={tr("leave.btn_new")} icon="add-circle-outline" onPress={() => router.push("/leave-new")} />
-        <View style={{ height: space(3) }} />
-        <Button title={tr("adv.btn_new")} variant="outline" icon="cash-outline" onPress={() => router.push("/advance-new")} />
-      </View>
+      {bal.data ? <BalanceCard b={bal.data} /> : null}
+      <Section title={tr("req.new")} />
+      <QuickRow>
+        <QuickTile icon="airplane" label={tr("home.q_leave")} tint="#E1F1E7" fg={colors.success} to="/leave-new" />
+        <QuickTile icon="cash" label={tr("home.q_adv")} tint={colors.sand} fg={colors.gold} to="/advance-new" />
+        <QuickTile icon="swap-horizontal" label={tr("home.q_swap")} tint={colors.infoBg} fg={colors.info} to="/swap-new" />
+        <QuickTile icon="cloud-upload" label={tr("req.q_doc")} tint={colors.primarySoft} fg={colors.primary} to="/document-new" />
+      </QuickRow>
+      <View style={{ height: space(3) }} />
 
       {adv.data?.length ? (
         <View style={{ marginBottom: space(2) }}>

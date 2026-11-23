@@ -1,7 +1,9 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { getProfile, removePushToken, type Profile } from "./api";
+import { useI18n } from "./i18n";
 import { currentPushToken, registerForPush } from "./push";
+import { forgetPush, syncPush } from "./webpush";
 import { supabase } from "./supabase";
 
 type Link = "loading" | "linked" | "unlinked" | "error";
@@ -68,13 +70,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
+  const { lang } = useI18n();
   useEffect(() => {
     if (link === "linked") registerForPush();
   }, [link]);
+  // Web Push: keep this device's subscription tied to the signed-in employee and their language.
+  useEffect(() => {
+    if (link === "linked") syncPush();
+  }, [link, lang]);
 
   const signOut = useCallback(async () => {
     const t = currentPushToken();
     if (t) await removePushToken(t);
+    await forgetPush();
     await supabase.auth.signOut();
   }, []);
 
