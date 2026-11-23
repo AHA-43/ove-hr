@@ -7,18 +7,26 @@ import { timeAgo } from "@/lib/dates";
 import { tr } from "@/lib/i18n";
 import { colors, radius, shadow, space } from "@/lib/theme";
 
-export function AnnouncementItem({ a, onDelete }: { a: Announcement; onDelete?: () => void }) {
+export function AnnouncementItem({ a, onDelete, compact }: { a: Announcement; onDelete?: () => void; compact?: boolean }) {
   const hr = a.author_kind === "hr";
+  const Box = compact ? Pressable : View;
   return (
-    <View style={[styles.item, a.pinned && styles.pinned]}>
+    <Box
+      {...(compact ? { accessibilityRole: "button" as const, onPress: () => router.push("/announcements") } : {})}
+      style={[styles.item, a.pinned && styles.pinned]}
+    >
       <View style={[styles.icon, { backgroundColor: hr ? colors.primary : colors.sand }]}>
         <Ionicons name={a.pinned ? "pin" : "megaphone"} size={18} color={hr ? "#fff" : colors.gold} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text weight="bold" style={{ fontSize: 16 }}>
+        <Text weight="bold" style={{ fontSize: 16 }} numberOfLines={compact ? 2 : undefined}>
           {a.title}
         </Text>
-        {a.body ? <Text style={{ color: colors.text, marginTop: 2, lineHeight: 22 }}>{a.body}</Text> : null}
+        {a.body ? (
+          <Text style={{ color: compact ? colors.muted : colors.text, marginTop: 2, lineHeight: 22 }} numberOfLines={compact ? 3 : undefined}>
+            {a.body}
+          </Text>
+        ) : null}
         <Text style={{ color: colors.muted, fontSize: 12, marginTop: space(1) }}>
           {hr ? tr("ann.from_hr") : a.author} · {a.branch || tr("ann.all_branches")} · {timeAgo(a.created_at)}
         </Text>
@@ -28,7 +36,7 @@ export function AnnouncementItem({ a, onDelete }: { a: Announcement; onDelete?: 
           <Ionicons name="trash-outline" size={18} color={colors.danger} />
         </Pressable>
       ) : null}
-    </View>
+    </Box>
   );
 }
 
@@ -39,11 +47,11 @@ export function AnnouncementsCard({ list }: { list: Announcement[] }) {
     <View>
       <Section
         title={tr("ann.title")}
-        action={list.length > 2 ? tr("ann.see_all") : undefined}
+        action={tr("ann.see_all")}
         onAction={() => router.push("/announcements")}
       />
       {list.slice(0, 2).map((a) => (
-        <AnnouncementItem key={a.id} a={a} />
+        <AnnouncementItem key={a.id} a={a} compact />
       ))}
     </View>
   );

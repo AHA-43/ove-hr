@@ -453,6 +453,7 @@ export const en = {
   "pw.show": "Show password",
   "pw.hide": "Hide password",
   "pw.err_rules": "Your password doesn't meet the rules yet. Fix the items in red under the field.",
+  "ln.bal_negative": "Your balance is {n} days below zero (more leave taken than earned)",
   "prof.title": "My profile",
   "prof.position": "Job title",
   "prof.branch": "Branch",

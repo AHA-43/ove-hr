@@ -93,7 +93,7 @@ export default function NewLeave() {
           <Ionicons name={short ? "alert-circle" : "airplane"} size={20} color={short ? colors.danger : colors.success} />
           <View style={{ flex: 1 }}>
             <Text weight="bold" style={{ color: short ? colors.danger : colors.text }}>
-              {tr("ln.bal_have", { n: avail })}
+              {avail < 0 ? tr("ln.bal_negative", { n: Math.abs(avail) }) : tr("ln.bal_have", { n: avail })}
             </Text>
             <Text style={{ color: short ? colors.danger : colors.muted, fontSize: 14 }}>
               {short ? tr("ln.bal_short", { n: Math.abs(left ?? 0) }) : tr("ln.bal_after", { n: left ?? 0 })}

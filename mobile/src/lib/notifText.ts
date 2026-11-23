@@ -48,7 +48,15 @@ export const KNOWN_KINDS = [
   "doc_expiry",
 ] as const;
 
+/** Dates never break across lines (non-breaking hyphens inside YYYY-MM-DD). */
+const keepDates = (s: string) => s.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$1\u2011$2\u2011$3");
+
 export function localizeWith(t: Tr, n: NotificationLike): { title: string; body: string } {
+  const r = localizeRaw(t, n);
+  return { title: r.title, body: keepDates(r.body) };
+}
+
+function localizeRaw(t: Tr, n: NotificationLike): { title: string; body: string } {
   const known = (KNOWN_KINDS as readonly string[]).includes(n.kind);
   const title = known ? t(`notif.${n.kind}` as Key) : n.title;
   const b = n.body || "";
