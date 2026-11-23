@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Text } from "@/components/ui";
@@ -25,7 +26,26 @@ const arc = (frac: number) => {
   return `M ${100 - R} 96 A ${R} ${R} 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}`;
 };
 
-function Gauge({ value, max, label }: { value: number; max: number; label: string }) {
+/** Eases a number from 0 up to `to` (ease-out cubic). */
+function useCountUp(to: number, ms = 1100) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (typeof requestAnimationFrame === "undefined") return setV(to);
+    let raf = 0;
+    const t0 = Date.now();
+    const step = () => {
+      const k = Math.min(1, (Date.now() - t0) / ms);
+      setV(to * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms]);
+  return v;
+}
+
+function Gauge({ value: target, max, label }: { value: number; max: number; label: string }) {
+  const value = useCountUp(target);
   const frac = max > 0 ? value / max : 0;
   return (
     <View style={{ alignItems: "center", marginTop: space(2) }}>

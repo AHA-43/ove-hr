@@ -27,6 +27,7 @@ import { addDays, dayName, dayShortNames, hijriDate, longDate, parse, shortDate,
 import { cellOf, type Cell } from "@/lib/schedule";
 import { colors, gradients, radius, shadow, space, TABBAR_SPACE } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
+import { haptic, m } from "@/lib/motion";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 const MARK = require("../../../assets/brand/ove-mark.png");
@@ -121,7 +122,9 @@ export default function Home() {
                   onPress={() => router.navigate("/(tabs)/notifications")}
                   style={styles.glassBtn}
                 >
-                  <Ionicons name="notifications-outline" size={22} color="#fff" />
+                  <View {...(data?.unread ? m("ring") : {})}>
+                    <Ionicons name="notifications-outline" size={22} color="#fff" />
+                  </View>
                   {data?.unread ? <View style={styles.dot} /> : null}
                 </Pressable>
                 <Pressable
@@ -140,7 +143,7 @@ export default function Home() {
               {longDate(today())}
               {hijriDate(today()) ? `  ·  ${hijriDate(today())}` : ""}
             </Text>
-            <Text weight="bold" style={styles.heroHello}>
+            <Text weight="bold" style={styles.heroHello} {...m("num")}>
               {tr(morning ? "home.greeting_morning" : "home.greeting_evening", { name: first })}
             </Text>
             {profile?.branch ? (
@@ -259,7 +262,7 @@ function Ticket({ yesterday, today: td, now }: { yesterday: { d: string; cell: C
     const leave = cell?.t === "leave";
     const icon: IconName = off ? "cafe" : leave ? "airplane" : "help-circle";
     return (
-      <View style={[styles.ticket, { flexDirection: "row", alignItems: "center", gap: space(4) }]}>
+      <View {...m("card")} style={[styles.ticket, { flexDirection: "row", alignItems: "center", gap: space(4) }]}>
         <IconCircle name={icon} size={56} color={colors.gold} bg={colors.sand} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: colors.muted, fontSize: 14 }}>{tr("home.your_shift")}</Text>
@@ -289,7 +292,7 @@ function Ticket({ yesterday, today: td, now }: { yesterday: { d: string; cell: C
       : tr("home.starts_in", { t: dur(s.getTime() - now.getTime()) });
 
   return (
-    <View style={styles.ticket}>
+    <View {...m("card")} style={styles.ticket}>
       <View style={styles.rowBetween}>
         <Text style={{ color: colors.muted, fontSize: 14 }}>{overnight ? tr("home.overnight") : tr("home.your_shift")}</Text>
         <View style={[styles.chip, { backgroundColor: status.bg }]}>
@@ -362,9 +365,9 @@ function LiveClock({ from }: { from: Date }) {
   const p = (n: number) => String(n).padStart(2, "0");
   return (
     <View style={styles.live} accessibilityLiveRegion="polite">
-      <View style={styles.liveDot} />
+      <View {...m("glow")} style={styles.liveDot} />
       <Text style={{ color: colors.muted, fontSize: 13 }}>{tr("home.on_shift_for")}</Text>
-      <Text weight="bold" style={styles.liveNum}>
+      <Text weight="bold" style={styles.liveNum} {...m("num")}>
         {p(Math.floor(sec / 3600))}:{p(Math.floor(sec / 60) % 60)}:{p(sec % 60)}
       </Text>
     </View>
@@ -393,7 +396,11 @@ function Week({ cells, sel, onSel }: { cells: { d: string; cell: Cell | null }[]
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               accessibilityLabel={`${dayName(d)} ${shortDate(d)}`}
-              onPress={() => onSel(i)}
+              {...m("press")}
+              onPress={() => {
+                haptic(5);
+                onSel(i);
+              }}
               style={[styles.day, on && styles.dayOn, !on && isToday && styles.dayToday]}
             >
               <Text weight="medium" numberOfLines={1} style={{ fontSize: 11, color: on ? "rgba(255,255,255,0.8)" : colors.muted }}>
@@ -426,9 +433,13 @@ function Stat({ icon, n, label, fg, bg, onPress }: { icon: IconName; n: number; 
   return (
     <Pressable
       accessibilityRole="button"
+      {...m("card press")}
       accessibilityLabel={`${label}: ${n}`}
-      onPress={onPress}
-      style={({ pressed }) => [styles.stat, pressed && { opacity: 0.85 }]}
+      onPress={() => {
+        haptic();
+        onPress();
+      }}
+      style={styles.stat}
     >
       <IconCircle name={icon} size={40} color={fg} bg={bg} />
       <Text weight="bold" style={{ fontSize: 28, marginTop: space(2) }}>

@@ -16,6 +16,9 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { fontOf, I18nProvider, tr, useI18n } from "@/lib/i18n";
 import { colors } from "@/lib/theme";
 import { onPushNavigate, registerServiceWorker } from "@/lib/webpush";
+import { installMotion } from "@/lib/motion";
+
+installMotion();
 
 /** Thmanyah Sans is used with the publisher's written permission; it ships as web fonts only, so phones use IBM Plex. */
 const THMANYAH = Platform.OS === "web"

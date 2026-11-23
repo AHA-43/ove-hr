@@ -20,6 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { friendlyError, type LeaveStatus } from "@/lib/api";
 import { fontOf, isRtl, tr } from "@/lib/i18n";
 import { colors, gradients, radius, shadow, space, TABBAR_SPACE, TOUCH } from "@/lib/theme";
+import { haptic, m } from "@/lib/motion";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -170,7 +171,7 @@ export function ListRow({
     </View>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.6, transform: [{ scale: 0.99 }] }}>
+    <Pressable {...m("press")} accessibilityRole="button" onPress={() => { haptic(); onPress(); }} style={({ pressed }) => pressed && { backgroundColor: "rgba(43,74,43,0.04)" }}>
       {body}
     </Pressable>
   ) : (
@@ -179,7 +180,7 @@ export function ListRow({
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  return <View {...m("card")} style={[styles.card, style]}>{children}</View>;
 }
 
 export function Button({
@@ -210,9 +211,13 @@ export function Button({
   );
   return (
     <Pressable
+      {...m("press")}
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled || loading }}
-      onPress={onPress}
+      onPress={() => {
+        haptic(12);
+        onPress();
+      }}
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.btnWrap,

@@ -3,6 +3,7 @@ import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui";
 import { shadow, space } from "@/lib/theme";
+import { haptic, m } from "@/lib/motion";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -11,9 +12,13 @@ export function QuickTile({ icon, label, tint, fg, to }: { icon: IconName; label
   return (
     <Pressable
       accessibilityRole="button"
+      {...m("tile press")}
       accessibilityLabel={label}
-      onPress={() => router.push(to)}
-      style={({ pressed }) => [styles.item, pressed && { transform: [{ scale: 0.96 }], opacity: 0.85 }]}
+      onPress={() => {
+        haptic();
+        router.push(to);
+      }}
+      style={styles.item}
     >
       <View style={[styles.icon, { backgroundColor: tint }]}>
         <Ionicons name={icon} size={26} color={fg} />

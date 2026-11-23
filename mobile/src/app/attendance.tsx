@@ -10,6 +10,7 @@ import { addMonths, dayName, dayShortNames, monthDays, monthTitle, parse, shortD
 import { cellOf, type Cell } from "@/lib/schedule";
 import { colors, radius, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
+import { haptic, m } from "@/lib/motion";
 
 export default function Attendance() {
   const { profile } = useAuth();
@@ -75,7 +76,7 @@ export default function Attendance() {
       ) : (
         <>
           <Calendar days={days} data={data} sel={pick} onSel={setPick} />
-          {pick ? <DayDetail d={pick} x={data.byDay[pick]} cell={data.cells[pick]} /> : null}
+          {pick ? <DayDetail key={pick} d={pick} x={data.byDay[pick]} cell={data.cells[pick]} /> : null}
           <View style={styles.stats}>
             <Stat n={String(sum.days)} label={tr("att.days")} />
             <Stat n={String(sum.lateDays)} label={tr("att.late_days")} warn={sum.lateDays > 0} />
@@ -151,10 +152,14 @@ function Calendar({ days, data, sel, onSel }: { days: string[]; data: CalData; s
               key={d}
               accessibilityRole="button"
               accessibilityLabel={`${dayName(d)} ${shortDate(d)}${KIND[kinds[d]].key ? " · " + tr(KIND[kinds[d]].key as never) : ""}`}
-              onPress={() => onSel(sel === d ? null : d)}
+              {...m("press")}
+              onPress={() => {
+                haptic(5);
+                onSel(sel === d ? null : d);
+              }}
               style={styles.slot}
             >
-              <View style={[styles.cell, sel === d && styles.cellSel, kinds[d] === "future" && { opacity: 0.55 }]}>
+              <View {...m("tile")} style={[styles.cell, { animationDelay: `${i * 14}ms` } as object, sel === d && styles.cellSel, kinds[d] === "future" && { opacity: 0.55 }]}>
                 <View style={[styles.bar, { backgroundColor: KIND[kinds[d]].bar }]} />
                 <View style={[styles.num, d === t && styles.numToday]}>
                   <Text weight={d === t ? "bold" : "medium"} style={{ fontSize: 15, color: d === t ? "#fff" : colors.text }}>

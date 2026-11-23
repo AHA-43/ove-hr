@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui";
 import { colors, shadow } from "@/lib/theme";
+import { haptic, m } from "@/lib/motion";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -33,13 +34,15 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
               accessibilityLabel={label}
+              {...m("press")}
               onPress={() => {
+                haptic(6);
                 const e = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
                 if (!focused && !e.defaultPrevented) navigateToTab(route.key);
               }}
               style={styles.item}
             >
-              <View style={[styles.pill, focused && styles.pillOn]}>
+              <View key={focused ? "on" : "off"} {...(focused ? m("tab") : {})} style={[styles.pill, focused && styles.pillOn]}>
                 <Ionicons name={focused ? on : off} size={22} color={focused ? colors.onPrimary : colors.muted} />
                 {badge ? (
                   <View style={styles.badge}>
