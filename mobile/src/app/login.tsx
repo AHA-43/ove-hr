@@ -19,6 +19,8 @@ import { useAuth } from "@/lib/auth";
 import { tr } from "@/lib/i18n";
 import { getRemember, setRemember, supabase } from "@/lib/supabase";
 import { phoneDigits, phoneEmail } from "@/lib/phone";
+import { passwordOk } from "@/lib/password";
+import { PasswordRules } from "@/components/PasswordRules";
 import { colors, gradients, radius, shadow, space } from "@/lib/theme";
 
 const MARK = require("../../assets/brand/ove-mark.png");
@@ -85,6 +87,7 @@ export default function Login() {
     const e = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(e)) return setError(tr("login.val_email"));
     if (mode !== "reset" && pw.length < 8) return setError(tr("login.val_pw"));
+    if (mode === "up" && !passwordOk(pw)) return setError(tr("pw.err_rules"));
     setBusy(true);
     try {
       if (mode === "in") {
@@ -139,7 +142,7 @@ export default function Login() {
       return setError(tr("login.val_code"));
     if (pw.length < 8) return setError(tr("login.val_pw"));
     // Digits-only / one repeated character passwords are always refused by the server's leaked-password check.
-    if (mode === "up" && (/^\d+$/.test(pw) || /^(.)\1+$/.test(pw))) return setError(tr("login.err_weak"));
+    if (mode === "up" && !passwordOk(pw)) return setError(tr("pw.err_rules"));
     setBusy(true);
     try {
       if (mode === "up") {
@@ -294,6 +297,7 @@ export default function Login() {
               onSubmitEditing={submit}
             />
           ) : null}
+          {mode === "up" ? <PasswordRules pw={pw} /> : null}
           {mode !== "reset" ? (
             <Pressable
               role="checkbox"

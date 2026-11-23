@@ -7,6 +7,8 @@ import { Button, Card, Field, Loading, Screen, Text } from "@/components/ui";
 import { tr } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { colors, space } from "@/lib/theme";
+import { PasswordRules } from "@/components/PasswordRules";
+import { passwordOk } from "@/lib/password";
 
 type Stage = "checking" | "ready" | "invalid" | "done";
 
@@ -50,6 +52,7 @@ export default function ResetPassword() {
   async function save() {
     setErr("");
     if (pw.length < 8) return setErr(tr("rp.err_len"));
+    if (!passwordOk(pw)) return setErr(tr("pw.err_rules"));
     if (pw !== pw2) return setErr(tr("rp.err_match"));
     setBusy(true);
     try {
@@ -59,7 +62,7 @@ export default function ResetPassword() {
       setStage("done");
     } catch (e) {
       const m = String((e as Error)?.message || "");
-      setErr(/pwned|weak/i.test(m) ? tr("rp.err_weak") : tr("rp.err_fail"));
+      setErr(/pwned|weak/i.test(m) ? tr("login.err_weak") : tr("rp.err_fail"));
     } finally {
       setBusy(false);
     }
@@ -97,6 +100,7 @@ export default function ResetPassword() {
               {tr("rp.new_title")}
             </Text>
             <Field label={tr("rp.new_pw")} value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
+            <PasswordRules pw={pw} />
             <Field label={tr("rp.confirm")} value={pw2} onChangeText={setPw2} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
             {err ? (
               <Text accessibilityRole="alert" style={{ color: colors.danger, textAlign: "center", marginBottom: space(3) }}>

@@ -268,14 +268,18 @@ export function Button({
 
 export function Field({ label, error, ...p }: TextInputProps & { label: string; error?: string }) {
   const [focus, setFocus] = useState(false);
+  const [show, setShow] = useState(false);
+  const secret = !!p.secureTextEntry;
   return (
     <View style={{ marginBottom: space(4) }}>
       <Text weight="medium" style={styles.label}>
         {label}
       </Text>
+      <View>
       <TextInput
         placeholderTextColor={colors.muted}
         {...p}
+        secureTextEntry={secret && !show}
         onFocus={(e) => {
           setFocus(true);
           p.onFocus?.(e);
@@ -290,8 +294,21 @@ export function Field({ label, error, ...p }: TextInputProps & { label: string; 
           focus && styles.inputFocus,
           !!error && { borderColor: colors.danger },
           p.multiline && { minHeight: 96, paddingTop: 12 },
+          secret && { paddingEnd: 52 },
         ]}
       />
+      {secret ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tr(show ? "pw.hide" : "pw.show")}
+          onPress={() => setShow(!show)}
+          hitSlop={8}
+          style={{ position: "absolute", end: 6, top: 0, bottom: 0, width: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <Ionicons name={show ? "eye-off-outline" : "eye-outline"} size={22} color={colors.muted} />
+        </Pressable>
+      ) : null}
+      </View>
       {error ? <Text style={styles.fieldError}>{error}</Text> : null}
     </View>
   );
