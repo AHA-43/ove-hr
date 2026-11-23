@@ -80,7 +80,7 @@ function localizeRaw(t: Tr, n: NotificationLike): { title: string; body: string 
   if ((m = b.match(/^سلفة ([\d.]+) ريال · (\d+) شهر(?: · (.+))?$/)))
     return { title, body: join(t("notif.body_advance", { amount: m[1] ?? "", months: m[2] ?? "" }), m[3]) };
   if ((m = b.match(new RegExp(`^جدول الأسبوع الذي يبدأ ${D}$`)))) return { title, body: t("notif.body_schedule", { date: m[1] ?? "" }) };
-  if ((m = b.match(new RegExp(`^بدّلت الإدارة ورديتك مع (.*) يوم ${D}$`))))
+  if ((m = b.match(new RegExp(`^بدّلت الإدارة (?:ورديتك|دوامك) مع (.*) يوم ${D}$`))))
     return { title, body: t("notif.body_swap_assigned", { name: m[1] ?? "", date: m[2] ?? "" }) };
   if ((m = b.match(new RegExp(`^مع (.*) · ${D}(?: · (.+))?$`))))
     return { title, body: join(t("notif.body_swap", { name: m[1] ?? "", date: m[2] ?? "" }), m[3]) };
