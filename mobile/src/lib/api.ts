@@ -499,3 +499,8 @@ export async function getLetters(): Promise<LetterRequest[]> {
 export const submitLetter = (kind: LetterRequest["kind"], addressee: string, lang: LetterRequest["lang"]) =>
   rpc<string>("submit_letter_request", { p_kind: kind, p_addressee: addressee, p_lang: lang });
 export const cancelLetter = (id: string) => rpc<void>("cancel_letter_request", { p_id: id });
+
+// ---------- Custody / العُهد (020) ----------
+export type AssetKind = "phone" | "laptop" | "keys" | "uniform" | "card" | "tool" | "other";
+export type MyAsset = { id: string; kind: AssetKind; name: string; serial: string; given_on: string; returned_on: string | null; note: string };
+export const getAssets = () => rpc<MyAsset[]>("my_assets").then((r) => r || []);

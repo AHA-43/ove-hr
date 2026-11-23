@@ -80,6 +80,7 @@ function Root() {
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
       <Stack.Screen name="payslips" options={{ title: tr("nav.payslips") }} />
       <Stack.Screen name="documents" options={{ title: tr("nav.documents") }} />
+      <Stack.Screen name="assets" options={{ title: tr("asset.title") }} />
       <Stack.Screen name="document-new" options={{ title: tr("nav.doc_new"), presentation: "modal" }} />
       <Stack.Screen name="announcements" options={{ title: tr("ann.title") }} />
       <Stack.Screen name="announce-new" options={{ title: tr("ann.new"), presentation: "modal" }} />

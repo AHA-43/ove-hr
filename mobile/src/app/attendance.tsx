@@ -2,11 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Card, Empty, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
-import { getAttendance, getDetails, getRoster } from "@/lib/api";
+import { getAttendance, getDetails, getLeaves, getRoster, noteLabel } from "@/lib/api";
 import { analyzeDay, fmtMins, hhmm, type DayAttendance } from "@/lib/attendance";
 import { arrow, tr, useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { addMonths, dayName, monthDays, monthTitle, shortDate, t12, today } from "@/lib/dates";
+import { addMonths, dayName, dayShortNames, monthDays, monthTitle, parse, shortDate, t12, today } from "@/lib/dates";
+import { cellOf, type Cell } from "@/lib/schedule";
 import { colors, radius, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 
@@ -18,16 +19,25 @@ export default function Attendance() {
   const from = days[0];
   const to = days[days.length - 1];
 
+  const [pick, setPick] = useState<string | null>(null);
   const { data, error, loading, refreshing, refresh, retry } = useAsync(async () => {
-    const [recs, roster, details] = await Promise.all([getAttendance(from, to), getRoster(from, to), getDetails()]);
-    if (!profile) return [];
+    const [recs, roster, details, leaves] = await Promise.all([
+      getAttendance(from, to),
+      getRoster(from, to),
+      getDetails(),
+      getLeaves(from, to).catch(() => []),
+    ]);
+    if (!profile) return null;
     const grace = details?.grace ?? 15;
-    return recs
-      .map((r) => analyzeDay(profile, r, roster, grace))
-      .sort((a, b) => (a.d < b.d ? 1 : -1));
+    const byDay: Record<string, DayAttendance> = {};
+    for (const r of recs) byDay[r.d] = analyzeDay(profile, r, roster, grace);
+    const cells: Record<string, Cell | null> = {};
+    for (const d of days) cells[d] = cellOf(profile, d, roster, leaves);
+    const list = Object.values(byDay).sort((a, b) => (a.d < b.d ? 1 : -1));
+    return { byDay, cells, list };
   }, [from, to, profile]);
 
-  const sum = (data || []).reduce(
+  const sum = (data?.list || []).reduce(
     (a, x) => ({
       days: a.days + (x.inT || x.outT ? 1 : 0),
       lateDays: a.lateDays + (x.over > 0 ? 1 : 0),
@@ -62,14 +72,10 @@ export default function Attendance() {
         <Loading />
       ) : error || !data ? (
         <ErrorState error={error} onRetry={retry} />
-      ) : !data.length ? (
-        <Empty
-          icon="finger-print-outline"
-          title={tr("att.empty_title")}
-          hint={tr("att.empty_hint")}
-        />
       ) : (
         <>
+          <Calendar days={days} data={data} sel={pick} onSel={setPick} />
+          {pick ? <DayDetail d={pick} x={data.byDay[pick]} cell={data.cells[pick]} /> : null}
           <View style={styles.stats}>
             <Stat n={String(sum.days)} label={tr("att.days")} />
             <Stat n={String(sum.lateDays)} label={tr("att.late_days")} warn={sum.lateDays > 0} />
@@ -79,12 +85,174 @@ export default function Attendance() {
           <Text style={{ color: colors.muted, fontSize: 13, marginBottom: space(3) }}>
             {tr("att.note")}
           </Text>
-          {data.map((x) => (
-            <DayCard key={x.d} x={x} />
-          ))}
+          {!data.list.length ? (
+            <Empty icon="finger-print-outline" title={tr("att.empty_title")} hint={tr("att.empty_hint")} />
+          ) : (
+            data.list.map((x) => <DayCard key={x.d} x={x} />)
+          )}
         </>
       )}
     </Screen>
+  );
+}
+
+
+type Kind = "ok" | "late" | "absent" | "off" | "leave" | "none" | "future";
+const KIND: Record<Kind, { bar: string; key: string }> = {
+  ok: { bar: colors.success, key: "att.k_ok" },
+  late: { bar: "#D9822B", key: "att.k_late" },
+  absent: { bar: colors.danger, key: "att.k_absent" },
+  off: { bar: colors.primaryDark, key: "att.k_off" },
+  leave: { bar: colors.info, key: "att.k_leave" },
+  none: { bar: "transparent", key: "" },
+  future: { bar: "transparent", key: "" },
+};
+
+function kindOf(d: string, x: DayAttendance | undefined, cell: Cell | null): Kind {
+  if (cell?.t === "off") return "off";
+  if (cell?.t === "leave") return "leave";
+  if (x && (x.inT || x.outT)) {
+    const bad = x.over > 0 || x.early > 0 || x.flags.some((f) => f === "att.flag_missing_in" || f === "att.flag_missing_out");
+    return bad ? "late" : "ok";
+  }
+  if (d > today()) return "future";
+  if (d === today()) return "none";
+  if (cell?.t === "shift") return "absent";
+  return "none";
+}
+
+type CalData = { byDay: Record<string, DayAttendance>; cells: Record<string, Cell | null> };
+
+function Calendar({ days, data, sel, onSel }: { days: string[]; data: CalData; sel: string | null; onSel: (d: string | null) => void }) {
+  const lead = parse(days[0]).getDay();
+  const slots: (string | null)[] = [...Array(lead).fill(null), ...days];
+  while (slots.length % 7) slots.push(null);
+  const t = today();
+  const used = new Set<Kind>();
+  const kinds: Record<string, Kind> = {};
+  for (const d of days) {
+    const k = kindOf(d, data.byDay[d], data.cells[d]);
+    kinds[d] = k;
+    if (KIND[k].key) used.add(k);
+  }
+  return (
+    <Card style={{ paddingHorizontal: space(2) }}>
+      <View style={styles.week}>
+        {dayShortNames().map((n) => (
+          <Text key={n} numberOfLines={1} style={styles.wd}>
+            {n}
+          </Text>
+        ))}
+      </View>
+      <View style={styles.grid}>
+        {slots.map((d, i) =>
+          d ? (
+            <Pressable
+              key={d}
+              accessibilityRole="button"
+              accessibilityLabel={`${dayName(d)} ${shortDate(d)}${KIND[kinds[d]].key ? " · " + tr(KIND[kinds[d]].key as never) : ""}`}
+              onPress={() => onSel(sel === d ? null : d)}
+              style={styles.slot}
+            >
+              <View style={[styles.cell, sel === d && styles.cellSel, kinds[d] === "future" && { opacity: 0.55 }]}>
+                <View style={[styles.bar, { backgroundColor: KIND[kinds[d]].bar }]} />
+                <View style={[styles.num, d === t && styles.numToday]}>
+                  <Text weight={d === t ? "bold" : "medium"} style={{ fontSize: 15, color: d === t ? "#fff" : colors.text }}>
+                    {parse(d).getDate()}
+                  </Text>
+                </View>
+              </View>
+            </Pressable>
+          ) : (
+            <View key={"e" + i} style={styles.slot} />
+          ),
+        )}
+      </View>
+      {used.size ? (
+        <View style={styles.legend}>
+          {(["ok", "late", "absent", "off", "leave"] as Kind[])
+            .filter((k) => used.has(k))
+            .map((k) => (
+              <View key={k} style={styles.legItem}>
+                <View style={[styles.legDot, { backgroundColor: KIND[k].bar }]} />
+                <Text style={{ fontSize: 12, color: colors.muted }}>{tr(KIND[k].key as never)}</Text>
+              </View>
+            ))}
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+function Box({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.box}>
+      <Text style={{ color: colors.muted, fontSize: 13 }}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+function DayDetail({ d, x, cell }: { d: string; x?: DayAttendance; cell: Cell | null }) {
+  const k = kindOf(d, x, cell);
+  const shift = x?.shift ?? (cell?.t === "shift" ? { in: cell.in, out: cell.out } : null);
+  const big = (v: string, c: string = colors.text) => (
+    <Text weight="bold" style={{ fontSize: 20, color: c, marginTop: 4 }}>
+      {v}
+    </Text>
+  );
+  return (
+    <Card style={{ borderColor: KIND[k].bar === "transparent" ? colors.border : KIND[k].bar, borderWidth: 1.5 }}>
+      <Row style={{ justifyContent: "space-between", marginBottom: space(3) }}>
+        <View>
+          <Text weight="bold" style={{ fontSize: 17 }}>
+            {dayName(d)}
+          </Text>
+          <Text style={{ color: colors.muted, fontSize: 14 }}>{shortDate(d)}</Text>
+        </View>
+        {KIND[k].key ? (
+          <View style={[styles.tag, { backgroundColor: KIND[k].bar }]}>
+            <Text weight="bold" style={{ color: "#fff", fontSize: 12 }}>
+              {tr(KIND[k].key as never)}
+            </Text>
+          </View>
+        ) : null}
+      </Row>
+      {cell?.t === "off" || cell?.t === "leave" ? (
+        <Text style={{ color: colors.muted }}>{cell.t === "off" ? tr("cell.off_long") : `${tr("cell.leave")}${cell.note ? " · " + noteLabel(cell.note) : ""}`}</Text>
+      ) : (
+        <>
+          {shift ? (
+            <View style={styles.shiftBar}>
+              <Ionicons name="time-outline" size={18} color={colors.primary} />
+              <Text weight="bold" style={{ color: colors.primary }}>
+                {t12(shift.in)} — {t12(shift.out)}
+              </Text>
+            </View>
+          ) : null}
+          <View style={styles.boxes}>
+            <Box label={tr("att.first_in")}>{big(hhmm(x?.inT ?? null), x?.over ? colors.warning : colors.text)}</Box>
+            <Box label={tr("att.last_out")}>{big(hhmm(x?.outT ?? null), x?.early ? colors.warning : colors.text)}</Box>
+            <Box label={tr("att.worked")}>{big(x?.work ? fmtMins(x.work) : "—")}</Box>
+            <Box label={tr("att.diff")}>
+              {big(x && (x.over || x.early) ? fmtMins(x.over + x.early) : "—", x && (x.over || x.early) ? colors.danger : colors.text)}
+            </Box>
+          </View>
+          {x ? (
+            <Row style={{ flexWrap: "wrap", marginTop: space(2) }}>
+              {x.over > 0 ? <Pill text={tr("att.late", { x: fmtMins(x.over) })} warn /> : null}
+              {x.early > 0 ? <Pill text={tr("att.early_x", { x: fmtMins(x.early) })} warn /> : null}
+              {x.manual ? <Pill text={tr("att.manual")} /> : null}
+              {x.flags.map((f) => (
+                <Pill key={f} text={tr(f)} warn={!f.endsWith("_ok")} />
+              ))}
+            </Row>
+          ) : k === "absent" ? (
+            <Text style={{ color: colors.danger, marginTop: space(2) }}>{tr("att.no_record")}</Text>
+          ) : null}
+        </>
+      )}
+    </Card>
   );
 }
 
@@ -144,6 +312,22 @@ function Pill({ text, warn, ok }: { text: string; warn?: boolean; ok?: boolean }
 }
 
 const styles = StyleSheet.create({
+  week: { flexDirection: "row", marginBottom: space(1) },
+  wd: { width: `${100 / 7}%`, textAlign: "center", color: colors.muted, fontSize: 11 },
+  grid: { flexDirection: "row", flexWrap: "wrap" },
+  slot: { width: `${100 / 7}%`, padding: 3 },
+  cell: { height: 48, borderRadius: 10, backgroundColor: colors.surfaceAlt, overflow: "hidden", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
+  cellSel: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  bar: { position: "absolute", top: 0, left: 0, right: 0, height: 4 },
+  num: { minWidth: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center", marginTop: 3 },
+  numToday: { backgroundColor: colors.primary },
+  legend: { flexDirection: "row", flexWrap: "wrap", gap: space(3), marginTop: space(3), paddingHorizontal: space(2) },
+  legItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  legDot: { width: 10, height: 10, borderRadius: 3 },
+  tag: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  shiftBar: { flexDirection: "row", alignItems: "center", gap: space(2), backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: space(3), marginBottom: space(3) },
+  boxes: { flexDirection: "row", flexWrap: "wrap", gap: space(2) },
+  box: { flexGrow: 1, flexBasis: "45%", borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: space(3) },
   nav: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: space(2), marginBottom: space(2) },
   stat: {

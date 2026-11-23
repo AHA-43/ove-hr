@@ -322,6 +322,8 @@ function Ticket({ yesterday, today: td, now }: { yesterday: { d: string; cell: C
         </View>
       </View>
 
+      {live ? <LiveClock from={s} /> : null}
+
       <View style={styles.perf}>
         <View style={[styles.notch, { marginStart: -11 }]} />
         {Array.from({ length: 16 }, (_, i) => (
@@ -349,6 +351,22 @@ function Ticket({ yesterday, today: td, now }: { yesterday: { d: string; cell: C
         ) : null}
       </View>
       {cell.note ? <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>{noteLabel(cell.note)}</Text> : null}
+    </View>
+  );
+}
+
+/** Ticking "on shift for HH:MM:SS" counter, shown while the shift is running. */
+function LiveClock({ from }: { from: Date }) {
+  const now = useNow(1000);
+  const sec = Math.max(0, Math.floor((now.getTime() - from.getTime()) / 1000));
+  const p = (n: number) => String(n).padStart(2, "0");
+  return (
+    <View style={styles.live} accessibilityLiveRegion="polite">
+      <View style={styles.liveDot} />
+      <Text style={{ color: colors.muted, fontSize: 13 }}>{tr("home.on_shift_for")}</Text>
+      <Text weight="bold" style={styles.liveNum}>
+        {p(Math.floor(sec / 3600))}:{p(Math.floor(sec / 60) % 60)}:{p(sec % 60)}
+      </Text>
     </View>
   );
 }
@@ -498,6 +516,9 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
   },
   trackDur: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  live: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(2), marginTop: space(4), backgroundColor: colors.successBg, borderRadius: 999, paddingVertical: space(2), paddingHorizontal: space(4), alignSelf: "center" },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
+  liveNum: { fontSize: 22, color: colors.success, fontVariant: ["tabular-nums"], letterSpacing: 1 },
   perf: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginVertical: space(4), marginHorizontal: -space(5) },
   notch: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.bg },
   perfDot: { width: 6, height: 2, borderRadius: 1, backgroundColor: colors.border },
