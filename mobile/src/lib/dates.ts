@@ -79,3 +79,20 @@ export function timeAgo(isoTs: string) {
 
 /** '3 days' / '1 day' in the current language. */
 export const daysLabel = (n: number) => tr(n === 1 ? "unit.day_one" : "unit.day_many", { n });
+
+const HIJRI_LOCALE: Record<Lang, string> = {
+  ar: "ar-SA-u-ca-islamic-umalqura-nu-latn",
+  en: "en-u-ca-islamic-umalqura",
+  bn: "bn-u-ca-islamic-umalqura-nu-latn",
+  ne: "ne-u-ca-islamic-umalqura-nu-latn",
+};
+/** Umm al-Qura (Saudi) Hijri date, e.g. '3 جمادى الأولى 1448 هـ'. Empty where Intl lacks the calendar. */
+export function hijriDate(s: string) {
+  try {
+    const f = new Intl.DateTimeFormat(HIJRI_LOCALE[getLang()], { day: "numeric", month: "long", year: "numeric" });
+    if (!f.resolvedOptions().calendar.startsWith("islamic")) return "";
+    return f.format(new Date(`${s}T12:00:00`));
+  } catch {
+    return "";
+  }
+}

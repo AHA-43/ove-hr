@@ -10,7 +10,7 @@ import { getDetails, getLeaveRequests, getLeaves, getNotifications, getRoster, i
 import { arrow, tr } from "@/lib/i18n";
 import { alertsOf, toneOf } from "@/lib/documents";
 import { useAuth } from "@/lib/auth";
-import { addDays, dayName, dayShortNames, longDate, parse, shortDate, t12, today } from "@/lib/dates";
+import { addDays, dayName, dayShortNames, hijriDate, longDate, parse, shortDate, t12, today } from "@/lib/dates";
 import { cellOf, type Cell } from "@/lib/schedule";
 import { colors, gradients, radius, shadow, space, TABBAR_SPACE } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
@@ -121,7 +121,10 @@ export default function Home() {
                 </Pressable>
               </View>
             </View>
-            <Text style={styles.heroDate}>{longDate(today())}</Text>
+            <Text style={styles.heroDate}>
+              {longDate(today())}
+              {hijriDate(today()) ? `  ·  ${hijriDate(today())}` : ""}
+            </Text>
             <Text weight="bold" style={styles.heroHello}>
               {tr(morning ? "home.greeting_morning" : "home.greeting_evening", { name: first })}
             </Text>

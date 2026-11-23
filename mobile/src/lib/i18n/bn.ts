@@ -226,6 +226,7 @@ export const bn: Record<Key, string> = {
   "home.see_all": "পুরো সময়সূচি",
   "login.remember": "আমাকে মনে রাখুন",
   "login.remember_off": "ব্রাউজার বন্ধ করলে আবার লগইন করতে হবে।",
+  "common.ok": "ঠিক আছে",
   "prof.title": "আমার প্রোফাইল",
   "prof.position": "পদবি",
   "prof.branch": "শাখা",

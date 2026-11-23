@@ -11,6 +11,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { DialogHost } from "@/components/Dialog";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { fontOf, I18nProvider, tr, useI18n } from "@/lib/i18n";
 import { colors } from "@/lib/theme";
@@ -48,6 +49,7 @@ function Root() {
 
   if (!done) return null;
   return (
+    <>
     <Stack
       screenOptions={{
         headerShadowVisible: false,
@@ -70,6 +72,8 @@ function Root() {
       <Stack.Screen name="swap-new" options={{ title: tr("nav.swap"), presentation: "modal" }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
     </Stack>
+    <DialogHost />
+    </>
   );
 }
 

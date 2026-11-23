@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { alertBox } from "@/components/Dialog";
 import { DateField } from "@/components/DateField";
 import { Button, Empty, ErrorState, Field, Loading, Screen, Text } from "@/components/ui";
 import { friendlyError, getColleagues, submitSwap } from "@/lib/api";
@@ -31,7 +32,7 @@ export default function NewSwap() {
     setBusy(true);
     try {
       await submitSwap(colleague, d, note.trim());
-      Alert.alert(tr("sw.sent_title"), tr("sw.sent_msg"));
+      alertBox(tr("sw.sent_title"), tr("sw.sent_msg"));
       router.back();
     } catch (e) {
       setErr(friendlyError(e));

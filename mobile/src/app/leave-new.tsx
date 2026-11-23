@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { alertBox } from "@/components/Dialog";
 import { DateField } from "@/components/DateField";
 import { Button, Field, Screen, Text } from "@/components/ui";
 import { friendlyError, LEAVE_TYPES, submitLeaveRequest, typeLabel } from "@/lib/api";
@@ -26,7 +27,7 @@ export default function NewLeave() {
     setBusy(true);
     try {
       await submitLeaveRequest(type, from, to, reason.trim());
-      Alert.alert(tr("ln.sent_title"), tr("ln.sent_msg"));
+      alertBox(tr("ln.sent_title"), tr("ln.sent_msg"));
       router.back();
     } catch (e) {
       setError(friendlyError(e));

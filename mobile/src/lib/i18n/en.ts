@@ -226,6 +226,7 @@ export const en = {
   "home.see_all": "Full schedule",
   "login.remember": "Remember me",
   "login.remember_off": "You'll need to sign in again after closing the browser.",
+  "common.ok": "OK",
   "prof.title": "My profile",
   "prof.position": "Job title",
   "prof.branch": "Branch",

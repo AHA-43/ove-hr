@@ -226,6 +226,7 @@ export const ar: Record<Key, string> = {
   "home.see_all": "عرض الجدول",
   "login.remember": "تذكرني",
   "login.remember_off": "بتحتاج تسجّل دخول مرة ثانية بعد ما تقفل المتصفح.",
+  "common.ok": "حسناً",
   "prof.title": "حسابي",
   "prof.position": "المسمى الوظيفي",
   "prof.branch": "الفرع",

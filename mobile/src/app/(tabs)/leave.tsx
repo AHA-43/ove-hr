@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { alertBox } from "@/components/Dialog";
 import { Button, Card, Empty, ErrorState, Loading, Row, Screen, StatusBadge, Text, Title } from "@/components/ui";
 import {
   cancelAdvance,
@@ -72,7 +73,7 @@ function RequestCard({ r, onChanged }: { r: LeaveRequest; onChanged: () => void 
   const days = diffDays(r.to_d, r.from_d) + 1;
 
   function cancel() {
-    Alert.alert(tr("common.cancel_request"), tr("leave.cancel_msg"), [
+    alertBox(tr("common.cancel_request"), tr("leave.cancel_msg"), [
       { text: tr("common.dismiss"), style: "cancel" },
       {
         text: tr("common.cancel_request"),
@@ -83,7 +84,7 @@ function RequestCard({ r, onChanged }: { r: LeaveRequest; onChanged: () => void 
             await cancelLeaveRequest(r.id);
             onChanged();
           } catch (e) {
-            Alert.alert(tr("common.cancel_failed"), friendlyError(e));
+            alertBox(tr("common.cancel_failed"), friendlyError(e));
           } finally {
             setBusy(false);
           }
@@ -123,7 +124,7 @@ function AdvanceCard({ r, onChanged }: { r: AdvanceRequest; onChanged: () => voi
   const [busy, setBusy] = useState(false);
 
   function cancel() {
-    Alert.alert(tr("common.cancel_request"), tr("leave.cancel_msg"), [
+    alertBox(tr("common.cancel_request"), tr("leave.cancel_msg"), [
       { text: tr("common.dismiss"), style: "cancel" },
       {
         text: tr("common.cancel_request"),
@@ -134,7 +135,7 @@ function AdvanceCard({ r, onChanged }: { r: AdvanceRequest; onChanged: () => voi
             await cancelAdvance(r.id);
             onChanged();
           } catch (e) {
-            Alert.alert(tr("common.cancel_failed"), friendlyError(e));
+            alertBox(tr("common.cancel_failed"), friendlyError(e));
           } finally {
             setBusy(false);
           }

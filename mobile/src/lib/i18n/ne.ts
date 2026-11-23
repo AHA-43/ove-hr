@@ -226,6 +226,7 @@ export const ne: Record<Key, string> = {
   "home.see_all": "पूरा तालिका",
   "login.remember": "मलाई सम्झनुहोस्",
   "login.remember_off": "ब्राउजर बन्द गरेपछि फेरि लगइन गर्नुपर्नेछ।",
+  "common.ok": "ठीक छ",
   "prof.title": "मेरो प्रोफाइल",
   "prof.position": "पद",
   "prof.branch": "शाखा",

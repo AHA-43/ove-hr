@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { alertBox } from "@/components/Dialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, ListRow, Row, Section, Text } from "@/components/ui";
 import { getDetails, getIds, isBranchManager } from "@/lib/api";
@@ -52,7 +53,7 @@ export default function Profile() {
   ];
 
   function logout() {
-    Alert.alert(tr("prof.out_title"), tr("prof.out_msg"), [
+    alertBox(tr("prof.out_title"), tr("prof.out_msg"), [
       { text: tr("common.dismiss"), style: "cancel" },
       {
         text: tr("prof.out_btn"),
