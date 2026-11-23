@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui";
+import { Glyph, Text } from "@/components/ui";
 import { shadow, space } from "@/lib/theme";
 import { haptic, m } from "@/lib/motion";
 
@@ -21,7 +21,7 @@ export function QuickTile({ icon, label, tint, fg, to }: { icon: IconName; label
       style={styles.item}
     >
       <View style={[styles.icon, { backgroundColor: tint }]}>
-        <Ionicons name={icon} size={26} color={fg} />
+        <Glyph name={icon} size={28} color={fg} />
       </View>
       <Text weight="medium" numberOfLines={2} style={styles.label}>
         {label}

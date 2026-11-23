@@ -21,6 +21,9 @@ import { friendlyError, type LeaveStatus } from "@/lib/api";
 import { fontOf, isRtl, tr } from "@/lib/i18n";
 import { colors, gradients, radius, shadow, space, TABBAR_SPACE, TOUCH } from "@/lib/theme";
 import { haptic, m } from "@/lib/motion";
+import { OveIcon, oveFor } from "@/components/OveIcon";
+import { CupScene } from "@/components/CupArt";
+import { usePullCup } from "@/components/PullCup";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -39,17 +42,20 @@ export function Screen({
   onRefresh?: () => void;
   scroll?: boolean;
 }) {
+  const pc = usePullCup(onRefresh, refreshing);
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       {scroll ? (
         <ScrollView
+          ref={pc.ref}
           contentContainerStyle={styles.content}
           refreshControl={
-            onRefresh ? (
+            onRefresh && Platform.OS !== "web" ? (
               <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
             ) : undefined
           }
         >
+          {pc.indicator}
           {children}
         </ScrollView>
       ) : (
@@ -135,10 +141,19 @@ export function IconCircle({
 }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2.6, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
-      <Ionicons name={name} size={Math.round(size * 0.5)} color={color} />
+      <Glyph name={name} size={Math.round(size * 0.54)} color={color} />
     </View>
   );
 }
+
+/** OVE brand icon when one exists for this name, otherwise the generic icon. */
+export function Glyph({ name, size, color }: { name: IconName; size: number; color: string }) {
+  const o = oveFor(name);
+  if (o) return <OveIcon name={o} size={size} color={color} accent={accentFor(color)} />;
+  return <Ionicons name={name} size={size} color={color} />;
+}
+/** Light accent on dark/white glyphs, deeper olive on dark-on-light glyphs. */
+export const accentFor = (c: string) => (/^#?f{3,6}$/i.test(c.replace("#", "")) || c === "#fff" || c === "#FFFFFF" ? colors.olive : colors.accent);
 
 /** Settings-style row: tinted icon, label, optional value, chevron when tappable. */
 export function ListRow({
@@ -300,10 +315,15 @@ const enter = { "0%": { opacity: 0, transform: [{ translateY: 10 }] }, "100%": {
 export function Empty({ icon = "cafe-outline", title, hint }: { icon?: IconName; title: string; hint?: string }) {
   return (
     <View style={styles.center}>
-      <View style={styles.emptyIcon}>
-        <Ionicons name={icon} size={34} color={colors.primary} />
+      <View>
+        <CupScene />
+        {icon !== "cafe-outline" ? (
+          <View style={{ position: "absolute", bottom: 6, end: 0 }}>
+            <IconCircle name={icon} size={46} color={colors.onPrimary} bg={colors.gold} />
+          </View>
+        ) : null}
       </View>
-      <Text weight="bold" style={{ fontSize: 18, marginTop: space(3) }}>
+      <Text weight="bold" style={{ fontSize: 18, marginTop: space(2), textAlign: "center" }}>
         {title}
       </Text>
       {hint ? <Text style={styles.centerText}>{hint}</Text> : null}
@@ -314,9 +334,7 @@ export function Empty({ icon = "cafe-outline", title, hint }: { icon?: IconName;
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <View style={styles.center}>
-      <View style={[styles.emptyIcon, { backgroundColor: colors.dangerBg }]}>
-        <Ionicons name="cloud-offline-outline" size={34} color={colors.danger} />
-      </View>
+      <CupScene size={130} tone="alert" />
       <Text weight="bold" style={{ fontSize: 18, marginTop: space(3) }}>
         {tr("common.load_failed")}
       </Text>

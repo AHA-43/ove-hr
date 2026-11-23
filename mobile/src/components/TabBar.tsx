@@ -2,19 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/ui";
+import { accentFor, Text } from "@/components/ui";
+import { OveIcon, type OveIconName } from "@/components/OveIcon";
 import { colors, shadow } from "@/lib/theme";
 import { haptic, m } from "@/lib/motion";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
-const ICONS: Record<string, [IconName, IconName]> = {
-  index: ["home-outline", "home"],
-  schedule: ["calendar-outline", "calendar"],
-  leave: ["document-text-outline", "document-text"],
-  notifications: ["notifications-outline", "notifications"],
-  profile: ["person-outline", "person"],
-};
+const ICONS: Record<string, OveIconName> = { index: "home", schedule: "schedule", leave: "requests", notifications: "bell", profile: "profile" };
 
 /** Floating pill tab bar: the active tab gets a filled green capsule behind its icon. */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
@@ -26,7 +21,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
           const focused = state.index === i;
           const opts = descriptors[route.key].options;
           const label = typeof opts.title === "string" ? opts.title : route.name;
-          const [off, on] = ICONS[route.name] ?? ["ellipse-outline", "ellipse"];
+          const ic = ICONS[route.name] ?? "cup";
           const badge = focused ? undefined : opts.tabBarBadge;
           return (
             <Pressable
@@ -43,7 +38,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               style={styles.item}
             >
               <View key={focused ? "on" : "off"} {...(focused ? m("tab") : {})} style={[styles.pill, focused && styles.pillOn]}>
-                <Ionicons name={focused ? on : off} size={22} color={focused ? colors.onPrimary : colors.muted} />
+                <OveIcon name={ic} size={24} color={focused ? colors.onPrimary : colors.muted} accent={focused ? colors.olive : accentFor(colors.muted)} />
                 {badge ? (
                   <View style={styles.badge}>
                     <Text weight="bold" style={styles.badgeText}>

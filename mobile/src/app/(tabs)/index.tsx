@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, ErrorState, IconCircle, ListRow, Loading, Section, Text } from "@/components/ui";
 import { InstallHint } from "@/components/InstallHint";
@@ -28,6 +28,8 @@ import { cellOf, type Cell } from "@/lib/schedule";
 import { colors, gradients, radius, shadow, space, TABBAR_SPACE } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 import { haptic, m } from "@/lib/motion";
+import { usePullCup } from "@/components/PullCup";
+import { Celebrate } from "@/components/Celebrate";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 const MARK = require("../../../assets/brand/ove-mark.png");
@@ -88,12 +90,14 @@ export default function Home() {
       cells: days.map((x) => ({ d: x, cell: profile ? cellOf(profile, x, roster, leaves) : null })),
       pending: reqs.filter((r) => r.status === "pending").length,
       unread: notes.filter((n) => !n.read_at).length,
+      notes,
       docAlerts: alertsOf(details),
       manager,
       news,
     };
   }, [profile]);
 
+  const pc = usePullCup(refresh, refreshing);
   const first = profile?.name.split(" ")[0] ?? "";
   const initial = profile?.name.trim().charAt(0) ?? "";
   const morning = now.getHours() < 12;
@@ -101,9 +105,11 @@ export default function Home() {
   return (
     <View style={styles.root}>
       <ScrollView
+        ref={pc.ref}
         contentContainerStyle={{ paddingBottom: TABBAR_SPACE }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.onPrimary} />}
+        refreshControl={Platform.OS !== "web" ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.onPrimary} /> : undefined}
       >
+        {pc.indicator ? <View style={{ backgroundColor: colors.bg }}>{pc.indicator}</View> : null}
         <LinearGradient
           colors={gradients.hero}
           start={{ x: 0, y: 0 }}
@@ -168,6 +174,7 @@ export default function Home() {
             </Card>
           ) : (
             <>
+              <Celebrate notes={data.notes} />
               <Ticket yesterday={data.cells[0]} today={data.cells[1]} now={now} />
               <PushCard />
               <AnnouncementsCard list={data.news} />

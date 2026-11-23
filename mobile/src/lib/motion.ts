@@ -12,6 +12,14 @@ const CSS = `
 @keyframes m-ring{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%,40%{transform:rotate(-12deg)}50%{transform:rotate(6deg)}}
 @keyframes m-num{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
 @keyframes m-glow{0%,100%{box-shadow:0 0 0 0 rgba(47,122,82,.45)}50%{box-shadow:0 0 0 7px rgba(47,122,82,0)}}
+@keyframes m-steam{0%{opacity:0;transform:translateY(10px) scale(.6)}35%{opacity:1}100%{opacity:0;transform:translateY(-16px) scale(1.1)}}
+@keyframes m-brew{0%{transform:translateY(22px)}100%{transform:translateY(0)}}
+@keyframes m-fall{0%{transform:translateY(-10vh) rotate(0)}100%{transform:translateY(110vh) rotate(540deg)}}
+@keyframes m-sheet{0%{opacity:0;transform:translateY(40px) scale(.9)}60%{transform:translateY(-4px) scale(1.02)}100%{opacity:1;transform:none}}
+[data-m~=steam]{animation:m-steam 2.2s ease-out infinite both}
+[data-m~=brew]{animation:m-brew 1s ease-in-out infinite alternate}
+[data-m~=fall]{animation:m-fall linear both}
+[data-m~=sheet]{animation:m-sheet .55s cubic-bezier(.2,.8,.2,1) both}
 [data-m~=card]{animation:m-rise .5s cubic-bezier(.2,.8,.2,1) both}
 [data-m~=tile]{animation:m-pop .5s cubic-bezier(.2,.8,.2,1) both}
 ${Array.from({ length: 12 }, (_, i) => `[data-m~=card]:nth-child(${i + 2}),[data-m~=tile]:nth-child(${i + 2}){animation-delay:${(i + 1) * 55}ms}`).join("\n")}
