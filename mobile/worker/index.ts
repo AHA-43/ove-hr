@@ -10,6 +10,7 @@ import { en, type Key } from "../src/lib/i18n/en";
 import { ne } from "../src/lib/i18n/ne";
 import { localizeWith, targetOf, type Tr } from "../src/lib/notifText";
 import { sendPush, type SendResult, type Subscription } from "./webpush";
+import { handlePunch } from "./punch";
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
@@ -121,6 +122,13 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === "/api/push") return handlePush(req, env);
+    if (url.pathname === "/api/punch" || url.pathname.startsWith("/api/punch/")) {
+      try {
+        return await handlePunch(req, env, url.pathname);
+      } catch {
+        return json({ error: "SERVER" }, 500);
+      }
+    }
     return env.ASSETS.fetch(req);
   },
 };

@@ -31,6 +31,7 @@ import { haptic, m } from "@/lib/motion";
 import { usePullCup } from "@/components/PullCup";
 import { Celebrate } from "@/components/Celebrate";
 import { MonthSummary } from "@/components/MonthSummary";
+import { PunchCard } from "@/components/PunchCard";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 const MARK = require("../../../assets/brand/ove-mark.png");
@@ -177,6 +178,7 @@ export default function Home() {
             <>
               <Celebrate notes={data.notes} />
               <Ticket yesterday={data.cells[0]} today={data.cells[1]} now={now} />
+              <PunchCard />
               <MonthSummary />
 
               {data.docAlerts.map((a) => {

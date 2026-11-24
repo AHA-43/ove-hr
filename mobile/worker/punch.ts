@@ -1,0 +1,193 @@
+// App punching: WebAuthn (phone biometrics) verified here, branch geofence, server time (SQL punch_record).
+//
+// POST /api/punch/challenge  → { challenge, status }            (Authorization: Bearer <Supabase access token>)
+// POST /api/punch/register   → bind this phone's passkey to the employee (once; HR resets it)
+// POST /api/punch            → verify passkey signature + location, then record the punch
+//
+// Only ES256 (P-256) passkeys are accepted; that is what iPhone and Android platform authenticators use.
+
+export interface PunchEnv {
+  SUPABASE_URL: string;
+  SUPABASE_ANON_KEY: string;
+  PUSH_HOOK_SECRET: string;
+}
+
+const enc = new TextEncoder();
+const b64u = (buf: ArrayBuffer | Uint8Array) => {
+  const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let s = "";
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+const unb64u = (s: string) => {
+  const t = s.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(t + "===".slice((t.length + 3) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json" } });
+
+async function hmac(secret: string, data: string) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64u(await crypto.subtle.sign("HMAC", key, enc.encode(data)));
+}
+async function makeChallenge(env: PunchEnv, uid: string) {
+  const body = b64u(enc.encode(JSON.stringify({ u: uid, e: Date.now() + 5 * 60_000, n: b64u(crypto.getRandomValues(new Uint8Array(16))) })));
+  return `${body}.${await hmac(env.PUSH_HOOK_SECRET, body)}`;
+}
+async function checkChallenge(env: PunchEnv, ch: string, uid: string) {
+  const [body, sig] = String(ch || "").split(".");
+  if (!body || !sig || sig !== (await hmac(env.PUSH_HOOK_SECRET, body))) return false;
+  try {
+    const p = JSON.parse(new TextDecoder().decode(unb64u(body)));
+    return p.u === uid && Date.now() < p.e;
+  } catch {
+    return false;
+  }
+}
+
+/** The signed-in Supabase user behind the bearer token. */
+async function userOf(req: Request, env: PunchEnv): Promise<string | null> {
+  const auth = req.headers.get("authorization") || "";
+  if (!/^Bearer \S+$/.test(auth)) return null;
+  const r = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY, authorization: auth } });
+  if (!r.ok) return null;
+  const u = (await r.json()) as { id?: string };
+  return u.id || null;
+}
+async function rpc<T>(env: PunchEnv, fn: string, args: Record<string, unknown>): Promise<T> {
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: env.SUPABASE_ANON_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ p_secret: env.PUSH_HOOK_SECRET, ...args }),
+  });
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  return (await r.json()) as T;
+}
+type Ctx = { ok: boolean; reason?: string; emp?: string; branch?: string; enabled?: boolean; lat?: number; lng?: number; radius?: number; cred_id?: string; public_key?: string };
+
+/** clientDataJSON must be for this ceremony, this challenge and this site. */
+function checkClientData(raw: Uint8Array, type: string, challenge: string, origin: string) {
+  const c = JSON.parse(new TextDecoder().decode(raw)) as { type?: string; challenge?: string; origin?: string };
+  return c.type === type && c.challenge === b64u(enc.encode(challenge)) && c.origin === origin;
+}
+
+/** ECDSA signatures from authenticators are DER; WebCrypto wants raw r||s (64 bytes for P-256). */
+function derToRaw(der: Uint8Array) {
+  let i = 2;
+  const read = () => {
+    if (der[i++] !== 0x02) throw new Error("bad sig");
+    let len = der[i++]!;
+    let v = der.slice(i, i + len);
+    i += len;
+    while (v.length > 32 && v[0] === 0) v = v.slice(1);
+    const out = new Uint8Array(32);
+    out.set(v, 32 - v.length);
+    return out;
+  };
+  const r = read();
+  const s = read();
+  const raw = new Uint8Array(64);
+  raw.set(r, 0);
+  raw.set(s, 32);
+  return raw;
+}
+
+const metres = (a: number, b: number, c: number, d: number) => {
+  const R = 6371000, toR = Math.PI / 180;
+  const x = Math.sin(((c - a) * toR) / 2) ** 2 + Math.cos(a * toR) * Math.cos(c * toR) * Math.sin(((d - b) * toR) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+};
+
+export async function handlePunch(req: Request, env: PunchEnv, path: string): Promise<Response> {
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  const origin = new URL(req.url).origin;
+  if ((req.headers.get("origin") || origin) !== origin) return json({ error: "origin" }, 403);
+  const uid = await userOf(req, env);
+  if (!uid) return json({ error: "AUTH" }, 401);
+  let body: Record<string, any> = {};
+  try {
+    body = path === "/api/punch/challenge" ? {} : ((await req.json()) as Record<string, any>);
+  } catch {
+    return json({ error: "BAD_REQUEST" }, 400);
+  }
+  const ctx = await rpc<Ctx>(env, "punch_ctx", { p_uid: uid });
+  if (!ctx.ok) return json({ error: ctx.reason || "NO_EMPLOYEE" }, 403);
+
+  if (path === "/api/punch/challenge") {
+    return json({
+      challenge: await makeChallenge(env, uid),
+      enabled: !!ctx.enabled && ctx.lat != null,
+      registered: !!ctx.cred_id,
+      cred_id: ctx.cred_id || null,
+      branch: ctx.branch,
+      radius: ctx.radius,
+    });
+  }
+  if (!(await checkChallenge(env, body.challenge, uid))) return json({ error: "CHALLENGE" }, 400);
+
+  if (path === "/api/punch/register") {
+    if (ctx.cred_id) return json({ error: "ALREADY_REGISTERED" }, 409);
+    if (body.alg !== -7) return json({ error: "ALG" }, 400);
+    const cd = unb64u(String(body.clientDataJSON || ""));
+    if (!checkClientData(cd, "webauthn.create", body.challenge, origin)) return json({ error: "CLIENT_DATA" }, 400);
+    try {
+      await crypto.subtle.importKey("spki", unb64u(String(body.publicKey)), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    } catch {
+      return json({ error: "KEY" }, 400);
+    }
+    const saved = await rpc<boolean>(env, "punch_key_save", {
+      p_uid: uid,
+      p_cred: String(body.credId || ""),
+      p_pub: String(body.publicKey),
+      p_device: String(req.headers.get("user-agent") || "").slice(0, 120),
+    });
+    return saved ? json({ ok: true }) : json({ error: "ALREADY_REGISTERED" }, 409);
+  }
+
+  if (path === "/api/punch") {
+    if (!ctx.enabled || ctx.lat == null || ctx.lng == null) return json({ error: "DISABLED" }, 403);
+    if (!ctx.cred_id || !ctx.public_key) return json({ error: "NOT_REGISTERED" }, 403);
+    if (String(body.credId) !== ctx.cred_id) return json({ error: "OTHER_PHONE" }, 403);
+    // 1) Passkey: this phone, with the owner's fingerprint / face.
+    const cd = unb64u(String(body.clientDataJSON || ""));
+    const ad = unb64u(String(body.authenticatorData || ""));
+    if (!checkClientData(cd, "webauthn.get", body.challenge, origin)) return json({ error: "CLIENT_DATA" }, 400);
+    const rpHash = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(new URL(origin).hostname)));
+    if (ad.length < 37 || rpHash.some((x, i) => ad[i] !== x)) return json({ error: "RP" }, 400);
+    if ((ad[32]! & 0x05) !== 0x05) return json({ error: "USER_VERIFICATION" }, 400);
+    const key = await crypto.subtle.importKey("spki", unb64u(ctx.public_key), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    const cdHash = new Uint8Array(await crypto.subtle.digest("SHA-256", cd));
+    const signed = new Uint8Array(ad.length + cdHash.length);
+    signed.set(ad, 0);
+    signed.set(cdHash, ad.length);
+    let good = false;
+    try {
+      good = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, derToRaw(unb64u(String(body.signature || ""))), signed);
+    } catch {
+      good = false;
+    }
+    if (!good) return json({ error: "SIGNATURE" }, 400);
+    // 2) Location: inside the branch circle (GPS accuracy gives up to 50 m of slack).
+    const lat = Number(body.lat), lng = Number(body.lng), acc = Math.max(0, Number(body.accuracy) || 0);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return json({ error: "LOCATION" }, 400);
+    const dist = Math.round(metres(lat, lng, ctx.lat, ctx.lng));
+    const radius = ctx.radius || 100;
+    let reason = "";
+    if (acc > 200) reason = "LOW_ACCURACY";
+    else if (dist - Math.min(acc, 50) > radius) reason = "OUTSIDE";
+    const res = await rpc<{ ok: boolean; ts?: string; dup?: boolean }>(env, "punch_record", {
+      p_uid: uid,
+      p_ok: !reason,
+      p_reason: reason,
+      p_lat: lat,
+      p_lng: lng,
+      p_acc: acc,
+      p_dist: dist,
+    });
+    if (reason) return json({ error: reason, distance: dist, radius }, 403);
+    return json({ ok: true, ts: res.ts, dup: !!res.dup, distance: dist });
+  }
+  return json({ error: "not found" }, 404);
+}
