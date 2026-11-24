@@ -1,0 +1,30 @@
+# Manual deploy of the employee web app (Expo web → Cloudflare Worker "ove-hr").
+# Run it from the GitHub app on your phone: Actions → "Deploy employee app" → Run workflow.
+# Needs one repository secret: CLOUDFLARE_API_TOKEN (Settings → Secrets and variables → Actions).
+name: Deploy employee app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install
+        working-directory: mobile
+        run: npm ci
+      - name: Build and deploy
+        working-directory: mobile
+        run: npm run deploy:web
