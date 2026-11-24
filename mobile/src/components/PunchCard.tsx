@@ -10,7 +10,7 @@ import { PunchError, punchNow, punchStatus, punchSupported, registerPhone, type 
 import { colors, radius, shadow, space } from "@/lib/theme";
 
 type Msg = { ok: boolean; text: string; kind?: PunchKind } | null;
-type ErrKey = "pu.e_outside" | "pu.e_acc" | "pu.e_loc" | "pu.e_loc_denied" | "pu.e_cancel" | "pu.e_other_phone" | "pu.e_unsupported" | "pu.e_server" | "pu.e_done" | "pu.e_break_na";
+type ErrKey = "pu.e_window_before" | "pu.e_window_after" | "pu.e_window_none" | "pu.e_outside" | "pu.e_acc" | "pu.e_loc" | "pu.e_loc_denied" | "pu.e_cancel" | "pu.e_other_phone" | "pu.e_unsupported" | "pu.e_server" | "pu.e_done" | "pu.e_break_na";
 const ERR: Record<string, ErrKey> = {
   OUTSIDE: "pu.e_outside",
   LOW_ACCURACY: "pu.e_acc",
@@ -45,6 +45,21 @@ const minsSince = (ts: string) => {
   const a = Date.UTC(r.getUTCFullYear(), r.getUTCMonth(), r.getUTCDate(), r.getUTCHours(), r.getUTCMinutes());
   const b = Date.UTC(+ts.slice(0, 4), +ts.slice(5, 7) - 1, +ts.slice(8, 10), +ts.slice(11, 13), +ts.slice(14, 16));
   return Math.max(0, Math.round((a - b) / 60000));
+};
+
+const nowRiyadh = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 16);
+type WinState = "none" | "before" | "open" | "after";
+/** The punch window's state right now, from the opening / closing times the server sent. */
+const winState = (w?: { state: WinState; opens?: string; closes?: string }): WinState => {
+  if (!w || w.state === "none" || !w.opens || !w.closes) return "none";
+  const n = nowRiyadh();
+  return n < w.opens ? "before" : n > w.closes ? "after" : "open";
+};
+
+const minsLeft = (closes: string) => {
+  const n = nowRiyadh();
+  return Math.round((Date.UTC(+closes.slice(0, 4), +closes.slice(5, 7) - 1, +closes.slice(8, 10), +closes.slice(11, 13), +closes.slice(14, 16)) -
+    Date.UTC(+n.slice(0, 4), +n.slice(5, 7) - 1, +n.slice(8, 10), +n.slice(11, 13), +n.slice(14, 16))) / 60000);
 };
 
 /** The day's punches as readable chips: in · break a–b · out. */
@@ -123,9 +138,12 @@ export function PunchCard() {
   const fail = (e: unknown) => {
     const code = e instanceof PunchError ? e.code : (e as { name?: string })?.name || "";
     const info = e instanceof PunchError ? e.info : {};
-    setMsg({ ok: false, text: tr(ERR[code] || "pu.e_server", { d: String(info.distance ?? ""), r: String(info.radius ?? "") }) });
+    let key: ErrKey = ERR[code] || "pu.e_server";
+    const win = info.win as { state?: WinState; opens?: string } | null | undefined;
+    if (code === "OUTSIDE_WINDOW") key = win?.state === "before" ? "pu.e_window_before" : win?.state === "after" ? "pu.e_window_after" : "pu.e_window_none";
+    setMsg({ ok: false, text: tr(key, { d: String(info.distance ?? ""), r: String(info.radius ?? ""), t: hm(win?.opens) }) });
     haptic(40);
-    if (code === "ALREADY_DONE" || code === "BREAK_NOT_ALLOWED") load();
+    if (code === "ALREADY_DONE" || code === "BREAK_NOT_ALLOWED" || code === "OUTSIDE_WINDOW") load();
   };
   async function register() {
     setBusy("setup");
@@ -157,6 +175,10 @@ export function PunchCard() {
     }
   }
 
+  const ws = winState(today?.win);
+  // No shift right now and nothing punched today: the card has nothing to offer.
+  if (st.registered && ws === "none" && next !== "done" && !today?.punches?.length) return null;
+  const locked = st.registered && next !== "done" && ws !== "open";
   const onBreak = next === "break_end";
   const label = next === "in" ? tr("pu.btn_in") : next === "out" ? tr("pu.btn_out") : tr("pu.btn_break_end");
   const bg = onBreak ? colors.gold : next === "out" ? colors.primaryDark : colors.primary;
@@ -183,6 +205,16 @@ export function PunchCard() {
             <Text style={{ color: colors.success, fontSize: 13 }}>{tr("pu.day_done_hint")}</Text>
           </View>
         </View>
+      ) : locked ? (
+        <View style={[styles.btn, { backgroundColor: colors.surfaceAlt, ...shadow.sm }]} accessibilityState={{ disabled: true }}>
+          <Ionicons name={ws === "before" ? "time-outline" : "lock-closed-outline"} size={28} color={colors.muted} />
+          <View style={{ flex: 1 }}>
+            <Text weight="bold" style={{ color: colors.text, fontSize: 17 }}>
+              {ws === "before" ? tr("pu.win_before", { t: hm(today?.win?.opens) }) : ws === "after" ? tr("pu.win_after") : tr("pu.e_window_none")}
+            </Text>
+            {ws === "before" ? <Text style={{ color: colors.muted, fontSize: 13 }}>{tr("pu.win_before_hint", { n: today?.win?.before ?? 60 })}</Text> : null}
+          </View>
+        </View>
       ) : (
         <Pressable
           {...m("press")}
@@ -201,7 +233,11 @@ export function PunchCard() {
         </Pressable>
       )}
 
-      {st.registered && today?.can_break && next !== "done" ? (
+      {st.registered && !locked && today?.win?.closes && next !== "done" && minsLeft(today.win.closes) <= 90 ? (
+        <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center", marginTop: space(2) }}>{tr("pu.win_until", { t: hm(today.win.closes) })}</Text>
+      ) : null}
+
+      {st.registered && !locked && today?.can_break && next !== "done" ? (
         <Pressable {...m("press")} accessibilityRole="button" disabled={!!busy} onPress={() => punch("break")} style={styles.breakBtn}>
           {busy === "break" ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="cafe-outline" size={20} color={colors.primary} />}
           <Text weight="bold" style={{ color: colors.primary }}>

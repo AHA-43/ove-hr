@@ -65,7 +65,8 @@ async function rpc<T>(env: PunchEnv, fn: string, args: Record<string, unknown>):
   if (!r.ok) throw new Error(`${fn} ${r.status}`);
   return (await r.json()) as T;
 }
-type Today = { d: string; next: "in" | "out" | "break_end" | "done"; can_break: boolean; break_since: string | null; punches: { kind: string; ts: string }[] };
+type Win = { state: "none" | "before" | "open" | "after"; opens?: string; closes?: string; before?: number; after?: number };
+type Today = { win?: Win; d: string; next: "in" | "out" | "break_end" | "done"; can_break: boolean; break_since: string | null; punches: { kind: string; ts: string }[] };
 type Ctx = { today?: Today; ok: boolean; reason?: string; emp?: string; branch?: string; enabled?: boolean; lat?: number; lng?: number; radius?: number; cred_id?: string; public_key?: string };
 
 /** clientDataJSON must be for this ceremony, this challenge and this site. */
@@ -201,7 +202,7 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
       p_dist: dist,
     });
     if (reason) return json({ error: reason, distance: dist, radius }, 403);
-    if (res.error) return json({ error: res.error }, 409);
+    if (res.error) return json({ error: res.error, win: (res as { win?: Win }).win ?? null }, 409);
     return json({ ok: true, ts: res.ts, kind: res.kind, dup: !!res.dup, distance: dist, today: res.today ?? null });
   }
   return json({ error: "not found" }, 404);

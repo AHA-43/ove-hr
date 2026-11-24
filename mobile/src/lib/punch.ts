@@ -3,7 +3,8 @@ import { Platform } from "react-native";
 import { supabase } from "./supabase";
 
 export type PunchKind = "in" | "out" | "break_start" | "break_end";
-export type PunchToday = { d: string; next: "in" | "out" | "break_end" | "done"; can_break: boolean; break_since: string | null; punches: { kind: PunchKind; ts: string }[] };
+export type PunchWin = { state: "none" | "before" | "open" | "after"; opens?: string; closes?: string; before?: number; after?: number };
+export type PunchToday = { win?: PunchWin; d: string; next: "in" | "out" | "break_end" | "done"; can_break: boolean; break_since: string | null; punches: { kind: PunchKind; ts: string }[] };
 export type PunchStatus = { enabled: boolean; registered: boolean; cred_id: string | null; branch?: string; radius?: number; challenge: string; today: PunchToday | null };
 export class PunchError extends Error {
   constructor(public code: string, public info: Record<string, unknown> = {}) {
