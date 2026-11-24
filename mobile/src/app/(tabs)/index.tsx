@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { branchName } from "@/lib/branch";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -158,7 +159,7 @@ export default function Home() {
               <View style={styles.branchChip}>
                 <Ionicons name="location" size={14} color={colors.olive} />
                 <Text weight="medium" style={{ color: "#fff", fontSize: 13 }}>
-                  {profile.branch}
+                  {branchName(profile.branch)}
                 </Text>
               </View>
             ) : null}
@@ -361,7 +362,7 @@ function Ticket({ yesterday, today: td, now }: { yesterday: { d: string; cell: C
         </Text>
         {cell.br ? (
           <Text style={{ color: colors.muted, fontSize: 13 }}>
-            {tr("cell.at", { branch: cell.br })}
+            {tr("cell.at", { branch: branchName(cell.br) })}
           </Text>
         ) : null}
       </View>
@@ -436,7 +437,7 @@ function Week({ cells, sel, onSel }: { cells: { d: string; cell: Cell | null }[]
           </Text>
         </View>
       ) : null}
-      {cur?.cell?.br ? <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center" }}>{tr("cell.at", { branch: cur.cell.br })}</Text> : null}
+      {cur?.cell?.br ? <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center" }}>{tr("cell.at", { branch: branchName(cur.cell.br) })}</Text> : null}
     </Card>
   );
 }

@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { branchName } from "@/lib/branch";
 import { router } from "expo-router";
 import { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
@@ -41,7 +42,7 @@ export default function Profile() {
 
   const rows: [React.ComponentProps<typeof Ionicons>["name"], string, string][] = [
     ["briefcase-outline", tr("prof.position"), profile.position || "—"],
-    ["storefront-outline", tr("prof.branch"), profile.branch || "—"],
+    ["storefront-outline", tr("prof.branch"), branchName(profile.branch) || "—"],
     ["people-outline", tr("prof.cat"), profile.cat || "—"],
     ["mail-outline", tr("prof.email"), session?.user.email ?? "—"],
     ["call-outline", tr("prof.phone"), profile.phone || "—"],
@@ -93,7 +94,7 @@ export default function Profile() {
           {profile.name}
         </Text>
         <Text style={styles.role}>
-          {[profile.position, profile.branch].filter(Boolean).join(" · ") || "—"}
+          {[profile.position, branchName(profile.branch)].filter(Boolean).join(" · ") || "—"}
         </Text>
       </LinearGradient>
 

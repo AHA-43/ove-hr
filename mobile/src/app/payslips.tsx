@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { branchName } from "@/lib/branch";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Card, Empty, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
@@ -105,7 +106,7 @@ function PdfButton({ p }: { p: Payslip }) {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => openPayslipPdf(p, { name: profile?.name ?? "", branch: profile?.branch, position: profile?.position })}
+      onPress={() => openPayslipPdf(p, { name: profile?.name ?? "", branch: branchName(profile?.branch), position: profile?.position })}
       style={styles.pdf}
     >
       <Ionicons name="download-outline" size={18} color={colors.primary} />

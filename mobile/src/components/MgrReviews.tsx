@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { branchName } from "@/lib/branch";
 import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { alertBox } from "@/components/Dialog";
@@ -64,7 +65,7 @@ function ReviewCard({ r, onSaved }: { r: MgrRequest; onSaved: () => void }) {
           <Text weight="bold" style={{ fontSize: 16 }}>
             {r.name}
           </Text>
-          <Text style={{ color: colors.muted, fontSize: 13 }}>{r.branch}</Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>{branchName(r.branch)}</Text>
         </View>
         <View style={[styles.kind, { backgroundColor: r.kind === "leave" ? colors.successBg : colors.infoBg }]}>
           <Ionicons name={r.kind === "leave" ? "airplane" : "swap-horizontal"} size={14} color={r.kind === "leave" ? colors.success : colors.info} />

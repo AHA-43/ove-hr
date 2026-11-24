@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { branchName } from "@/lib/branch";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Section, Text } from "@/components/ui";
@@ -28,7 +29,7 @@ export function AnnouncementItem({ a, onDelete, compact }: { a: Announcement; on
           </Text>
         ) : null}
         <Text style={{ color: colors.muted, fontSize: 12, marginTop: space(1) }}>
-          {hr ? tr("ann.from_hr") : a.author} · {a.branch || tr("ann.all_branches")} · {timeAgo(a.created_at)}
+          {hr ? tr("ann.from_hr") : a.author} · {branchName(a.branch) || tr("ann.all_branches")} · {timeAgo(a.created_at)}
         </Text>
       </View>
       {onDelete ? (

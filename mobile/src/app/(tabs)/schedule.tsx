@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { branchName } from "@/lib/branch";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -201,7 +202,7 @@ function DayRow({ d, cell }: { d: string; cell: Cell | null }) {
             {text}
           </Text>
         </View>
-        {cell?.br ? <Text style={styles.extra}>{tr("cell.at", { branch: cell.br })}</Text> : null}
+        {cell?.br ? <Text style={styles.extra}>{tr("cell.at", { branch: branchName(cell.br) })}</Text> : null}
         {cell?.note && cell.t !== "off" ? <Text style={styles.extra}>{noteLabel(cell.note)}</Text> : null}
       </View>
     </Card>

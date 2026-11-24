@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { branchName } from "@/lib/branch";
 import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { alertBox } from "@/components/Dialog";
@@ -83,7 +84,7 @@ export default function NewSwap() {
                     {c.name}
                   </Text>
                   {c.branch ? (
-                    <Text style={{ color: on ? colors.onPrimary : colors.muted, fontSize: 13 }}>{c.branch}</Text>
+                    <Text style={{ color: on ? colors.onPrimary : colors.muted, fontSize: 13 }}>{branchName(c.branch)}</Text>
                   ) : null}
                 </Pressable>
               );

@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { branchName } from "@/lib/branch";
 import { useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -146,7 +147,7 @@ export default function Branches() {
                   fontSize: 13,
                 }}
               >
-                {b || tr("br.all")}
+                {branchName(b) || tr("br.all")}
               </Text>
             </Pressable>
           ))}
@@ -263,7 +264,7 @@ export default function Branches() {
                 }}
               >
                 <Text weight="bold" style={{ fontSize: 18 }}>
-                  {b}
+                  {branchName(b)}
                 </Text>
                 <View style={{ alignItems: "flex-end" }}>
                   <Text style={{ color: colors.muted, fontSize: 13 }}>
