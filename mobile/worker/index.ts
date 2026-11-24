@@ -69,9 +69,6 @@ async function handlePush(req: Request, env: Env): Promise<Response> {
   const n = b.n;
   const subs = (b.subs ?? []).filter((s) => s && s.endpoint && s.p256dh && s.auth && allowed(s.endpoint, env)).slice(0, 20);
   if (!n?.kind || !subs.length) return json({ sent: 0, results: [] });
-  // TEMPORARY (2026-11-24): absence nudges are held until the "registered phones only" rule is in the database,
-  // so employees who still punch on the old device don't get a wrong "you haven't punched" alert.
-  if (n.kind === "absent_nudge") return json({ sent: 0, held: true, results: [] });
 
   const vapid = { privateJwk: JSON.parse(env.VAPID_PRIVATE_JWK) as JsonWebKey, publicRaw: env.VAPID_PUBLIC, subject: env.VAPID_SUBJECT };
   const results: SendResult[] = await Promise.all(
