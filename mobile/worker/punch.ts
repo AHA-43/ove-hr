@@ -65,7 +65,8 @@ async function rpc<T>(env: PunchEnv, fn: string, args: Record<string, unknown>):
   if (!r.ok) throw new Error(`${fn} ${r.status}`);
   return (await r.json()) as T;
 }
-type Ctx = { ok: boolean; reason?: string; emp?: string; branch?: string; enabled?: boolean; lat?: number; lng?: number; radius?: number; cred_id?: string; public_key?: string };
+type Today = { d: string; next: "in" | "out" | "break_end" | "done"; can_break: boolean; break_since: string | null; punches: { kind: string; ts: string }[] };
+type Ctx = { today?: Today; ok: boolean; reason?: string; emp?: string; branch?: string; enabled?: boolean; lat?: number; lng?: number; radius?: number; cred_id?: string; public_key?: string };
 
 /** clientDataJSON must be for this ceremony, this challenge and this site. */
 function checkClientData(raw: Uint8Array, type: string, challenge: string, origin: string) {
@@ -121,6 +122,7 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
       enabled: !!ctx.enabled && ctx.lat != null,
       registered: !!ctx.cred_id,
       cred_id: ctx.cred_id || null,
+      today: ctx.today ?? null,
       branch: ctx.branch,
       radius: ctx.radius,
     });
@@ -177,7 +179,9 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
     let reason = "";
     if (acc > 200) reason = "LOW_ACCURACY";
     else if (dist - Math.min(acc, 50) > radius) reason = "OUTSIDE";
-    const res = await rpc<{ ok: boolean; ts?: string; dup?: boolean }>(env, "punch_record", {
+    const intent = body.intent === "break" ? "break" : "main";
+    const res = await rpc<{ ok: boolean; ts?: string; dup?: boolean; kind?: string; error?: string; today?: Today }>(env, "punch_record", {
+      p_intent: intent,
       p_uid: uid,
       p_ok: !reason,
       p_reason: reason,
@@ -187,7 +191,8 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
       p_dist: dist,
     });
     if (reason) return json({ error: reason, distance: dist, radius }, 403);
-    return json({ ok: true, ts: res.ts, dup: !!res.dup, distance: dist });
+    if (res.error) return json({ error: res.error }, 409);
+    return json({ ok: true, ts: res.ts, kind: res.kind, dup: !!res.dup, distance: dist, today: res.today ?? null });
   }
   return json({ error: "not found" }, 404);
 }

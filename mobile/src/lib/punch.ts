@@ -2,7 +2,9 @@
 import { Platform } from "react-native";
 import { supabase } from "./supabase";
 
-export type PunchStatus = { enabled: boolean; registered: boolean; cred_id: string | null; branch?: string; radius?: number; challenge: string };
+export type PunchKind = "in" | "out" | "break_start" | "break_end";
+export type PunchToday = { d: string; next: "in" | "out" | "break_end" | "done"; can_break: boolean; break_since: string | null; punches: { kind: PunchKind; ts: string }[] };
+export type PunchStatus = { enabled: boolean; registered: boolean; cred_id: string | null; branch?: string; radius?: number; challenge: string; today: PunchToday | null };
 export class PunchError extends Error {
   constructor(public code: string, public info: Record<string, unknown> = {}) {
     super(code);
@@ -65,7 +67,7 @@ function position(): Promise<GeolocationPosition> {
 }
 
 /** Location + fingerprint/face → the worker records the punch at server time. */
-export async function punchNow() {
+export async function punchNow(intent: "main" | "break" = "main") {
   const [pos, st] = await Promise.all([position(), punchStatus()]);
   if (!st.enabled) throw new PunchError("DISABLED");
   if (!st.registered || !st.cred_id) throw new PunchError("NOT_REGISTERED");
@@ -82,6 +84,7 @@ export async function punchNow() {
   const r = cred.response as AuthenticatorAssertionResponse;
   return (await post("/api/punch", {
     challenge: st.challenge,
+    intent,
     credId: b64u(cred.rawId),
     clientDataJSON: b64u(r.clientDataJSON),
     authenticatorData: b64u(r.authenticatorData),
@@ -89,5 +92,5 @@ export async function punchNow() {
     lat: pos.coords.latitude,
     lng: pos.coords.longitude,
     accuracy: pos.coords.accuracy,
-  })) as { ok: boolean; ts: string; dup: boolean; distance: number };
+  })) as { ok: boolean; ts: string; kind: PunchKind; dup: boolean; distance: number; today: PunchToday | null };
 }
