@@ -101,6 +101,7 @@ function Root() {
       <Stack.Screen name="assets" options={{ title: tr("asset.title") }} />
       <Stack.Screen name="document-new" options={{ title: tr("nav.doc_new"), presentation: "modal" }} />
       <Stack.Screen name="punch-request" options={{ title: tr("pr.title") }} />
+      <Stack.Screen name="other-new" options={{ title: tr("req.q_other") }} />
       <Stack.Screen name="contracts" options={{ title: tr("ct.title") }} />
       <Stack.Screen name="announcements" options={{ title: tr("ann.title") }} />
       <Stack.Screen name="announce-new" options={{ title: tr("ann.new"), presentation: "modal" }} />

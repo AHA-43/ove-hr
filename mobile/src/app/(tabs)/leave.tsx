@@ -10,6 +10,7 @@ import {
   cancelAdvance,
   cancelLeaveRequest,
   cancelLetter,
+  cancelOther,
   cancelPermission,
   cancelSwap,
   friendlyError,
@@ -18,6 +19,7 @@ import {
   getLeaveBalance,
   getLeaveRequests,
   getLetters,
+  getOtherRequests,
   getPayslips,
   getPermissions,
   getSwaps,
@@ -33,7 +35,7 @@ import { colors, radius, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
-type Kind = "leave" | "perm" | "adv" | "swap" | "letter";
+type Kind = "leave" | "perm" | "adv" | "swap" | "letter" | "other";
 type Item = {
   key: string;
   kind: Kind;
@@ -55,6 +57,7 @@ const KIND: Record<Kind, { icon: IconName; fg: string; bg: string; filter: Key }
   adv: { icon: "cash", fg: colors.gold, bg: colors.sand, filter: "req.f_adv" },
   swap: { icon: "swap-horizontal", fg: colors.info, bg: colors.infoBg, filter: "req.f_swap" },
   letter: { icon: "mail-open", fg: colors.warning, bg: colors.warningBg, filter: "req.f_letter" },
+  other: { icon: "chatbubble-ellipses", fg: colors.text, bg: colors.surfaceAlt, filter: "req.f_other" },
 };
 const none = <T,>() => [] as T[];
 
@@ -72,7 +75,7 @@ export default function Requests() {
   const [filter, setFilter] = useState<Kind | "all">("all");
   const bal = useAsync(() => getLeaveBalance().catch(() => null));
   const { data, error, loading, refreshing, refresh, retry } = useAsync(async () => {
-    const [leaves, advs, swaps, colleagues, perms, letters, slips] = await Promise.all([
+    const [leaves, advs, swaps, colleagues, perms, letters, slips, others] = await Promise.all([
       getLeaveRequests(),
       getAdvances().catch(none<AdvanceRequest>),
       getSwaps().catch(none<Awaited<ReturnType<typeof getSwaps>>[number]>),
@@ -80,6 +83,7 @@ export default function Requests() {
       getPermissions().catch(none<Awaited<ReturnType<typeof getPermissions>>[number]>),
       getLetters().catch(none<Awaited<ReturnType<typeof getLetters>>[number]>),
       getPayslips().catch(none<Payslip>),
+      getOtherRequests().catch(none<Awaited<ReturnType<typeof getOtherRequests>>[number]>),
     ]);
     const names = Object.fromEntries(colleagues.map((c) => [c.emp_id, c.name]));
     const items: Item[] = [
@@ -144,6 +148,18 @@ export default function Requests() {
         extra: r.status === "done" ? tr("letter.ready") : undefined,
         cancel: r.status === "pending" ? () => cancelLetter(r.id) : undefined,
       })),
+      ...others.map<Item>((r) => ({
+        key: "o" + r.id,
+        kind: "other",
+        created: r.created_at,
+        status: r.status,
+        title: r.title,
+        lines: [],
+        note: r.details,
+        adminNote: r.decision_note,
+        mgrDone: null,
+        cancel: r.status === "pending" ? () => cancelOther(r.id) : undefined,
+      })),
     ].sort((a, b) => (a.created < b.created ? 1 : -1));
     return items;
   });
@@ -151,7 +167,7 @@ export default function Requests() {
   const pending = data?.filter((i) => i.status === "pending").length ?? 0;
   const shown = data?.filter((i) => filter === "all" || i.kind === filter) ?? [];
   const count = (k: Kind) => data?.filter((i) => i.kind === k).length ?? 0;
-  const filters: (Kind | "all")[] = ["all", "leave", "perm", "adv", "swap", "letter"];
+  const filters: (Kind | "all")[] = ["all", "leave", "perm", "adv", "swap", "letter", "other"];
 
   return (
     <Screen
@@ -174,6 +190,11 @@ export default function Requests() {
         <QuickTile icon="swap-horizontal" label={tr("home.q_swap")} tint={colors.infoBg} fg={colors.info} to="/swap-new" />
         <QuickTile icon="mail-open" label={tr("req.q_letter")} tint={colors.warningBg} fg={colors.warning} to="/letter-new" />
         <QuickTile icon="cloud-upload" label={tr("req.q_doc")} tint={colors.surfaceAlt} fg={colors.text} to="/document-new" />
+      </QuickRow>
+      <QuickRow>
+        <QuickTile icon="chatbubble-ellipses" label={tr("req.q_other")} tint={colors.surfaceAlt} fg={colors.text} to="/other-new" />
+        <View style={{ flex: 1 }} />
+        <View style={{ flex: 1 }} />
       </QuickRow>
 
       <Section title={tr("req.mine")} />

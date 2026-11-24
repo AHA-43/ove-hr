@@ -16,6 +16,7 @@ const ERR: Record<string, ErrKey> = {
   OUTSIDE: "pu.e_outside",
   LOW_ACCURACY: "pu.e_acc",
   LOCATION: "pu.e_loc",
+  LOCATION_STALE: "pu.e_loc",
   LOCATION_DENIED: "pu.e_loc_denied",
   CANCELLED: "pu.e_cancel",
   NotAllowedError: "pu.e_cancel",

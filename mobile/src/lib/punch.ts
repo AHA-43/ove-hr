@@ -73,6 +73,8 @@ async function registerDevice(st: PunchStatus) {
 /** First time on this phone: link it to the employee (a hidden key by default; a passkey when the branch asks for biometrics). */
 
 export async function registerPhone(name: string) {
+  // Location is required to punch, so the phone is asked for it now: setup stops here if it is refused.
+  await position();
   const st = await punchStatus();
   if (st.mode !== "passkey") return registerDevice(st);
   const { data } = await supabase.auth.getUser();
@@ -124,6 +126,7 @@ export async function punchNow(intent: "main" | "break" = "main") {
       lat,
       lng,
       accuracy: pos.coords.accuracy,
+      locTs: pos.timestamp,
     })) as { ok: boolean; ts: string; kind: PunchKind; dup: boolean; distance: number; today: PunchToday | null };
   }
   const cred = (await navigator.credentials.get({
@@ -147,6 +150,7 @@ export async function punchNow(intent: "main" | "break" = "main") {
     lat: pos.coords.latitude,
     lng: pos.coords.longitude,
     accuracy: pos.coords.accuracy,
+    locTs: pos.timestamp,
   })) as { ok: boolean; ts: string; kind: PunchKind; dup: boolean; distance: number; today: PunchToday | null };
 }
 

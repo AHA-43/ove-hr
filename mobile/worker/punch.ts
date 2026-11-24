@@ -225,8 +225,12 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
       if (!good) return json({ error: "SIGNATURE" }, 400);
     }
     // 2) Location: inside the branch circle (GPS accuracy gives up to 50 m of slack).
-    const lat = Number(body.lat), lng = Number(body.lng), acc = Math.max(0, Number(body.accuracy) || 0);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return json({ error: "LOCATION" }, 400);
+    // The location is mandatory on every punch: real, fresh and with a measured accuracy. Nothing is assumed.
+    const lat = Number(body.lat), lng = Number(body.lng), acc = Number(body.accuracy), at = Number(body.locTs);
+    if (body.lat == null || body.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0))
+      return json({ error: "LOCATION" }, 400);
+    if (!Number.isFinite(acc) || acc <= 0) return json({ error: "LOCATION" }, 400);
+    if (!Number.isFinite(at) || Math.abs(Date.now() - at) > 2 * 60_000) return json({ error: "LOCATION_STALE" }, 400);
     const dist = Math.round(metres(lat, lng, ctx.lat, ctx.lng));
     const radius = ctx.radius || 100;
     let reason = "";

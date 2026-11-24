@@ -49,6 +49,8 @@ export const KNOWN_KINDS = [
   "absent_nudge",
   "contract_new",
   "reminder_out",
+  "other_approved",
+  "other_rejected",
   "punch_req_approved",
   "punch_req_rejected",
 ] as const;
@@ -106,6 +108,7 @@ export function targetOf(kind: string): string {
   if (kind === "schedule_published" || kind.startsWith("swap_") || kind.startsWith("reminder_")) return "/schedule";
   if (kind === "contract_new" || kind === "contract_signed") return "/contracts";
   if (kind.startsWith("punch_req_")) return "/punch-request";
+  if (kind.startsWith("other_")) return "/leave";
   // Owner alerts open the admin site's matching page (the owner subscribes from the admin site).
   if (kind === "owner_req") return "/inbox";
   if (kind === "absent_owner" || kind === "owner_daily") return "/insights";

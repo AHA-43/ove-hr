@@ -584,3 +584,26 @@ export async function cancelPunchRequest(id: string) {
   const { error } = await supabase.rpc("cancel_punch_request", { p_id: id });
   if (error) throw error;
 }
+
+// ---- "Other" requests (SQL 034) ----
+export type OtherRequest = {
+  id: string;
+  title: string;
+  details: string;
+  status: LeaveStatus;
+  decision_note: string;
+  decided_at: string | null;
+  created_at: string;
+};
+async function getOtherRequestsRaw(): Promise<OtherRequest[]> {
+  const { data, error } = await supabase
+    .from("other_requests")
+    .select("id,title,details,status,decision_note,decided_at,created_at")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) throw error;
+  return (data || []) as OtherRequest[];
+}
+export const getOtherRequests = () => withOffline("getOtherRequests", getOtherRequestsRaw);
+export const submitOther = (title: string, details: string) => rpc<string>("submit_other_request", { p_title: title, p_details: details });
+export const cancelOther = (id: string) => rpc<void>("cancel_other_request", { p_id: id });
