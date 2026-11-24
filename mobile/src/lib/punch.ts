@@ -5,7 +5,7 @@ import { supabase } from "./supabase";
 export type PunchKind = "in" | "out" | "break_start" | "break_end";
 export type PunchWin = { state: "none" | "before" | "open" | "after"; opens?: string; closes?: string; before?: number; after?: number };
 export type PunchToday = { win?: PunchWin; d: string; next: "in" | "out" | "break_end" | "done"; can_break: boolean; break_since: string | null; punches: { kind: PunchKind; ts: string }[] };
-export type PunchStatus = { enabled: boolean; registered: boolean; cred_id: string | null; branch?: string; radius?: number; challenge: string; today: PunchToday | null; geo?: { lat: number; lng: number } | null };
+export type PunchStatus = { enabled: boolean; registered: boolean; cred_id: string | null; branch?: string; radius?: number; challenge: string; today: PunchToday | null; geo?: { lat: number; lng: number } | null; mode?: "device" | "passkey" };
 export class PunchError extends Error {
   constructor(public code: string, public info: Record<string, unknown> = {}) {
     super(code);
@@ -20,7 +20,7 @@ const unb64u = (s: string) => {
 };
 
 export const punchSupported = () =>
-  Platform.OS === "web" && typeof window !== "undefined" && !!window.PublicKeyCredential && !!navigator.credentials && "geolocation" in navigator;
+  Platform.OS === "web" && typeof window !== "undefined" && !!window.crypto?.subtle && typeof indexedDB !== "undefined" && "geolocation" in navigator;
 
 async function post(path: string, body?: unknown) {
   const { data } = await supabase.auth.getSession();
@@ -34,9 +34,47 @@ async function post(path: string, body?: unknown) {
 
 export const punchStatus = () => post("/api/punch/challenge") as Promise<PunchStatus>;
 
-/** First time on this phone: create a passkey bound to the employee. */
+// ---- Device key: made by the browser, kept on this phone, no fingerprint / face prompt --------------------------------
+const DB = "ove-punch";
+function idb<T>(mode: IDBTransactionMode, run: (st: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((ok, no) => {
+    const open = indexedDB.open(DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("keys");
+    open.onerror = () => no(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction("keys", mode);
+      const r = run(tx.objectStore("keys"));
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    };
+  });
+}
+type DeviceKey = { priv: CryptoKey; credId: string };
+const loadDeviceKey = () => idb<DeviceKey | undefined>("readonly", (st) => st.get("device")).catch(() => undefined);
+async function sign(priv: CryptoKey, msg: string) {
+  return b64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, priv, enc.encode(msg)));
+}
+
+async function registerDevice(st: PunchStatus) {
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+  const credId = "dev:" + b64u(crypto.getRandomValues(new Uint8Array(18)).buffer);
+  const publicKey = b64u(await crypto.subtle.exportKey("spki", pair.publicKey));
+  await idb("readwrite", (s) => s.put({ priv: pair.privateKey, credId } satisfies DeviceKey, "device"));
+  // Ask the browser not to clear it when space runs low (the key is what links this phone).
+  void navigator.storage?.persist?.().catch(() => {});
+  try {
+    await post("/api/punch/register", { mode: "device", challenge: st.challenge, credId, publicKey, signature: await sign(pair.privateKey, `reg|${st.challenge}`) });
+  } catch (e) {
+    await idb("readwrite", (s) => s.delete("device")).catch(() => {});
+    throw e;
+  }
+}
+
+/** First time on this phone: link it to the employee (a hidden key by default; a passkey when the branch asks for biometrics). */
+
 export async function registerPhone(name: string) {
   const st = await punchStatus();
+  if (st.mode !== "passkey") return registerDevice(st);
   const { data } = await supabase.auth.getUser();
   const uid = data.user?.id || "user";
   const cred = (await navigator.credentials.create({
@@ -72,6 +110,22 @@ export async function punchNow(intent: "main" | "break" = "main") {
   const [pos, st] = await Promise.all([position(), punchStatus()]);
   if (!st.enabled) throw new PunchError("DISABLED");
   if (!st.registered || !st.cred_id) throw new PunchError("NOT_REGISTERED");
+  if (st.cred_id.startsWith("dev:")) {
+    const k = await loadDeviceKey();
+    // The key lives in this browser: another phone, or cleared browser data, means HR has to reset the link.
+    if (!k || k.credId !== st.cred_id) throw new PunchError("OTHER_PHONE");
+    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+    return (await post("/api/punch", {
+      mode: "device",
+      challenge: st.challenge,
+      intent,
+      credId: k.credId,
+      signature: await sign(k.priv, `${st.challenge}|${lat}|${lng}|${intent}`),
+      lat,
+      lng,
+      accuracy: pos.coords.accuracy,
+    })) as { ok: boolean; ts: string; kind: PunchKind; dup: boolean; distance: number; today: PunchToday | null };
+  }
   const cred = (await navigator.credentials.get({
     publicKey: {
       challenge: enc.encode(st.challenge),

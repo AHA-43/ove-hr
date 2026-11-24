@@ -4,7 +4,10 @@
 // POST /api/punch/register   → bind this phone's passkey to the employee (once; HR resets it)
 // POST /api/punch            → verify passkey signature + location, then record the punch
 //
-// Only ES256 (P-256) passkeys are accepted; that is what iPhone and Android platform authenticators use.
+// Two ways to bind a phone (both ES256 / P-256, one phone per employee, reset by HR):
+//   • "device" (default for new phones): a non-extractable key made by the browser and kept on the phone. No fingerprint or
+//     face prompt: each punch is signed silently, and the server checks the signature and that the phone is inside the branch.
+//   • "passkey" (WebAuthn, phone biometrics): kept for phones that were already linked this way.
 
 export interface PunchEnv {
   SUPABASE_URL: string;
@@ -96,6 +99,19 @@ function derToRaw(der: Uint8Array) {
   return raw;
 }
 
+const isDeviceKey = (credId: string) => credId.startsWith("dev:");
+const spki = (b64: string) => crypto.subtle.importKey("spki", unb64u(b64), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+/** A browser-made signature (WebCrypto gives raw r||s, 64 bytes) over `msg`. */
+async function verifyRaw(publicKey: string, signature: string, msg: string) {
+  try {
+    const sig = unb64u(signature);
+    if (sig.length !== 64) return false;
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, await spki(publicKey), sig, enc.encode(msg));
+  } catch {
+    return false;
+  }
+}
+
 const metres = (a: number, b: number, c: number, d: number) => {
   const R = 6371000, toR = Math.PI / 180;
   const x = Math.sin(((c - a) * toR) / 2) ** 2 + Math.cos(a * toR) * Math.cos(c * toR) * Math.sin(((d - b) * toR) / 2) ** 2;
@@ -132,6 +148,7 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
       enabled: !!ctx.enabled && ctx.lat != null,
       registered: !!ctx.cred_id,
       cred_id: ctx.cred_id || null,
+      mode: ctx.cred_id && !isDeviceKey(ctx.cred_id) ? "passkey" : "device",
       today: ctx.today ?? null,
       branch: ctx.branch,
       radius: ctx.radius,
@@ -143,6 +160,24 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
 
   if (path === "/api/punch/register") {
     if (ctx.cred_id) return json({ error: "ALREADY_REGISTERED" }, 409);
+    if (body.mode === "device") {
+      const credId = String(body.credId || "");
+      if (!/^dev:[A-Za-z0-9_-]{16,64}$/.test(credId)) return json({ error: "KEY" }, 400);
+      try {
+        await spki(String(body.publicKey));
+      } catch {
+        return json({ error: "KEY" }, 400);
+      }
+      // Proof the phone really holds the private key.
+      if (!(await verifyRaw(String(body.publicKey), String(body.signature || ""), `reg|${body.challenge}`))) return json({ error: "SIGNATURE" }, 400);
+      const saved = await rpc<boolean>(env, "punch_key_save", {
+        p_uid: uid,
+        p_cred: credId,
+        p_pub: String(body.publicKey),
+        p_device: deviceLabel(String(req.headers.get("user-agent") || "")),
+      });
+      return saved ? json({ ok: true }) : json({ error: "ALREADY_REGISTERED" }, 409);
+    }
     if (body.alg !== -7) return json({ error: "ALG" }, 400);
     const cd = unb64u(String(body.clientDataJSON || ""));
     if (!checkClientData(cd, "webauthn.create", body.challenge, origin)) return json({ error: "CLIENT_DATA" }, 400);
@@ -164,25 +199,31 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
     if (!ctx.enabled || ctx.lat == null || ctx.lng == null) return json({ error: "DISABLED" }, 403);
     if (!ctx.cred_id || !ctx.public_key) return json({ error: "NOT_REGISTERED" }, 403);
     if (String(body.credId) !== ctx.cred_id) return json({ error: "OTHER_PHONE" }, 403);
-    // 1) Passkey: this phone, with the owner's fingerprint / face.
-    const cd = unb64u(String(body.clientDataJSON || ""));
-    const ad = unb64u(String(body.authenticatorData || ""));
-    if (!checkClientData(cd, "webauthn.get", body.challenge, origin)) return json({ error: "CLIENT_DATA" }, 400);
-    const rpHash = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(new URL(origin).hostname)));
-    if (ad.length < 37 || rpHash.some((x, i) => ad[i] !== x)) return json({ error: "RP" }, 400);
-    if ((ad[32]! & 0x05) !== 0x05) return json({ error: "USER_VERIFICATION" }, 400);
-    const key = await crypto.subtle.importKey("spki", unb64u(ctx.public_key), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-    const cdHash = new Uint8Array(await crypto.subtle.digest("SHA-256", cd));
-    const signed = new Uint8Array(ad.length + cdHash.length);
-    signed.set(ad, 0);
-    signed.set(cdHash, ad.length);
-    let good = false;
-    try {
-      good = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, derToRaw(unb64u(String(body.signature || ""))), signed);
-    } catch {
-      good = false;
+    const intent = body.intent === "break" ? "break" : "main";
+    if (isDeviceKey(ctx.cred_id)) {
+      // 1) Device key: this phone signed this challenge, this place and this action (no biometric prompt).
+      const msg = `${body.challenge}|${body.lat}|${body.lng}|${intent}`;
+      if (!(await verifyRaw(ctx.public_key, String(body.signature || ""), msg))) return json({ error: "SIGNATURE" }, 400);
+    } else {
+      const cd = unb64u(String(body.clientDataJSON || ""));
+      const ad = unb64u(String(body.authenticatorData || ""));
+      if (!checkClientData(cd, "webauthn.get", body.challenge, origin)) return json({ error: "CLIENT_DATA" }, 400);
+      const rpHash = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(new URL(origin).hostname)));
+      if (ad.length < 37 || rpHash.some((x, i) => ad[i] !== x)) return json({ error: "RP" }, 400);
+      if ((ad[32]! & 0x05) !== 0x05) return json({ error: "USER_VERIFICATION" }, 400);
+      const key = await crypto.subtle.importKey("spki", unb64u(ctx.public_key), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+      const cdHash = new Uint8Array(await crypto.subtle.digest("SHA-256", cd));
+      const signed = new Uint8Array(ad.length + cdHash.length);
+      signed.set(ad, 0);
+      signed.set(cdHash, ad.length);
+      let good = false;
+      try {
+        good = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, derToRaw(unb64u(String(body.signature || ""))), signed);
+      } catch {
+        good = false;
+      }
+      if (!good) return json({ error: "SIGNATURE" }, 400);
     }
-    if (!good) return json({ error: "SIGNATURE" }, 400);
     // 2) Location: inside the branch circle (GPS accuracy gives up to 50 m of slack).
     const lat = Number(body.lat), lng = Number(body.lng), acc = Math.max(0, Number(body.accuracy) || 0);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return json({ error: "LOCATION" }, 400);
@@ -191,7 +232,6 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
     let reason = "";
     if (acc > 200) reason = "LOW_ACCURACY";
     else if (dist - Math.min(acc, 50) > radius) reason = "OUTSIDE";
-    const intent = body.intent === "break" ? "break" : "main";
     const res = await rpc<{ ok: boolean; ts?: string; dup?: boolean; kind?: string; error?: string; today?: Today }>(env, "punch_record", {
       p_intent: intent,
       p_device: deviceLabel(String(req.headers.get("user-agent") || "")),
