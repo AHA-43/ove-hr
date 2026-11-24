@@ -1,10 +1,18 @@
-# Manual deploy of the employee web app (Expo web → Cloudflare Worker "ove-hr").
-# Run it from the GitHub app on your phone: Actions → "Deploy employee app" → Run workflow.
+# Deploy of the employee web app (Expo web → Cloudflare Worker "ove-hr").
+# Runs automatically on every push to the app branch, or by hand: Actions → "Deploy employee app" → Run workflow.
 # Needs one repository secret: CLOUDFLARE_API_TOKEN (Settings → Secrets and variables → Actions).
+# Without the secret the job is skipped, not failed.
 name: Deploy employee app
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/ove-hr-mobile-app-4jn5eu]
+    paths: ["mobile/**", ".github/workflows/deploy-web.yml"]
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -15,16 +23,28 @@ jobs:
     timeout-minutes: 20
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # Public values (they ship inside the app's JavaScript): Lovable Cloud address + publishable key, and the app's own address.
+      EXPO_PUBLIC_SUPABASE_URL: https://c--fd9a62ad-4c93-4b91-8173-3d4b75f7abbf-prod.lovable.cloud
+      EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_f01pk4Posy6_w4OxDDI7EA_ENTVgxwn
+      EXPO_PUBLIC_WEB_URL: https://ove-hr.alhssn1422.workers.dev
     steps:
+      - name: Check secret
+        id: s
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "CLOUDFLARE_API_TOKEN secret is not set; skipping deploy."; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.s.outputs.ok == 'true'
       - uses: actions/setup-node@v4
+        if: steps.s.outputs.ok == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - name: Install
+        if: steps.s.outputs.ok == 'true'
         working-directory: mobile
         run: npm ci
       - name: Build and deploy
+        if: steps.s.outputs.ok == 'true'
         working-directory: mobile
         run: npm run deploy:web
