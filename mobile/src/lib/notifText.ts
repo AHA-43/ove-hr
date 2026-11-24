@@ -46,6 +46,8 @@ export const KNOWN_KINDS = [
   "reminder_leave",
   "reminder_shift",
   "doc_expiry",
+  "absent_nudge",
+  "contract_new",
 ] as const;
 
 /** Dates never break across lines (non-breaking hyphens inside YYYY-MM-DD). */
@@ -64,6 +66,7 @@ function localizeRaw(t: Tr, n: NotificationLike): { title: string; body: string 
   const join = (...p: (string | undefined)[]) => p.filter(Boolean).join(" · ");
   let m: RegExpMatchArray | null;
   if (n.kind === "test") return { title, body: t("notif.body_test") };
+  if ((m = b.match(/^بدأ دوامك الساعة (\d{1,2}:\d{2})\./))) return { title, body: t("notif.body_absent", { t: m[1] ?? "" }) };
   if ((m = b.match(/^الساعة (\d{1,2}:\d{2})(?: · (.+))?$/))) return { title, body: join(t("notif.body_shift", { t: m[1] ?? "" }), m[2]) };
   if ((m = b.match(new RegExp(`^(الإقامة|الشهادة الصحية) · ينتهي ${D} · (\\d+) يوم$`))))
     return { title, body: t("notif.body_doc_exp", { doc: t(DOC_KEYS[m[1] ?? ""] ?? "doc.other"), date: m[2] ?? "", n: m[3] ?? "" }) };
@@ -94,6 +97,7 @@ function localizeRaw(t: Tr, n: NotificationLike): { title: string; body: string 
 /** Where tapping a notification should take the employee. */
 export function targetOf(kind: string): string {
   if (kind === "schedule_published" || kind.startsWith("swap_") || kind.startsWith("reminder_")) return "/schedule";
+  if (kind === "contract_new") return "/contracts";
   if (kind === "letter_ready") return "/documents";
   if (kind === "penalty") return "/penalties";
   if (kind === "payslip") return "/payslips";

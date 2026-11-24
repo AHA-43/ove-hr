@@ -527,3 +527,29 @@ export const getBranchLeaves = (from: string, to: string) =>
 // ---------- App punch details (026) ----------
 export type AppPunchRow = { d: string; local_ts: string; kind: "in" | "out" | "break_start" | "break_end" | null; distance: number | null; accuracy: number | null; lat: number | null; lng: number | null; radius: number; device: string };
 export const getMyAppPunches = (from: string, to: string) => rpc<AppPunchRow[]>("my_app_punches", { p_from: from, p_to: to }).then((r) => r || []);
+
+// ---- Electronic contracts (SQL 029) ----
+export type Contract = {
+  id: string;
+  title: string;
+  body: string;
+  status: "pending" | "signed" | "void";
+  created_at: string;
+  signed_at: string | null;
+  signed_name: string | null;
+};
+export const getMyContracts = async (): Promise<Contract[]> => {
+  const { data, error } = await supabase
+    .from("emp_contracts")
+    .select("id,title,body,status,created_at,signed_at,signed_name")
+    .neq("status", "void")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Contract[];
+};
+export async function signContract(id: string, name: string) {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 100) : "";
+  const { data, error } = await supabase.rpc("sign_contract", { p_id: id, p_name: name, p_device: ua });
+  if (error) throw error;
+  return !!data;
+}

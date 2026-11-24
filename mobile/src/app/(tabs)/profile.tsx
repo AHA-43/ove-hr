@@ -190,6 +190,7 @@ export default function Profile() {
           ) : null}
           <ListRow icon="wallet" label={tr("nav.payslips")} onPress={() => router.push("/payslips")} />
           <ListRow icon="folder-open" label={tr("nav.documents")} onPress={() => router.push("/documents")} />
+          <ListRow icon="create" label={tr("ct.title")} onPress={() => router.push("/contracts")} />
           <ListRow icon="cube" label={tr("asset.title")} onPress={() => router.push("/assets")} />
           <ListRow icon="megaphone" label={tr("ann.title")} onPress={() => router.push("/announcements")} />
           <ListRow icon="finger-print" label={tr("prof.btn_att")} onPress={() => router.push("/attendance")} />
