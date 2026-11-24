@@ -54,5 +54,38 @@ export function haptic(ms = 8) {
   }
 }
 
+let ac: AudioContext | null = null;
+function tone(freq: number, at: number, dur: number, vol = 0.22, type: OscillatorType = "sine") {
+  if (!ac) return;
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, ac.currentTime + at);
+  g.gain.exponentialRampToValueAtTime(vol, ac.currentTime + at + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + at + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(ac.currentTime + at);
+  o.stop(ac.currentTime + at + dur + 0.05);
+}
+/** Sound + vibration for a punch result. "in": rising chime, "out": falling chime, "break": soft double tap, "error": low buzz.
+ *  Sound plays after a tap (browsers require it); vibration works on Android only, iOS ignores it. */
+export function punchFeedback(kind: "in" | "out" | "break" | "error") {
+  try {
+    if (Platform.OS !== "web") return;
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(kind === "error" ? [120, 60, 120] : kind === "break" ? [40, 40, 40] : [70, 50, 70, 50, 140]);
+    const AC = (globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    ac ??= new AC();
+    void ac.resume();
+    if (kind === "in") [523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.28));
+    else if (kind === "out") [784, 659, 523].forEach((f, i) => tone(f, i * 0.12, 0.28));
+    else if (kind === "break") [660, 660].forEach((f, i) => tone(f, i * 0.16, 0.14));
+    else [196, 150].forEach((f, i) => tone(f, i * 0.16, 0.22, 0.2, "square"));
+  } catch {
+    /* sound or vibration not available: the on-screen message is still shown */
+  }
+}
+
 /** `dataSet` helper so call sites stay short: {...m("card press")} */
 export const m = (v: string) => ({ dataSet: { m: v } }) as object;

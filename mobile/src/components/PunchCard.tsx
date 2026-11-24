@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { tr } from "@/lib/i18n";
-import { haptic, m } from "@/lib/motion";
+import { haptic, m, punchFeedback } from "@/lib/motion";
 import { PunchError, punchNow, punchStatus, punchSupported, registerPhone, type PunchKind, type PunchToday } from "@/lib/punch";
 import { colors, radius, shadow, space } from "@/lib/theme";
 
@@ -142,7 +142,7 @@ export function PunchCard() {
     const win = info.win as { state?: WinState; opens?: string } | null | undefined;
     if (code === "OUTSIDE_WINDOW") key = win?.state === "before" ? "pu.e_window_before" : win?.state === "after" ? "pu.e_window_after" : "pu.e_window_none";
     setMsg({ ok: false, text: tr(key, { d: String(info.distance ?? ""), r: String(info.radius ?? ""), t: hm(win?.opens) }) });
-    haptic(40);
+    punchFeedback("error");
     if (code === "ALREADY_DONE" || code === "BREAK_NOT_ALLOWED" || code === "OUTSIDE_WINDOW") load();
   };
   async function register() {
@@ -165,7 +165,7 @@ export function PunchCard() {
     setMsg(null);
     try {
       const r = await punchNow(intent);
-      haptic(25);
+      punchFeedback(r.dup ? "break" : r.kind === "out" ? "out" : r.kind === "in" ? "in" : "break");
       setSt((s) => (s ? { ...s, today: r.today ?? s.today } : s));
       setMsg({ ok: true, kind: r.kind, text: tr(r.dup ? "pu.dup" : DONE[r.kind], { t: hm(r.ts) }) });
     } catch (e) {
@@ -217,7 +217,7 @@ export function PunchCard() {
         </View>
       ) : (
         <Pressable
-          {...m("press")}
+          {...m(busy ? "press" : "press glow")}
           accessibilityRole="button"
           disabled={!!busy}
           onPress={st.registered ? () => punch("main") : register}
@@ -264,7 +264,7 @@ export function PunchCard() {
 const styles = StyleSheet.create({
   card: { marginBottom: space(4) },
   toast: { position: "absolute", left: 12, right: 12, zIndex: 100, flexDirection: "row", alignItems: "center", gap: space(3), backgroundColor: "#EAFBF1", borderColor: colors.success, borderWidth: 1.5, borderRadius: radius.md, padding: space(3), ...shadow.lg },
-  btn: { flexDirection: "row", alignItems: "center", gap: space(3), borderRadius: radius.lg, padding: space(4), ...shadow.md },
+  btn: { flexDirection: "row", alignItems: "center", gap: space(3), borderRadius: radius.lg, padding: space(5), minHeight: 84, ...shadow.md },
   breakBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(2), marginTop: space(2), paddingVertical: 12, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.surface },
   breakBar: { flexDirection: "row", alignItems: "center", gap: space(2), backgroundColor: colors.warningBg, borderRadius: radius.md, padding: space(3), marginBottom: space(2) },
   msg: { flexDirection: "row", alignItems: "center", gap: space(2), borderRadius: radius.md, padding: space(3), marginTop: space(2) },
