@@ -63,6 +63,7 @@ export function friendlyError(e: unknown): string {
   if (msg.includes("BAD_AMOUNT")) return tr("err.bad_amount");
   if (msg.includes("RATE_LIMIT")) return tr("err.rate_limit");
   if (msg.includes("NOT_MANAGER")) return tr("err.not_manager");
+  if (/\bREASON\b/.test(msg)) return tr("pr.err_reason");
   if (/maximum allowed size|too large|413/i.test(msg)) return tr("docs.err_big");
   if (/mime type|not supported/i.test(msg)) return tr("docs.err_type");
   if (/network|fetch/i.test(msg)) return tr("err.network");
@@ -552,4 +553,34 @@ export async function signContract(id: string, name: string) {
   const { data, error } = await supabase.rpc("sign_contract", { p_id: id, p_name: name, p_device: ua });
   if (error) throw error;
   return !!data;
+}
+
+// ---- Manual punch requests (SQL 032) ----
+export type PunchReqKind = "in" | "out" | "break_start" | "break_end";
+export type PunchRequest = {
+  id: string;
+  d: string;
+  t: string;
+  kind: PunchReqKind;
+  reason: string;
+  status: "pending" | "approved" | "rejected";
+  decision_note: string;
+  created_at: string;
+};
+export async function requestPunch(d: string, t: string, kind: PunchReqKind, reason: string) {
+  const { error } = await supabase.rpc("request_punch", { p_d: d, p_t: t, p_kind: kind, p_reason: reason });
+  if (error) throw error;
+}
+export async function getMyPunchRequests(): Promise<PunchRequest[]> {
+  const { data, error } = await supabase
+    .from("punch_requests")
+    .select("id,d,t,kind,reason,status,decision_note,created_at")
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) throw error;
+  return (data ?? []) as PunchRequest[];
+}
+export async function cancelPunchRequest(id: string) {
+  const { error } = await supabase.rpc("cancel_punch_request", { p_id: id });
+  if (error) throw error;
 }

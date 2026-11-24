@@ -48,6 +48,9 @@ export const KNOWN_KINDS = [
   "doc_expiry",
   "absent_nudge",
   "contract_new",
+  "reminder_out",
+  "punch_req_approved",
+  "punch_req_rejected",
 ] as const;
 
 /** Dates never break across lines (non-breaking hyphens inside YYYY-MM-DD). */
@@ -66,6 +69,9 @@ function localizeRaw(t: Tr, n: NotificationLike): { title: string; body: string 
   const join = (...p: (string | undefined)[]) => p.filter(Boolean).join(" · ");
   let m: RegExpMatchArray | null;
   if (n.kind === "test") return { title, body: t("notif.body_test") };
+  if ((m = b.match(/^انتهى دوامك الساعة (\d{1,2}:\d{2})$/))) return { title, body: t("notif.body_out", { t: m[1] ?? "" }) };
+  if (n.kind.startsWith("punch_req_") && (m = b.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(?: · (.+))?$/)))
+    return { title, body: join(t("notif.body_punch_req", { date: m[1] ?? "", t: m[2] ?? "" }), m[3]) };
   if ((m = b.match(/^بدأ دوامك الساعة (\d{1,2}:\d{2})\./))) return { title, body: t("notif.body_absent", { t: m[1] ?? "" }) };
   if ((m = b.match(/^الساعة (\d{1,2}:\d{2})(?: · (.+))?$/))) return { title, body: join(t("notif.body_shift", { t: m[1] ?? "" }), m[2]) };
   if ((m = b.match(new RegExp(`^(الإقامة|الشهادة الصحية) · ينتهي ${D} · (\\d+) يوم$`))))
@@ -96,8 +102,13 @@ function localizeRaw(t: Tr, n: NotificationLike): { title: string; body: string 
 
 /** Where tapping a notification should take the employee. */
 export function targetOf(kind: string): string {
+  if (kind === "reminder_out") return "/";
   if (kind === "schedule_published" || kind.startsWith("swap_") || kind.startsWith("reminder_")) return "/schedule";
-  if (kind === "contract_new") return "/contracts";
+  if (kind === "contract_new" || kind === "contract_signed") return "/contracts";
+  if (kind.startsWith("punch_req_")) return "/punch-request";
+  // Owner alerts open the admin site's matching page (the owner subscribes from the admin site).
+  if (kind === "owner_req") return "/leave";
+  if (kind === "absent_owner" || kind === "owner_daily") return "/insights";
   if (kind === "letter_ready") return "/documents";
   if (kind === "penalty") return "/penalties";
   if (kind === "payslip") return "/payslips";

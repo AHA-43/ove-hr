@@ -135,6 +135,8 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
       today: ctx.today ?? null,
       branch: ctx.branch,
       radius: ctx.radius,
+      // Branch point, only for a registered phone: lets the app say "you are in the branch" before the tap.
+      geo: ctx.cred_id && ctx.enabled && ctx.lat != null && ctx.lng != null ? { lat: ctx.lat, lng: ctx.lng } : null,
     });
   }
   if (!(await checkChallenge(env, body.challenge, uid))) return json({ error: "CHALLENGE" }, 400);

@@ -5,7 +5,7 @@ import { supabase } from "./supabase";
 export type PunchKind = "in" | "out" | "break_start" | "break_end";
 export type PunchWin = { state: "none" | "before" | "open" | "after"; opens?: string; closes?: string; before?: number; after?: number };
 export type PunchToday = { win?: PunchWin; d: string; next: "in" | "out" | "break_end" | "done"; can_break: boolean; break_since: string | null; punches: { kind: PunchKind; ts: string }[] };
-export type PunchStatus = { enabled: boolean; registered: boolean; cred_id: string | null; branch?: string; radius?: number; challenge: string; today: PunchToday | null };
+export type PunchStatus = { enabled: boolean; registered: boolean; cred_id: string | null; branch?: string; radius?: number; challenge: string; today: PunchToday | null; geo?: { lat: number; lng: number } | null };
 export class PunchError extends Error {
   constructor(public code: string, public info: Record<string, unknown> = {}) {
     super(code);
@@ -94,4 +94,34 @@ export async function punchNow(intent: "main" | "break" = "main") {
     lng: pos.coords.longitude,
     accuracy: pos.coords.accuracy,
   })) as { ok: boolean; ts: string; kind: PunchKind; dup: boolean; distance: number; today: PunchToday | null };
+}
+
+/** Distance from the branch right now (no punch): same tolerance as the server (GPS accuracy gives up to 50 m). */
+export type Where = { dist: number; acc: number; inside: boolean; weak: boolean };
+const metres = (a: number, b: number, c: number, d: number) => {
+  const R = 6371000, k = Math.PI / 180;
+  const x = Math.sin(((c - a) * k) / 2) ** 2 + Math.cos(a * k) * Math.cos(c * k) * Math.sin(((d - b) * k) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+};
+export function whereAmI(geo: { lat: number; lng: number }, radius: number): Promise<Where> {
+  return new Promise((ok, no) =>
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        const dist = Math.round(metres(p.coords.latitude, p.coords.longitude, geo.lat, geo.lng));
+        const acc = Math.round(p.coords.accuracy || 0);
+        ok({ dist, acc, weak: acc > 200, inside: acc <= 200 && dist - Math.min(acc, 50) <= radius });
+      },
+      (e) => no(new PunchError(e.code === 1 ? "LOCATION_DENIED" : "LOCATION")),
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
+    ),
+  );
+}
+/** True when the browser already allows location (so checking it shows no prompt). */
+export async function locationGranted() {
+  try {
+    const p = await (navigator.permissions?.query({ name: "geolocation" as PermissionName }) ?? Promise.resolve(null));
+    return p?.state === "granted";
+  } catch {
+    return false;
+  }
 }

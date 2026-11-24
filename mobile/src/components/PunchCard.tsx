@@ -6,7 +6,8 @@ import { Text } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { tr } from "@/lib/i18n";
 import { haptic, m, punchFeedback } from "@/lib/motion";
-import { PunchError, punchNow, punchStatus, punchSupported, registerPhone, type PunchKind, type PunchToday } from "@/lib/punch";
+import { router } from "expo-router";
+import { PunchError, locationGranted, punchNow, punchStatus, punchSupported, registerPhone, whereAmI, type PunchKind, type PunchToday, type Where } from "@/lib/punch";
 import { colors, radius, shadow, space } from "@/lib/theme";
 
 type Msg = { ok: boolean; text: string; kind?: PunchKind } | null;
@@ -62,6 +63,20 @@ const minsLeft = (closes: string) => {
     Date.UTC(+n.slice(0, 4), +n.slice(5, 7) - 1, +n.slice(8, 10), +n.slice(11, 13), +n.slice(14, 16))) / 60000);
 };
 
+/** Minutes worked today from the app punches: in → out (or now), minus the break (or the break so far). */
+const workedMins = (ps: PunchToday["punches"]) => {
+  const get = (k: PunchKind) => ps.find((p) => p.kind === k)?.ts;
+  const a = get("in");
+  if (!a) return null;
+  const toN = (ts: string) => Date.UTC(+ts.slice(0, 4), +ts.slice(5, 7) - 1, +ts.slice(8, 10), +ts.slice(11, 13), +ts.slice(14, 16)) / 60000;
+  const now = nowRiyadh();
+  const end = get("out") ?? now;
+  let w = toN(end) - toN(a);
+  const bs = get("break_start");
+  if (bs) w -= toN(get("break_end") ?? (get("out") ?? now)) - toN(bs);
+  return Math.max(0, Math.round(w));
+};
+
 /** The day's punches as readable chips: in · break a–b · out. */
 function Timeline({ punches }: { punches: PunchToday["punches"] }) {
   const get = (k: PunchKind) => punches.find((p) => p.kind === k)?.ts;
@@ -115,14 +130,15 @@ function Toast({ title, text, onClose }: { title: string; text: string; onClose:
 /** Home: one smart punch button (in → out, or end of break), a small break button, and a clear confirmation. */
 export function PunchCard() {
   const { profile } = useAuth();
-  const [st, setSt] = useState<{ enabled: boolean; registered: boolean; today: PunchToday | null } | null>(null);
+  const [st, setSt] = useState<{ enabled: boolean; registered: boolean; today: PunchToday | null; geo?: { lat: number; lng: number } | null; radius?: number } | null>(null);
+  const [where, setWhere] = useState<Where | "denied" | "checking" | null>(null);
   const [busy, setBusy] = useState<"" | "main" | "break" | "setup">("");
   const [msg, setMsg] = useState<Msg>(null);
   const [, tick] = useState(0);
   const load = useCallback(() => {
     if (!punchSupported()) return;
     punchStatus()
-      .then((s) => setSt({ enabled: s.enabled, registered: s.registered, today: s.today }))
+      .then((s) => setSt({ enabled: s.enabled, registered: s.registered, today: s.today, geo: s.geo ?? null, radius: s.radius }))
       .catch(() => setSt(null));
   }, []);
   useEffect(load, [load]);
@@ -131,6 +147,30 @@ export function PunchCard() {
     const t = setInterval(() => tick((n) => n + 1), 30_000);
     return () => clearInterval(t);
   }, []);
+  // "Am I in the branch?" before tapping: checked quietly when location is already allowed, refreshed every minute.
+  const checkWhere = useCallback(
+    (quiet: boolean) => {
+      const g = st?.geo;
+      if (!g) return;
+      if (!quiet) setWhere("checking");
+      whereAmI(g, st?.radius || 100)
+        .then(setWhere)
+        .catch((e) => setWhere(e instanceof PunchError && e.code === "LOCATION_DENIED" ? "denied" : null));
+    },
+    [st?.geo, st?.radius],
+  );
+  useEffect(() => {
+    // When there is nothing to punch the line is not shown, so a stale value does no harm.
+    if (!st?.enabled || !st.registered || !st.geo || st.today?.next === "done") return;
+    let alive = true;
+    const quiet = () => locationGranted().then((ok) => ok && alive && checkWhere(true));
+    quiet();
+    const t = setInterval(quiet, 60_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [st?.enabled, st?.registered, st?.geo, st?.today?.next, checkWhere]);
   if (!st?.enabled) return null;
   const today = st.today;
   const next = today?.next ?? "in";
@@ -233,6 +273,31 @@ export function PunchCard() {
         </Pressable>
       )}
 
+      {st.registered && !locked && next !== "done" && st.geo ? (
+        where && typeof where === "object" ? (
+          <View style={styles.locRow} accessibilityLiveRegion="polite">
+            <Ionicons name={where.inside ? "location" : "navigate-outline"} size={16} color={where.inside ? colors.success : colors.warning} />
+            <Text weight="medium" style={{ flex: 1, fontSize: 13, color: where.inside ? colors.success : colors.warning }}>
+              {where.inside ? tr("pu.loc_in") : where.weak ? tr("pu.loc_weak") : tr("pu.loc_out", { d: String(where.dist), r: String(st.radius || 100) })}
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr("pu.loc_check")} onPress={() => checkWhere(false)} hitSlop={10}>
+              <Ionicons name="refresh" size={16} color={colors.muted} />
+            </Pressable>
+          </View>
+        ) : where === "checking" ? (
+          <Text style={[styles.locText, { color: colors.muted }]}>{tr("pu.loc_checking")}</Text>
+        ) : where === "denied" ? (
+          <Text style={[styles.locText, { color: colors.warning }]}>{tr("pu.e_loc_denied")}</Text>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => checkWhere(false)} style={styles.locRow}>
+            <Ionicons name="location-outline" size={16} color={colors.primary} />
+            <Text weight="medium" style={{ fontSize: 13, color: colors.primary }}>
+              {tr("pu.loc_check")}
+            </Text>
+          </Pressable>
+        )
+      ) : null}
+
       {st.registered && !locked && today?.win?.closes && next !== "done" && minsLeft(today.win.closes) <= 90 ? (
         <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center", marginTop: space(2) }}>{tr("pu.win_until", { t: hm(today.win.closes) })}</Text>
       ) : null}
@@ -257,6 +322,19 @@ export function PunchCard() {
       ) : null}
 
       {today?.punches?.length ? <Timeline punches={today.punches} /> : null}
+      {today?.punches?.length && workedMins(today.punches) !== null ? (
+        <Text style={[styles.locText, { color: colors.muted, textAlign: "auto" }]}>
+          {tr("pu.worked", { h: String(Math.floor(workedMins(today.punches)! / 60)), m: String(workedMins(today.punches)! % 60) })}
+        </Text>
+      ) : null}
+      {st.registered ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push("/punch-request")} style={styles.manual} hitSlop={6}>
+          <Ionicons name="help-circle-outline" size={16} color={colors.primary} />
+          <Text weight="medium" style={{ fontSize: 13, color: colors.primary }}>
+            {tr("pu.manual_link")}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -269,5 +347,8 @@ const styles = StyleSheet.create({
   breakBar: { flexDirection: "row", alignItems: "center", gap: space(2), backgroundColor: colors.warningBg, borderRadius: radius.md, padding: space(3), marginBottom: space(2) },
   msg: { flexDirection: "row", alignItems: "center", gap: space(2), borderRadius: radius.md, padding: space(3), marginTop: space(2) },
   tl: { flexDirection: "row", flexWrap: "wrap", gap: space(2), marginTop: space(2) },
+  locRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: space(2), paddingHorizontal: 2 },
+  locText: { fontSize: 13, marginTop: space(2), textAlign: "center" },
+  manual: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: space(3), alignSelf: "center", paddingVertical: 4 },
   chip: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: colors.border },
 });
