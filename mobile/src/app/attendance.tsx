@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { Card, Empty, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
-import { getAttendance, getDetails, getLeaves, getRoster, noteLabel } from "@/lib/api";
+import { getAttendance, getDetails, getLeaves, getMyAppPunches, getRoster, noteLabel, type AppPunchRow } from "@/lib/api";
 import { analyzeDay, fmtMins, hhmm, type DayAttendance } from "@/lib/attendance";
 import { arrow, tr, useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
@@ -22,11 +22,12 @@ export default function Attendance() {
 
   const [pick, setPick] = useState<string | null>(null);
   const { data, error, loading, refreshing, refresh, retry } = useAsync(async () => {
-    const [recs, roster, details, leaves] = await Promise.all([
+    const [recs, roster, details, leaves, appPunches] = await Promise.all([
       getAttendance(from, to),
       getRoster(from, to),
       getDetails(),
       getLeaves(from, to).catch(() => []),
+      getMyAppPunches(from, to).catch(() => [] as AppPunchRow[]),
     ]);
     if (!profile) return null;
     const grace = details?.grace ?? 15;
@@ -35,7 +36,11 @@ export default function Attendance() {
     const cells: Record<string, Cell | null> = {};
     for (const d of days) cells[d] = cellOf(profile, d, roster, leaves);
     const list = Object.values(byDay).sort((a, b) => (a.d < b.d ? 1 : -1));
-    return { byDay, cells, list };
+    const raw: Record<string, string[]> = {};
+    for (const r of recs) raw[r.d] = [...(r.punches || [])].sort();
+    const app: Record<string, AppPunchRow[]> = {};
+    for (const a of appPunches) (app[a.d] ??= []).push(a);
+    return { byDay, cells, list, raw, app };
   }, [from, to, profile]);
 
   const sum = (data?.list || []).reduce(
@@ -76,7 +81,7 @@ export default function Attendance() {
       ) : (
         <>
           <Calendar days={days} data={data} sel={pick} onSel={setPick} />
-          {pick ? <DayDetail key={pick} d={pick} x={data.byDay[pick]} cell={data.cells[pick]} /> : null}
+          {pick ? <DayDetail key={pick} d={pick} x={data.byDay[pick]} cell={data.cells[pick]} raw={data.raw[pick] || []} app={data.app[pick] || []} /> : null}
           <View style={styles.stats}>
             <Stat n={String(sum.days)} label={tr("att.days")} />
             <Stat n={String(sum.lateDays)} label={tr("att.late_days")} warn={sum.lateDays > 0} />
@@ -198,7 +203,7 @@ function Box({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function DayDetail({ d, x, cell }: { d: string; x?: DayAttendance; cell: Cell | null }) {
+function DayDetail({ d, x, cell, raw, app }: { d: string; x?: DayAttendance; cell: Cell | null; raw: string[]; app: AppPunchRow[] }) {
   const k = kindOf(d, x, cell);
   const shift = x?.shift ?? (cell?.t === "shift" ? { in: cell.in, out: cell.out } : null);
   const big = (v: string, c: string = colors.text) => (
@@ -243,6 +248,7 @@ function DayDetail({ d, x, cell }: { d: string; x?: DayAttendance; cell: Cell | 
               {big(x && (x.over || x.early) ? fmtMins(x.over + x.early) : "—", x && (x.over || x.early) ? colors.danger : colors.text)}
             </Box>
           </View>
+          <PunchList raw={raw} app={app} />
           {x ? (
             <Row style={{ flexWrap: "wrap", marginTop: space(2) }}>
               {x.over > 0 ? <Pill text={tr("att.late", { x: fmtMins(x.over) })} warn /> : null}
@@ -258,6 +264,67 @@ function DayDetail({ d, x, cell }: { d: string; x?: DayAttendance; cell: Cell | 
         </>
       )}
     </Card>
+  );
+}
+
+const KIND_COLOR = { in: "#2F7A52", out: "#D9822B", break_start: "#B9862C", break_end: "#B9862C" } as const;
+const KIND_KEY = { in: "pu.tl_in", out: "pu.tl_out", break_start: "att.k_bs", break_end: "att.k_be" } as const;
+
+/** Every punch of the day: time, type, where it came from, and (for app punches) whether it was inside the branch range. */
+function PunchList({ raw, app }: { raw: string[]; app: AppPunchRow[] }) {
+  if (!raw.length) return null;
+  const byTs = new Map(app.map((a) => [a.local_ts.slice(0, 16), a]));
+  const rows = raw.map((ts, i) => {
+    const a = byTs.get(ts.slice(0, 16));
+    const kind = a?.kind ?? (i === 0 ? "in" : i === raw.length - 1 ? "out" : "break_start");
+    return { ts, a, kind: kind as keyof typeof KIND_COLOR };
+  });
+  return (
+    <View style={{ marginTop: space(3) }}>
+      <Text weight="bold" style={{ marginBottom: space(2) }}>
+        {tr("att.punches_title", { n: rows.length })}
+      </Text>
+      {rows.map(({ ts, a, kind }, i) => (
+        <View key={ts + i} style={styles.pRow}>
+          <View style={{ alignItems: "center" }}>
+            <View style={[styles.dot, { backgroundColor: KIND_COLOR[kind] }]} />
+            {i < rows.length - 1 ? <View style={styles.line} /> : null}
+          </View>
+          <View style={{ flex: 1, paddingBottom: space(3) }}>
+            <Row style={{ gap: space(2), flexWrap: "wrap" }}>
+              <Text weight="bold" style={{ fontSize: 17 }}>
+                {hhmm(new Date(ts))}
+              </Text>
+              <View style={[styles.pTag, { backgroundColor: KIND_COLOR[kind] + "22" }]}>
+                <Text weight="bold" style={{ fontSize: 12, color: KIND_COLOR[kind] }}>
+                  {tr(KIND_KEY[kind])}
+                </Text>
+              </View>
+              <View style={[styles.pTag, { backgroundColor: colors.surfaceAlt }]}>
+                <Ionicons name={a ? "phone-portrait-outline" : "finger-print"} size={12} color={colors.muted} />
+                <Text style={{ fontSize: 12, color: colors.muted }}>{tr(a ? "att.src_app" : "att.src_device")}</Text>
+              </View>
+            </Row>
+            {a && a.distance != null ? (
+              <Row style={{ gap: 6, marginTop: 4, flexWrap: "wrap" }}>
+                <Ionicons name="location" size={14} color={a.distance <= a.radius ? colors.success : colors.danger} />
+                <Text style={{ fontSize: 13, color: a.distance <= a.radius ? colors.success : colors.danger }}>
+                  {tr(a.distance <= a.radius ? "att.in_range" : "att.out_range", { d: Math.round(a.distance) })}
+                </Text>
+                {a.lat != null && a.lng != null ? (
+                  <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`https://maps.google.com/?q=${a.lat},${a.lng}`)}>
+                    <Text weight="medium" style={{ fontSize: 13, color: colors.info, textDecorationLine: "underline" }}>
+                      {tr("att.show_map")}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </Row>
+            ) : null}
+            {a?.device ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>{tr("att.phone", { d: a.device })}</Text> : null}
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -317,6 +384,10 @@ function Pill({ text, warn, ok }: { text: string; warn?: boolean; ok?: boolean }
 }
 
 const styles = StyleSheet.create({
+  pRow: { flexDirection: "row", gap: space(3) },
+  dot: { width: 14, height: 14, borderRadius: 7, marginTop: 5 },
+  line: { width: 2, flex: 1, backgroundColor: colors.border, marginTop: 2 },
+  pTag: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   week: { flexDirection: "row", marginBottom: space(1) },
   wd: { width: `${100 / 7}%`, textAlign: "center", color: colors.muted, fontSize: 11 },
   grid: { flexDirection: "row", flexWrap: "wrap" },

@@ -101,6 +101,15 @@ const metres = (a: number, b: number, c: number, d: number) => {
   return 2 * R * Math.asin(Math.sqrt(x));
 };
 
+/** "iPhone · iOS 26.0" / "Android 14 · SM-S918B" from the User-Agent (kept short; shown to HR and to the employee). */
+export function deviceLabel(ua: string) {
+  const ios = ua.match(/iPhone|iPad/);
+  if (ios) return `${ios[0]} · iOS ${(ua.match(/OS (\d+)[_.](\d+)/) || []).slice(1, 3).join(".") || ""}`.trim();
+  const a = ua.match(/Android (\d+(?:\.\d+)?)/);
+  if (a) return `Android ${a[1]}${ua.match(/;\s*([^;)]+?)\s+Build/)?.[1] ? " · " + ua.match(/;\s*([^;)]+?)\s+Build/)![1] : ""}`;
+  return ua.slice(0, 60);
+}
+
 export async function handlePunch(req: Request, env: PunchEnv, path: string): Promise<Response> {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const origin = new URL(req.url).origin;
@@ -182,6 +191,7 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
     const intent = body.intent === "break" ? "break" : "main";
     const res = await rpc<{ ok: boolean; ts?: string; dup?: boolean; kind?: string; error?: string; today?: Today }>(env, "punch_record", {
       p_intent: intent,
+      p_device: deviceLabel(String(req.headers.get("user-agent") || "")),
       p_uid: uid,
       p_ok: !reason,
       p_reason: reason,

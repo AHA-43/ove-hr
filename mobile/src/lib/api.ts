@@ -523,3 +523,7 @@ export const getAssets = () => rpc<MyAsset[]>("my_assets").then((r) => r || []);
 export type BranchLeave = { name: string; from_d: string; to_d: string; pending: boolean };
 export const getBranchLeaves = (from: string, to: string) =>
   rpc<BranchLeave[]>("branch_leaves", { p_from: from, p_to: to }).then((r) => r || []);
+
+// ---------- App punch details (026) ----------
+export type AppPunchRow = { d: string; local_ts: string; kind: "in" | "out" | "break_start" | "break_end" | null; distance: number | null; accuracy: number | null; lat: number | null; lng: number | null; radius: number; device: string };
+export const getMyAppPunches = (from: string, to: string) => rpc<AppPunchRow[]>("my_app_punches", { p_from: from, p_to: to }).then((r) => r || []);

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { tr } from "@/lib/i18n";
@@ -67,6 +68,34 @@ function Timeline({ punches }: { punches: PunchToday["punches"] }) {
     </View>
   );
 };
+
+/** Green banner at the top of the screen right after a successful punch (closes by itself). */
+function Toast({ title, text, onClose }: { title: string; text: string; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  useEffect(() => {
+    const t = setTimeout(onClose, 6500);
+    return () => clearTimeout(t);
+  }, [onClose, text]);
+  return (
+    <View
+      {...m("sheet")}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="assertive"
+      style={[styles.toast, { top: insets.top + 8 }, Platform.OS === "web" ? ({ position: "fixed" } as object) : null]}
+    >
+      <Ionicons name="checkmark-circle" size={26} color={colors.success} />
+      <View style={{ flex: 1 }}>
+        <Text weight="bold" style={{ color: colors.success, fontSize: 17 }}>
+          {title}
+        </Text>
+        <Text style={{ color: colors.success, fontSize: 14 }}>{text}</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr("common.dismiss")} onPress={onClose} hitSlop={12}>
+        <Ionicons name="close" size={20} color={colors.success} />
+      </Pressable>
+    </View>
+  );
+}
 
 /** Home: one smart punch button (in → out, or end of break), a small break button, and a clear confirmation. */
 export function PunchCard() {
@@ -181,10 +210,11 @@ export function PunchCard() {
         </Pressable>
       ) : null}
 
-      {msg ? (
-        <View {...m("sheet")} style={[styles.msg, { backgroundColor: msg.ok ? colors.successBg : colors.dangerBg }]} accessibilityLiveRegion="polite" accessibilityRole="alert">
-          <Ionicons name={msg.ok ? "checkmark-circle" : "alert-circle"} size={msg.ok ? 24 : 20} color={msg.ok ? colors.success : colors.danger} />
-          <Text weight={msg.ok ? "bold" : "medium"} style={{ flex: 1, color: msg.ok ? colors.success : colors.danger, fontSize: msg.ok ? 16 : 14 }}>
+      {msg?.ok ? <Toast title={tr("pu.toast_title")} text={msg.text} onClose={() => setMsg(null)} /> : null}
+      {msg && !msg.ok ? (
+        <View {...m("sheet")} style={[styles.msg, { backgroundColor: colors.dangerBg }]} accessibilityLiveRegion="polite" accessibilityRole="alert">
+          <Ionicons name="alert-circle" size={20} color={colors.danger} />
+          <Text weight="medium" style={{ flex: 1, color: colors.danger, fontSize: 14 }}>
             {msg.text}
           </Text>
         </View>
@@ -197,6 +227,7 @@ export function PunchCard() {
 
 const styles = StyleSheet.create({
   card: { marginBottom: space(4) },
+  toast: { position: "absolute", left: 12, right: 12, zIndex: 100, flexDirection: "row", alignItems: "center", gap: space(3), backgroundColor: "#EAFBF1", borderColor: colors.success, borderWidth: 1.5, borderRadius: radius.md, padding: space(3), ...shadow.lg },
   btn: { flexDirection: "row", alignItems: "center", gap: space(3), borderRadius: radius.lg, padding: space(4), ...shadow.md },
   breakBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(2), marginTop: space(2), paddingVertical: 12, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.surface },
   breakBar: { flexDirection: "row", alignItems: "center", gap: space(2), backgroundColor: colors.warningBg, borderRadius: radius.md, padding: space(3), marginBottom: space(2) },
