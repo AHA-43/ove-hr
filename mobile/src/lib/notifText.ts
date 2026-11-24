@@ -107,7 +107,7 @@ export function targetOf(kind: string): string {
   if (kind === "contract_new" || kind === "contract_signed") return "/contracts";
   if (kind.startsWith("punch_req_")) return "/punch-request";
   // Owner alerts open the admin site's matching page (the owner subscribes from the admin site).
-  if (kind === "owner_req") return "/leave";
+  if (kind === "owner_req") return "/inbox";
   if (kind === "absent_owner" || kind === "owner_daily") return "/insights";
   if (kind === "letter_ready") return "/documents";
   if (kind === "penalty") return "/penalties";
