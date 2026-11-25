@@ -37,6 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:9px 4px;bord
 tr.t td{font-weight:700;border-bottom:2px solid #2B4A2B}tr.d td.n{color:#B3402F}
 .net{margin-top:20px;background:#F4F1E8;border:2px solid #2B4A2B;border-radius:14px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
 .net b{font-size:26px;color:#2B4A2B}.foot{margin-top:28px;font-size:11px;color:#687262;display:flex;justify-content:space-between;border-top:1px solid #EEEBDF;padding-top:10px}
+.adj{margin-top:16px;background:#FFF4DE;border:1px solid #F0DCAE;border-radius:12px;padding:10px 14px;font-size:13px}.adj b{display:block;margin-bottom:2px}.adj span{color:#687262}
 .dots{display:flex;gap:5px}.dots i{width:7px;height:7px;border-radius:50%;background:#A9B78A;display:block}
 .bar{position:fixed;bottom:0;left:0;right:0;padding:12px;background:#fff;box-shadow:0 -4px 18px rgba(0,0,0,.08);display:flex;gap:8px}
 .bar button{flex:1;padding:14px;border-radius:12px;border:0;font:inherit;font-weight:700;background:#2B4A2B;color:#fff}.bar button+button{background:#E5ECDD;color:#2B4A2B}
@@ -52,6 +53,7 @@ ${who.branch ? `<div><span>${esc(tr("pdf.branch"))}</span>${esc(who.branch)}</di
 </div>
 <h3>${esc(tr("pay.earnings"))}</h3><table>${earn.map(([k, v]) => row(k, money(v))).join("")}${row(tr("pay.gross"), money(p.gross), "t")}</table>
 ${ded.length ? `<h3>${esc(tr("pay.deductions"))}</h3><table>${ded.map(([k, v]) => row(k, "− " + money(v), "d")).join("")}</table>` : ""}
+${p.adjusted ? `<div class="adj"><b>${esc(tr("pay.adj_title"))}</b><span>${esc(p.note ? tr("pay.adj_note", { note: p.note }) : tr("pay.adj_hint"))}</span></div>` : ""}
 <div class="net"><span>${esc(tr("pay.net"))} (${esc(tr("pdf.sar"))})</span><b>${money(p.net)}</b></div>
 <div class="foot"><span>OVE Café · ${esc(tr("pdf.note"))}</span><span class="dots"><i></i><i></i><i></i></span></div>
 </div><div class="bar"><button onclick="print()">${esc(tr("pdf.save"))}</button><button onclick="history.length>1?history.back():close()">${esc(tr("pdf.close"))}</button></div>

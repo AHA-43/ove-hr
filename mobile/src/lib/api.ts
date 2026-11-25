@@ -350,7 +350,9 @@ export type Payslip = {
   advance: number;
   penalties: number;
   gosi: number; // social insurance (details.gosi)
-  other_ded: number; // deductions imported from Foodics (details.ded)
+  other_ded: number; // other deductions: imported from Foodics (details.ded) + manual (details.other_ded)
+  adjusted: boolean; // owner edited this slip by hand
+  note: string; // owner's reason, if any
   net: number;
 };
 export async function getPayslips(): Promise<Payslip[]> {
@@ -368,7 +370,10 @@ export async function getPayslips(): Promise<Payslip[]> {
     advance: Number(r.advance),
     penalties: Number(r.penalties),
     gosi: Number((r.details as { gosi?: number } | null)?.gosi ?? 0),
-    other_ded: Number((r.details as { ded?: number } | null)?.ded ?? 0),
+    other_ded:
+      Number((r.details as { ded?: number } | null)?.ded ?? 0) + Number((r.details as { other_ded?: number } | null)?.other_ded ?? 0),
+    adjusted: !!(r.details as { adjusted?: boolean } | null)?.adjusted,
+    note: String((r.details as { note?: string } | null)?.note ?? ""),
     net: Number(r.net),
   }));
 }

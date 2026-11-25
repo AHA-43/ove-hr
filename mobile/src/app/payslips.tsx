@@ -86,6 +86,19 @@ function Slip({ p, open, onToggle }: { p: Payslip; open: boolean; onToggle: () =
               ))}
             </>
           ) : null}
+          {p.adjusted ? (
+            <View style={styles.adj}>
+              <View style={styles.adjIcon}>
+                <Ionicons name="create-outline" size={18} color={colors.accent} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text weight="bold" style={{ color: colors.text }}>
+                  {tr("pay.adj_title")}
+                </Text>
+                <Text style={{ color: colors.muted, fontSize: 13 }}>{p.note ? tr("pay.adj_note", { note: p.note }) : tr("pay.adj_hint")}</Text>
+              </View>
+            </View>
+          ) : null}
           {Platform.OS === "web" ? <PdfButton p={p} /> : null}
           <View style={styles.net}>
             <Text weight="bold" style={{ color: "#fff" }}>
@@ -136,6 +149,8 @@ const styles = StyleSheet.create({
   icon: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
   body: { paddingHorizontal: space(4), paddingBottom: space(4), borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space(3) },
   group: { fontSize: 13, color: colors.accent, marginBottom: space(1) },
+  adj: { flexDirection: "row", alignItems: "center", gap: space(3), marginTop: space(3), padding: space(3), borderRadius: 14, backgroundColor: "#fff4de", borderWidth: 1, borderColor: "#f0dcae" },
+  adjIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#fbe6b8", alignItems: "center", justifyContent: "center" },
   line: { justifyContent: "space-between", paddingVertical: space(2) },
   net: {
     marginTop: space(3),
