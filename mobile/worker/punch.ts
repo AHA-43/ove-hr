@@ -5,9 +5,9 @@
 // POST /api/punch            → verify passkey signature + location, then record the punch
 //
 // Two ways to bind a phone (both ES256 / P-256, one phone per employee, reset by HR):
-//   • "device" (default for new phones): a non-extractable key made by the browser and kept on the phone. No fingerprint or
+//   • "device" (only for phones already linked this way; new phones use the passkey): a non-extractable key made by the browser and kept on the phone. No fingerprint or
 //     face prompt: each punch is signed silently, and the server checks the signature and that the phone is inside the branch.
-//   • "passkey" (WebAuthn, phone biometrics): kept for phones that were already linked this way.
+//   • "passkey" (WebAuthn, phone biometrics): the default for every new phone.
 
 export interface PunchEnv {
   SUPABASE_URL: string;
@@ -100,6 +100,8 @@ function derToRaw(der: Uint8Array) {
 }
 
 const isDeviceKey = (credId: string) => credId.startsWith("dev:");
+/** How a NEW phone links itself: "passkey" = Face ID / fingerprint prompt (the original way); "device" = hidden per-phone key. */
+const NEW_REGISTRATION_MODE: "passkey" | "device" = "passkey";
 const spki = (b64: string) => crypto.subtle.importKey("spki", unb64u(b64), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
 /** A browser-made signature (WebCrypto gives raw r||s, 64 bytes) over `msg`. */
 async function verifyRaw(publicKey: string, signature: string, msg: string) {
@@ -148,7 +150,8 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
       enabled: !!ctx.enabled && ctx.lat != null,
       registered: !!ctx.cred_id,
       cred_id: ctx.cred_id || null,
-      mode: ctx.cred_id && !isDeviceKey(ctx.cred_id) ? "passkey" : "device",
+      // A phone that already has a hidden device key keeps it; every new registration asks for Face ID / fingerprint.
+      mode: ctx.cred_id && isDeviceKey(ctx.cred_id) ? "device" : NEW_REGISTRATION_MODE,
       today: ctx.today ?? null,
       branch: ctx.branch,
       radius: ctx.radius,
@@ -161,6 +164,7 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
   if (path === "/api/punch/register") {
     if (ctx.cred_id) return json({ error: "ALREADY_REGISTERED" }, 409);
     if (body.mode === "device") {
+      if (NEW_REGISTRATION_MODE !== "device") return json({ error: "MODE" }, 400);
       const credId = String(body.credId || "");
       if (!/^dev:[A-Za-z0-9_-]{16,64}$/.test(credId)) return json({ error: "KEY" }, 400);
       try {
