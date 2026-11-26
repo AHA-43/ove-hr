@@ -22,7 +22,7 @@ import {
   type Announcement,
 } from "@/lib/api";
 import { AnnouncementsCard } from "@/components/Announcements";
-import { arrow, getLang, tr } from "@/lib/i18n";
+import { arrow, getLang, isRtl, tr } from "@/lib/i18n";
 import { pickGreeting } from "@/lib/greetings";
 import { alertsOf, toneOf } from "@/lib/documents";
 import { useAuth } from "@/lib/auth";
@@ -70,6 +70,13 @@ function dur(ms: number) {
   return tr("unit.hour_min", { h, m });
 }
 
+const hoursOf = (a: string, b: string) => {
+  const m = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  let d = m(b) - m(a);
+  if (d <= 0) d += 1440;
+  const h = d / 60;
+  return Number.isInteger(h) ? String(h) : h.toFixed(1);
+};
 const isAM = (c: Cell) => +c.in.slice(0, 2) >= 4 && +c.in.slice(0, 2) < 12;
 
 export default function Home() {
@@ -364,14 +371,7 @@ function Ticket({ yesterday, today: td, now }: { yesterday: { d: string; cell: C
         <View style={[styles.notch, { marginEnd: -11 }]} />
       </View>
 
-      <View style={styles.progress}>
-        <LinearGradient
-          colors={live ? ["#5E8B4E", colors.primary] : done ? [colors.border, colors.border] : [colors.sand, colors.sand]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={{ width: `${Math.max(pct, live ? 0.04 : done ? 1 : 0) * 100}%`, height: "100%", borderRadius: 4 }}
-        />
-      </View>
+      <DayTrack s={s} e={e} now={now} live={live} done={done} />
       <View style={[styles.rowBetween, { marginTop: space(2) }]}>
         <Text weight="medium" style={{ color: live ? colors.success : colors.text, fontSize: 14, flexShrink: 1 }}>
           {line}
@@ -383,6 +383,32 @@ function Ticket({ yesterday, today: td, now }: { yesterday: { d: string; cell: C
         ) : null}
       </View>
       {cell.note ? <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>{noteLabel(cell.note)}</Text> : null}
+    </View>
+  );
+}
+
+/** The whole day as a strip (midnight to midnight) with the shift painted on it and a marker for "now". */
+function DayTrack({ s, e, now, live, done }: { s: Date; e: Date; now: Date; live: boolean; done: boolean }) {
+  const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const pos = (t: number) => Math.min(100, Math.max(0, ((t - day0) / 86_400_000) * 100));
+  const l = pos(s.getTime()), r = pos(e.getTime());
+  const nowAt = pos(now.getTime());
+  const tone = done ? colors.accent : live ? colors.primary : colors.gold;
+  const side = (v: number) => (isRtl() ? { right: `${v}%` } : { left: `${v}%` }) as object; // midnight is at the reading start
+  const lab = (h: number) => t12(`${String(h % 24).padStart(2, "0")}:00`).replace(":00", "");
+  return (
+    <View>
+      <View style={styles.dayTrack}>
+        <View style={[{ position: "absolute", top: 0, bottom: 0, width: `${Math.max(r - l, 2)}%`, backgroundColor: tone, borderRadius: 7, opacity: done ? 0.55 : 1 }, side(l)]} />
+        <View style={[styles.nowMark, side(Math.min(98, Math.max(0, nowAt - 0.5)))]} />
+      </View>
+      <View style={styles.rowBetween}>
+        {[0, 6, 12, 18, 24].map((h) => (
+          <Text key={h} style={{ fontSize: 10.5, color: colors.muted }}>
+            {lab(h)}
+          </Text>
+        ))}
+      </View>
     </View>
   );
 }
@@ -439,6 +465,9 @@ function Week({ cells, sel, onSel }: { cells: { d: string; cell: Cell | null }[]
                 {parse(d).getDate()}
               </Text>
               <Ionicons name={ic} size={14} color={icColor} />
+              <Text style={{ fontSize: 10.5, marginTop: 2, color: on ? "rgba(255,255,255,0.8)" : colors.muted }}>
+                {cell?.t === "shift" ? `${hoursOf(cell.in, cell.out)}${tr("sch.h")}` : " "}
+              </Text>
             </Pressable>
           );
         })}
@@ -539,6 +568,8 @@ const styles = StyleSheet.create({
     marginBottom: space(3),
     ...shadow.lg,
   },
+  dayTrack: { height: 12, borderRadius: 8, backgroundColor: colors.surfaceAlt, marginTop: space(1), marginBottom: 4, overflow: "visible" },
+  nowMark: { position: "absolute", top: -5, width: 4, height: 22, borderRadius: 3, backgroundColor: colors.gold },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space(2) },
   chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   timeLabel: { color: colors.muted, fontSize: 12 },
@@ -562,7 +593,6 @@ const styles = StyleSheet.create({
   perf: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginVertical: space(4), marginHorizontal: -space(5) },
   notch: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.bg },
   perfDot: { width: 6, height: 2, borderRadius: 1, backgroundColor: colors.border },
-  progress: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: "hidden" },
   day: { flex: 1, alignItems: "center", paddingVertical: space(2), borderRadius: radius.md, minHeight: 72 },
   dayOn: { backgroundColor: colors.primary, ...shadow.glow },
   dayToday: { backgroundColor: colors.primarySoft },

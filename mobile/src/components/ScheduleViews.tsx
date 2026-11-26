@@ -4,7 +4,7 @@ import { branchName } from "@/lib/branch";
 import { Card, Text } from "@/components/ui";
 import { noteLabel } from "@/lib/api";
 import { dayName, dayShortNames, parse, t12, today } from "@/lib/dates";
-import { arrow, tr } from "@/lib/i18n";
+import { arrow, isRtl, tr } from "@/lib/i18n";
 import type { Cell } from "@/lib/schedule";
 import { colors, radius, shadow, space } from "@/lib/theme";
 
@@ -141,7 +141,9 @@ export function DayRow({ d, cell, onPress, selected }: { d: string; cell: Cell |
 /** 24-hour strip with the shift painted on it (overnight shifts wrap around midnight). */
 function Track({ a, b, color }: { a: string; b: string; color: string }) {
   const s = (mins(a) / 1440) * 100, e = (mins(b) / 1440) * 100;
-  const seg = (l: number, w: number) => <View style={{ position: "absolute", start: `${l}%`, width: `${Math.max(w, 2)}%`, top: 0, bottom: 0, backgroundColor: color, borderRadius: 6 }} />;
+  const seg = (l: number, w: number) => (
+    <View style={[{ position: "absolute", width: `${Math.max(w, 2)}%`, top: 0, bottom: 0, backgroundColor: color, borderRadius: 6 }, (isRtl() ? { right: `${l}%` } : { left: `${l}%` }) as object]} />
+  );
   return (
     <View style={styles.trackBase}>
       {e > s ? seg(s, e - s) : (
