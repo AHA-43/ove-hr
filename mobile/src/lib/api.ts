@@ -378,6 +378,13 @@ export async function getPayslips(): Promise<Payslip[]> {
   }));
 }
 
+// ---------- Own branch location (035) ----------
+export type BranchGeo = { branch: string; lat: number; lng: number };
+export async function getMyBranchGeo(): Promise<BranchGeo | null> {
+  const r = await rpc<BranchGeo[]>("my_branch_geo");
+  return r && r[0] ? { branch: r[0].branch, lat: Number(r[0].lat), lng: Number(r[0].lng) } : null;
+}
+
 // ---------- Documents (016) ----------
 export type DocKind = "iqama" | "passport" | "contract" | "health" | "letter" | "other";
 export type MyDocument = {

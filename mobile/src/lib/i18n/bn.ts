@@ -567,6 +567,7 @@ export const bn: Record<Key, string> = {
   "pay.adj_note": "কারণ: {note}",
   "prof.btn_help": "ব্যবহার নির্দেশিকা",
   "tabs.unlinked_phone": "আপনার ফোন নম্বর {phone} প্রোফাইলের নম্বরের সাথে মেলে না। এই নম্বরটি মানবসম্পদ বিভাগকে জানান যাতে তারা আপনার অ্যাকাউন্টে যুক্ত করে, তারপর \"আবার যাচাই করুন\" চাপুন।",
+  "home.open_branch": "মানচিত্রে {branch} খুলুন",
   "prof.title": "আমার প্রোফাইল",
   "prof.position": "পদবি",
   "prof.branch": "শাখা",

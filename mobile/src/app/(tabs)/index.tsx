@@ -14,6 +14,7 @@ import {
   getDetails,
   getLeaveRequests,
   getLeaves,
+  getMyBranchGeo,
   getNotifications,
   getRoster,
   isBranchManager,
@@ -101,6 +102,7 @@ export default function Home() {
     };
   }, [profile]);
 
+  const geo = useAsync(() => getMyBranchGeo().catch(() => null));
   const pc = usePullCup(refresh, refreshing);
   const first = profile?.name.split(" ")[0] ?? "";
   const initial = profile?.name.trim().charAt(0) ?? "";
@@ -159,12 +161,23 @@ export default function Home() {
               {hello}
             </Text>
             {profile?.branch ? (
-              <View style={styles.branchChip}>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={tr("home.open_branch", { branch: branchName(profile.branch) })}
+                disabled={!geo.data}
+                onPress={() => {
+                  // Opens the branch in Maps with directions from where the employee is.
+                  if (geo.data && typeof window !== "undefined")
+                    window.open(`https://www.google.com/maps/dir/?api=1&destination=${geo.data.lat},${geo.data.lng}`, "_blank");
+                }}
+                style={styles.branchChip}
+              >
                 <Ionicons name="location" size={14} color={colors.olive} />
                 <Text weight="medium" style={{ color: "#fff", fontSize: 13 }}>
                   {branchName(profile.branch)}
                 </Text>
-              </View>
+                {geo.data ? <Ionicons name="navigate-outline" size={14} color="#fff" /> : null}
+              </Pressable>
             ) : null}
           </View>
         </LinearGradient>

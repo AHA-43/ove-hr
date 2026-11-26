@@ -567,6 +567,7 @@ export const ar: Record<Key, string> = {
   "pay.adj_note": "السبب: {note}",
   "prof.btn_help": "دليل الاستخدام",
   "tabs.unlinked_phone": "رقم جوالك {phone} غير مطابق للرقم المسجّل في ملفك. أبلغ الإدارة بهذا الرقم ليربطوه بحسابك، ثم اضغط «تحقق مرة أخرى».",
+  "home.open_branch": "افتح موقع {branch} في الخرائط",
   "prof.title": "حسابي",
   "prof.position": "المسمى الوظيفي",
   "prof.branch": "الفرع",

@@ -567,6 +567,7 @@ export const en = {
   "pay.adj_note": "Reason: {note}",
   "prof.btn_help": "User guide",
   "tabs.unlinked_phone": "Your phone number {phone} doesn't match the number in your record. Tell HR this number so they can link it to your account, then tap \"Check again\".",
+  "home.open_branch": "Open {branch} in Maps",
   "prof.title": "My profile",
   "prof.position": "Job title",
   "prof.branch": "Branch",
