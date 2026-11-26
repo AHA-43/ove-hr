@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { branchName } from "@/lib/branch";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, ErrorState, IconCircle, ListRow, Loading, Section, Text } from "@/components/ui";
@@ -21,7 +21,8 @@ import {
   type Announcement,
 } from "@/lib/api";
 import { AnnouncementsCard } from "@/components/Announcements";
-import { arrow, tr } from "@/lib/i18n";
+import { arrow, getLang, tr } from "@/lib/i18n";
+import { pickGreeting } from "@/lib/greetings";
 import { alertsOf, toneOf } from "@/lib/documents";
 import { useAuth } from "@/lib/auth";
 import { addDays, dayName, dayShortNames, hijriDate, longDate, parse, shortDate, t12, today } from "@/lib/dates";
@@ -103,7 +104,9 @@ export default function Home() {
   const pc = usePullCup(refresh, refreshing);
   const first = profile?.name.split(" ")[0] ?? "";
   const initial = profile?.name.trim().charAt(0) ?? "";
-  const morning = now.getHours() < 12;
+  const lang = getLang();
+  // A new hello each time the app opens (never the one shown just before); see lib/greetings.
+  const hello = useMemo(() => pickGreeting(lang, first), [lang, first]);
 
   return (
     <View style={styles.root}>
@@ -153,7 +156,7 @@ export default function Home() {
               {hijriDate(today()) ? `  ·  ${hijriDate(today())}` : ""}
             </Text>
             <Text weight="bold" style={styles.heroHello} {...m("num")}>
-              {tr(morning ? "home.greeting_morning" : "home.greeting_evening", { name: first })}
+              {hello}
             </Text>
             {profile?.branch ? (
               <View style={styles.branchChip}>
