@@ -1,12 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { branchName } from "@/lib/branch";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { alertBox } from "@/components/Dialog";
 import { Button, Card, Empty, ErrorState, Loading, Row, Screen, StatusBadge, Text, Title } from "@/components/ui";
-import { cancelSwap, friendlyError, getColleagues, getLeaves, getRoster, getSwaps, noteLabel, type SwapRequest } from "@/lib/api";
-import { arrow, tr, useI18n } from "@/lib/i18n";
+import { cancelSwap, friendlyError, getColleagues, getLeaves, getRoster, getSwaps, type SwapRequest } from "@/lib/api";
+import { tr, useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import {
   addDays,
@@ -15,12 +14,12 @@ import {
   monthDays,
   monthTitle,
   shortDate,
-  t12,
   today,
   weekDays,
   weekStart,
 } from "@/lib/dates";
-import { cellOf, type Cell } from "@/lib/schedule";
+import { cellOf } from "@/lib/schedule";
+import { DayRow, MonthGrid, WeekHero } from "@/components/ScheduleViews";
 import { colors, radius, shadow, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 
@@ -31,6 +30,7 @@ export default function Schedule() {
   const { rtl } = useI18n();
   const [mode, setMode] = useState<Mode>("week");
   const [anchor, setAnchor] = useState(today());
+  const [sel, setSel] = useState(today());
 
   const days = mode === "week" ? weekDays(weekStart(anchor)) : monthDays(anchor);
   const from = days[0];
@@ -93,7 +93,22 @@ export default function Schedule() {
       ) : data.every((x) => !x.cell) ? (
         <Empty icon="calendar-clear-outline" title={tr("sch.empty_title")} hint={tr("sch.empty_hint")} />
       ) : (
-        data.map(({ d, cell }) => <DayRow key={d} d={d} cell={cell} />)
+        mode === "week" ? (
+          <>
+            <WeekHero days={data} />
+            <View style={{ height: space(3) }} />
+            {data.map(({ d, cell }) => <DayRow key={d} d={d} cell={cell} />)}
+          </>
+        ) : (
+          <>
+            <MonthGrid days={data} selected={sel} onSelect={setSel} />
+            <View style={{ height: space(3) }} />
+            {(() => {
+              const x = data.find((y) => y.d === sel) ?? data.find((y) => y.d === today()) ?? data[0];
+              return x ? <DayRow d={x.d} cell={x.cell} selected /> : null;
+            })()}
+          </>
+        )
       )}
 
       {swaps.error ? null : (
@@ -166,66 +181,6 @@ function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }
   );
 }
 
-/** Length of a shift in hours (overnight shifts wrap past midnight). */
-function shiftHours(a: string, b: string) {
-  const m = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-  let d = m(b) - m(a);
-  if (d <= 0) d += 1440;
-  const h = d / 60;
-  return Number.isInteger(h) ? String(h) : h.toFixed(1);
-}
-
-function DayRow({ d, cell }: { d: string; cell: Cell | null }) {
-  const isToday = d === today();
-  let text = "—";
-  let icon: React.ComponentProps<typeof Ionicons>["name"] = "remove";
-  let tone = { fg: colors.muted, bg: colors.surfaceAlt };
-  if (cell?.t === "shift") {
-    text = `${t12(cell.in)} ${arrow()} ${t12(cell.out)}`;
-    const am = +cell.in.slice(0, 2) >= 4 && +cell.in.slice(0, 2) < 12;
-    icon = am ? "sunny" : "moon";
-    tone = am ? { fg: colors.gold, bg: colors.sand } : { fg: colors.info, bg: colors.infoBg };
-  } else if (cell?.t === "off") {
-    text = tr("cell.off_short");
-    icon = "cafe";
-    tone = { fg: colors.accent, bg: colors.primarySoft };
-  } else if (cell?.t === "leave") {
-    text = tr("cell.leave");
-    icon = "airplane";
-    tone = { fg: colors.success, bg: colors.successBg };
-  }
-  return (
-    <Card style={[styles.day, isToday && { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.primarySoft }] as never}>
-      <View style={[styles.dateTile, isToday && { backgroundColor: colors.primary }]}>
-        <Text weight="bold" style={{ fontSize: 20, lineHeight: 24, color: isToday ? "#fff" : colors.text }}>
-          {+d.slice(8, 10)}
-        </Text>
-        <Text style={{ fontSize: 11, color: isToday ? "rgba(255,255,255,0.8)" : colors.muted }} numberOfLines={1}>
-          {dayName(d)}
-        </Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <View style={[styles.pill, { backgroundColor: tone.bg, flexDirection: "row", alignItems: "center", gap: 6 }]}>
-          <Ionicons name={icon} size={14} color={tone.fg} />
-          <Text weight="bold" style={{ color: cell?.t === "shift" ? colors.text : tone.fg }}>
-            {text}
-          </Text>
-        </View>
-        {cell?.br ? <Text style={styles.extra}>{tr("cell.at", { branch: branchName(cell.br) })}</Text> : null}
-        {cell?.note && cell.t !== "off" ? <Text style={styles.extra}>{noteLabel(cell.note)}</Text> : null}
-      </View>
-      {cell?.t === "shift" ? (
-        <View style={{ alignItems: "center", minWidth: 44 }}>
-          <Text weight="bold" style={{ fontSize: 18, color: tone.fg }}>
-            {shiftHours(cell.in, cell.out)}
-          </Text>
-          <Text style={{ fontSize: 11, color: colors.muted }}>{tr("sch.h")}</Text>
-        </View>
-      ) : null}
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
   segment: {
     flexDirection: "row",
@@ -246,15 +201,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     ...shadow.sm,
   },
-  day: { flexDirection: "row", alignItems: "center", gap: space(3), paddingVertical: space(3) },
-  dateTile: {
-    width: 56,
-    height: 60,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surfaceAlt,
-  },
-  pill: { alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
-  extra: { color: colors.muted, fontSize: 14, marginTop: 4 },
 });
