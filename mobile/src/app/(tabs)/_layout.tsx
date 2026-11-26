@@ -61,7 +61,11 @@ export default function TabsLayout() {
         <Empty
           icon="link-outline"
           title={tr("tabs.unlinked_title")}
-          hint={tr("tabs.unlinked_hint", { email: session.user.email ?? "" })}
+          hint={
+            (session.user.email ?? "").endsWith("@phone.ove-hr.app")
+              ? tr("tabs.unlinked_phone", { phone: "+" + (session.user.email ?? "").split("@")[0] })
+              : tr("tabs.unlinked_hint", { email: session.user.email ?? "" })
+          }
         />
         <View style={{ gap: 12 }}>
           <Button title={tr("tabs.recheck")} icon="refresh" onPress={reloadProfile} />

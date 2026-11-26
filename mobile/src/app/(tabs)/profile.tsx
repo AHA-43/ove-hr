@@ -12,7 +12,7 @@ import { documentsOf, toneOf } from "@/lib/documents";
 import { useAsync } from "@/lib/useAsync";
 import { useAuth } from "@/lib/auth";
 import { dayNames, daysLabel, longDate, t12 } from "@/lib/dates";
-import { arrow, tr } from "@/lib/i18n";
+import { arrow, getLang, tr } from "@/lib/i18n";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { PushRow } from "@/components/PushCard";
 import { colors, gradients, shadow, space, TABBAR_SPACE , setThemePref, themePref } from "@/lib/theme";
@@ -197,6 +197,15 @@ export default function Profile() {
           <ListRow icon="finger-print" label={tr("prof.btn_att")} onPress={() => router.push("/attendance")} />
           <ListRow icon="document-text" label={tr("prof.btn_pen")} onPress={() => router.push("/penalties")} />
           <ListRow icon="shield-checkmark" label={tr("prof.btn_priv")} onPress={() => router.push("/privacy")} />
+          <ListRow
+            icon="help-circle"
+            label={tr("prof.btn_help")}
+            onPress={() => {
+              // Arabic: the full user guide; other languages: the install guide in their language.
+              const file = getLang() === "ar" ? "app-ar.pdf" : `${getLang()}.pdf`;
+              if (typeof window !== "undefined") window.open(`/guide/${file}`, "_blank");
+            }}
+          />
         </Card>
         <Card style={{ paddingVertical: space(1) }}>
           <ListRow
