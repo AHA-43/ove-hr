@@ -30,8 +30,8 @@ import {
   type Payslip,
 } from "@/lib/api";
 import { addMonths, daysLabel, diffDays, monthTitle, shortDate, timeAgo } from "@/lib/dates";
-import { arrow, tr, type Key } from "@/lib/i18n";
-import { colors, radius, space } from "@/lib/theme";
+import { arrow, isRtl, tr, type Key } from "@/lib/i18n";
+import { colors, radius, shadow, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -191,11 +191,19 @@ export default function Requests() {
         <QuickTile icon="mail-open" label={tr("req.q_letter")} tint={colors.warningBg} fg={colors.warning} to="/letter-new" />
         <QuickTile icon="cloud-upload" label={tr("req.q_doc")} tint={colors.surfaceAlt} fg={colors.text} to="/document-new" />
       </QuickRow>
-      <QuickRow>
-        <QuickTile icon="chatbubble-ellipses" label={tr("req.q_other")} tint={colors.surfaceAlt} fg={colors.text} to="/other-new" />
-        <View style={{ flex: 1 }} />
-        <View style={{ flex: 1 }} />
-      </QuickRow>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tr("req.other_title")}
+        onPress={() => router.push("/other-new")}
+        style={({ pressed }) => [styles.otherCard, pressed && { opacity: 0.85 }]}
+      >
+        <IconCircle name="chatbubble-ellipses" color={colors.text} bg={colors.surfaceAlt} />
+        <View style={{ flex: 1 }}>
+          <Text weight="bold">{tr("req.other_title")}</Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>{tr("req.other_hint")}</Text>
+        </View>
+        <Ionicons name={isRtl() ? "chevron-back" : "chevron-forward"} size={18} color={colors.muted} />
+      </Pressable>
 
       <Section title={tr("req.mine")} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} style={{ flexGrow: 0 }}>
@@ -356,6 +364,16 @@ function Step({ first, done, tone, label }: { first: boolean; done: boolean; ton
 }
 
 const styles = StyleSheet.create({
+  otherCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space(3),
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space(3),
+    marginTop: space(2),
+    ...shadow.sm,
+  },
   filters: { gap: space(2), paddingBottom: space(3) },
   filter: {
     paddingHorizontal: space(4),

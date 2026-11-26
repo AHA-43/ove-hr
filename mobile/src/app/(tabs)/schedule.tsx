@@ -166,6 +166,15 @@ function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }
   );
 }
 
+/** Length of a shift in hours (overnight shifts wrap past midnight). */
+function shiftHours(a: string, b: string) {
+  const m = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  let d = m(b) - m(a);
+  if (d <= 0) d += 1440;
+  const h = d / 60;
+  return Number.isInteger(h) ? String(h) : h.toFixed(1);
+}
+
 function DayRow({ d, cell }: { d: string; cell: Cell | null }) {
   const isToday = d === today();
   let text = "—";
@@ -186,7 +195,7 @@ function DayRow({ d, cell }: { d: string; cell: Cell | null }) {
     tone = { fg: colors.success, bg: colors.successBg };
   }
   return (
-    <Card style={[styles.day, isToday && { borderColor: colors.primary, borderWidth: 2 }] as never}>
+    <Card style={[styles.day, isToday && { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.primarySoft }] as never}>
       <View style={[styles.dateTile, isToday && { backgroundColor: colors.primary }]}>
         <Text weight="bold" style={{ fontSize: 20, lineHeight: 24, color: isToday ? "#fff" : colors.text }}>
           {+d.slice(8, 10)}
@@ -205,6 +214,14 @@ function DayRow({ d, cell }: { d: string; cell: Cell | null }) {
         {cell?.br ? <Text style={styles.extra}>{tr("cell.at", { branch: branchName(cell.br) })}</Text> : null}
         {cell?.note && cell.t !== "off" ? <Text style={styles.extra}>{noteLabel(cell.note)}</Text> : null}
       </View>
+      {cell?.t === "shift" ? (
+        <View style={{ alignItems: "center", minWidth: 44 }}>
+          <Text weight="bold" style={{ fontSize: 18, color: tone.fg }}>
+            {shiftHours(cell.in, cell.out)}
+          </Text>
+          <Text style={{ fontSize: 11, color: colors.muted }}>{tr("sch.h")}</Text>
+        </View>
+      ) : null}
     </Card>
   );
 }

@@ -184,18 +184,25 @@ export default function Profile() {
           <Text style={{ color: colors.muted, fontSize: 13, marginTop: space(2) }}>{tr("theme.hint")}</Text>
         </Card>
 
-        <Card style={{ paddingVertical: space(1), marginTop: space(3) }}>
-          <PushRow first />
-          {manager.data ? (
-            <ListRow icon="business" label={tr("prof.btn_branches")} onPress={() => router.push("/branches")} />
-          ) : null}
-          <ListRow icon="wallet" label={tr("nav.payslips")} onPress={() => router.push("/payslips")} />
+        <Section title={tr("prof.grp_money")} />
+        <Card style={{ paddingVertical: space(1) }}>
+          <ListRow first icon="wallet" label={tr("nav.payslips")} onPress={() => router.push("/payslips")} />
           <ListRow icon="folder-open" label={tr("nav.documents")} onPress={() => router.push("/documents")} />
           <ListRow icon="create" label={tr("ct.title")} onPress={() => router.push("/contracts")} />
-          <ListRow icon="cube" label={tr("asset.title")} onPress={() => router.push("/assets")} />
+        </Card>
+        <Section title={tr("prof.grp_work")} />
+        <Card style={{ paddingVertical: space(1) }}>
+          {manager.data ? (
+            <ListRow first icon="business" label={tr("prof.btn_branches")} onPress={() => router.push("/branches")} />
+          ) : null}
+          <ListRow first={!manager.data} icon="finger-print" label={tr("prof.btn_att")} onPress={() => router.push("/attendance")} />
           <ListRow icon="megaphone" label={tr("ann.title")} onPress={() => router.push("/announcements")} />
-          <ListRow icon="finger-print" label={tr("prof.btn_att")} onPress={() => router.push("/attendance")} />
+          <ListRow icon="cube" label={tr("asset.title")} onPress={() => router.push("/assets")} />
           <ListRow icon="document-text" label={tr("prof.btn_pen")} onPress={() => router.push("/penalties")} />
+        </Card>
+        <Section title={tr("prof.grp_help")} />
+        <Card style={{ paddingVertical: space(1) }}>
+          <PushRow first />
           <ListRow icon="shield-checkmark" label={tr("prof.btn_priv")} onPress={() => router.push("/privacy")} />
           <ListRow
             icon="help-circle"
