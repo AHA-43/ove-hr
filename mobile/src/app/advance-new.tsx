@@ -98,8 +98,9 @@ export default function NewAdvance() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space(2), marginBottom: space(4) },
+  chips: { flexDirection: "row", gap: space(2), marginBottom: space(4) },
   chip: {
+    flex: 1,
     minHeight: 48,
     paddingHorizontal: space(4),
     borderRadius: radius.md,

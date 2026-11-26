@@ -69,6 +69,12 @@ function Slip({ p, open, onToggle }: { p: Payslip; open: boolean; onToggle: () =
       </Pressable>
       {open ? (
         <View style={styles.body}>
+          {p.gross > 0 ? (
+            <View style={styles.split} accessibilityLabel={tr("pay.net")}>
+              <View style={{ flex: Math.max(p.net, 0.0001), backgroundColor: colors.success }} />
+              <View style={{ flex: Math.max(p.gross - p.net, 0.0001), backgroundColor: colors.danger, opacity: p.gross - p.net > 0.5 ? 1 : 0 }} />
+            </View>
+          ) : null}
           <Text weight="bold" style={styles.group}>
             {tr("pay.earnings")}
           </Text>
@@ -148,6 +154,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: space(3), padding: space(4) },
   icon: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
   body: { paddingHorizontal: space(4), paddingBottom: space(4), borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space(3) },
+  split: { flexDirection: "row", height: 10, borderRadius: 999, overflow: "hidden", marginBottom: space(3), backgroundColor: colors.surfaceAlt },
   group: { fontSize: 13, color: colors.accent, marginBottom: space(1) },
   adj: { flexDirection: "row", alignItems: "center", gap: space(3), marginTop: space(3), padding: space(3), borderRadius: 14, backgroundColor: "#fff4de", borderWidth: 1, borderColor: "#f0dcae" },
   adjIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#fbe6b8", alignItems: "center", justifyContent: "center" },
