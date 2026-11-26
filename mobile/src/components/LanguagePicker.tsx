@@ -3,10 +3,10 @@ import { FONT_FAMILIES, LANGS, tr, useI18n } from "@/lib/i18n";
 import { colors, radius, space } from "@/lib/theme";
 
 /** Four language chips. Each label is written in its own script and font. */
-export function LanguagePicker({ compact, dark }: { compact?: boolean; dark?: boolean }) {
+export function LanguagePicker({ compact, dark, fill }: { compact?: boolean; dark?: boolean; fill?: boolean }) {
   const { lang, setLang } = useI18n();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={tr("lang.title")} style={[styles.row, compact && { gap: space(2) }]}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={tr("lang.title")} style={[styles.row, compact && { gap: space(2) }, fill && { flexWrap: "nowrap" }]}>
       {LANGS.map((l) => {
         const on = l.code === lang;
         return (
@@ -15,7 +15,7 @@ export function LanguagePicker({ compact, dark }: { compact?: boolean; dark?: bo
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => !on && setLang(l.code)}
-            style={[styles.chip, on && styles.chipOn, dark && styles.chipDark, dark && on && styles.chipDarkOn]}
+            style={[styles.chip, on && styles.chipOn, dark && styles.chipDark, dark && on && styles.chipDarkOn, fill && { flex: 1, minWidth: 0, paddingHorizontal: 4 }]}
           >
             <RNText
               style={{

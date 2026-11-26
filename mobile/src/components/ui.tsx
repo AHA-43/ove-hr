@@ -96,13 +96,16 @@ export function Chips<T extends string | number>({
   options,
   value,
   onChange,
+  fill,
 }: {
   options: { value: T; label: string; icon?: IconName }[];
   value: T;
   onChange: (v: T) => void;
+  /** one row, every chip the same width */
+  fill?: boolean;
 }) {
   return (
-    <View style={styles.chips} accessibilityRole="radiogroup">
+    <View style={[styles.chips, fill && { flexWrap: "nowrap" }]} accessibilityRole="radiogroup">
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -111,7 +114,7 @@ export function Chips<T extends string | number>({
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => onChange(o.value)}
-            style={[styles.chip, on && styles.chipOn]}
+            style={[styles.chip, on && styles.chipOn, fill && { flex: 1, minWidth: 0, paddingHorizontal: 6 }]}
           >
             {o.icon ? <Ionicons name={o.icon} size={16} color={on ? colors.onPrimary : colors.primary} /> : null}
             <Text weight="bold" style={{ color: on ? colors.onPrimary : colors.primary }}>

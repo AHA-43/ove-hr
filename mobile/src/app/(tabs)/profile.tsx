@@ -3,7 +3,7 @@ import { branchName } from "@/lib/branch";
 import { router } from "expo-router";
 import { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { alertBox } from "@/components/Dialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, Chips, ListRow, Row, Section, Text } from "@/components/ui";
@@ -15,12 +15,27 @@ import { dayNames, daysLabel, longDate, t12 } from "@/lib/dates";
 import { arrow, getLang, tr } from "@/lib/i18n";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { PushRow } from "@/components/PushCard";
-import { colors, gradients, shadow, space, TABBAR_SPACE , setThemePref, themePref } from "@/lib/theme";
+import { colors, gradients, radius, shadow, space, TABBAR_SPACE , setThemePref, themePref } from "@/lib/theme";
+
+function Stat({ icon, label, value, tint, fg, small }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; value: string; tint: string; fg: string; small?: boolean }) {
+  return (
+    <View style={styles.stat}>
+      <View style={[styles.statIcon, { backgroundColor: tint }]}>
+        <Ionicons name={icon} size={18} color={fg} />
+      </View>
+      <Text weight="bold" numberOfLines={2} style={{ fontSize: small ? 13 : 16, textAlign: "center", lineHeight: small ? 18 : 22 }}>
+        {value}
+      </Text>
+      <Text style={{ fontSize: 11.5, color: colors.muted, textAlign: "center" }}>{label}</Text>
+    </View>
+  );
+}
 
 export default function Profile() {
   const { profile, session, signOut } = useAuth();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
+  const [more, setMore] = useState(false);
   const details = useAsync(() => getDetails().catch(() => null));
   const ids = useAsync(() => getIds().catch(() => null));
   const manager = useAsync(isBranchManager);
@@ -99,40 +114,25 @@ export default function Profile() {
       </LinearGradient>
 
       <View style={styles.body}>
-        <Card style={{ paddingVertical: space(1), ...shadow.md }}>
-          {rows.map(([icon, label, value], i) => (
-            <ListRow key={label} first={!i} icon={icon} label={label} value={value} />
-          ))}
-        </Card>
-
-        {idRows.length ? (
-          <>
-            <Section title={tr("ids.title")} />
-            <Card>
-              <Row style={{ gap: space(2), marginBottom: space(2) }}>
-                <Ionicons name="lock-closed" size={14} color={colors.accent} />
-                <Text style={{ color: colors.muted, fontSize: 13, flex: 1 }}>{tr("ids.private")}</Text>
-              </Row>
-              {idRows.map(([label, value], i) => (
-                <Row
-                  key={label}
-                  style={{
-                    justifyContent: "space-between",
-                    paddingVertical: space(3),
-                    gap: space(3),
-                    borderTopWidth: i ? 1 : 0,
-                    borderTopColor: colors.border,
-                  }}
-                >
-                  <Text style={{ color: colors.muted }}>{label}</Text>
-                  <Text weight="medium" selectable style={{ flexShrink: 1 }}>
-                    {value}
-                  </Text>
-                </Row>
-              ))}
-            </Card>
-          </>
-        ) : null}
+        {/* The three numbers people open this page for */}
+        <View style={styles.stats}>
+          <Stat icon="airplane" label={tr("prof.stat_balance")} value={profile.annual_leave ? daysLabel(+profile.annual_leave) : "—"} tint={colors.successBg} fg={colors.success} />
+          <Stat
+            icon="time"
+            label={tr("prof.stat_shift")}
+            value={profile.shift_in && profile.shift_out ? `${t12(profile.shift_in)} ${arrow()} ${t12(profile.shift_out)}` : "—"}
+            tint={colors.primarySoft}
+            fg={colors.primary}
+            small
+          />
+          <Stat
+            icon="cafe"
+            label={tr("prof.stat_rest")}
+            value={profile.rest_day !== "" ? (dayNames()[+profile.rest_day] ?? "—") : tr("prof.no_rest")}
+            tint={colors.sand}
+            fg={colors.gold}
+          />
+        </View>
 
         {docs.length ? (
           <>
@@ -163,26 +163,38 @@ export default function Profile() {
           </>
         ) : null}
 
+        <Section title={tr("prof.my_data")} />
+        <Card style={{ paddingVertical: space(1) }}>
+          {rows.slice(0, more ? rows.length : 3).map(([icon, label, value], i) => (
+            <ListRow key={label} first={!i} icon={icon} label={label} value={value} />
+          ))}
+          <Pressable accessibilityRole="button" onPress={() => setMore(!more)} style={styles.moreBtn}>
+            <Text weight="bold" style={{ color: colors.accent }}>
+              {more ? tr("prof.show_less") : tr("prof.show_more")}
+            </Text>
+            <Ionicons name={more ? "chevron-up" : "chevron-down"} size={16} color={colors.accent} />
+          </Pressable>
+        </Card>
+        {more && idRows.length ? (
+          <Card>
+            <Row style={{ gap: space(2), marginBottom: space(2) }}>
+              <Ionicons name="lock-closed" size={14} color={colors.accent} />
+              <Text style={{ color: colors.muted, fontSize: 13, flex: 1 }}>{tr("ids.private")}</Text>
+            </Row>
+            {idRows.map(([label, value], i) => (
+              <Row
+                key={label}
+                style={{ justifyContent: "space-between", paddingVertical: space(3), gap: space(3), borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}
+              >
+                <Text style={{ color: colors.muted }}>{label}</Text>
+                <Text weight="medium" selectable style={{ flexShrink: 1 }}>
+                  {value}
+                </Text>
+              </Row>
+            ))}
+          </Card>
+        ) : null}
         <Text style={{ color: colors.muted, textAlign: "center", marginVertical: space(2), fontSize: 13 }}>{tr("prof.hint")}</Text>
-
-        <Section title={tr("lang.title")} />
-        <Card>
-          <LanguagePicker />
-        </Card>
-
-        <Section title={tr("theme.title")} />
-        <Card>
-          <Chips
-            value={themePref()}
-            onChange={(v) => setThemePref(v)}
-            options={[
-              { value: "light", label: tr("theme.light"), icon: "sunny" },
-              { value: "dark", label: tr("theme.dark"), icon: "moon" },
-              { value: "auto", label: tr("theme.auto"), icon: "phone-portrait" },
-            ]}
-          />
-          <Text style={{ color: colors.muted, fontSize: 13, marginTop: space(2) }}>{tr("theme.hint")}</Text>
-        </Card>
 
         <Section title={tr("prof.grp_money")} />
         <Card style={{ paddingVertical: space(1) }}>
@@ -199,6 +211,27 @@ export default function Profile() {
           <ListRow icon="megaphone" label={tr("ann.title")} onPress={() => router.push("/announcements")} />
           <ListRow icon="cube" label={tr("asset.title")} onPress={() => router.push("/assets")} />
           <ListRow icon="document-text" label={tr("prof.btn_pen")} onPress={() => router.push("/penalties")} />
+        </Card>
+        <Section title={tr("prof.prefs")} />
+        <Card>
+          <Text weight="medium" style={{ color: colors.muted, fontSize: 13, marginBottom: space(2) }}>
+            {tr("lang.title")}
+          </Text>
+          <LanguagePicker fill />
+          <Text weight="medium" style={{ color: colors.muted, fontSize: 13, marginTop: space(3), marginBottom: space(2) }}>
+            {tr("theme.title")}
+          </Text>
+          <Chips
+            fill
+            value={themePref()}
+            onChange={(v) => setThemePref(v)}
+            options={[
+              { value: "light", label: tr("theme.light"), icon: "sunny" },
+              { value: "dark", label: tr("theme.dark"), icon: "moon" },
+              { value: "auto", label: tr("theme.auto"), icon: "phone-portrait" },
+            ]}
+          />
+          <Text style={{ color: colors.muted, fontSize: 13 }}>{tr("theme.hint")}</Text>
         </Card>
         <Section title={tr("prof.grp_help")} />
         <Card style={{ paddingVertical: space(1) }}>
@@ -229,6 +262,10 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
+  stats: { flexDirection: "row", gap: space(2), marginBottom: space(2) },
+  stat: { flex: 1, alignItems: "center", gap: 6, backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: space(3), paddingHorizontal: space(2), ...shadow.md },
+  statIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  moreBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: space(3), borderTopWidth: 1, borderTopColor: colors.border },
   hero: {
     alignItems: "center",
     paddingHorizontal: space(5),
