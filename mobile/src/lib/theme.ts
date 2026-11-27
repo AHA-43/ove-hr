@@ -82,13 +82,28 @@ if (isDark) {
   gradients.sand = ["#2E2A1B", "#262316"];
   gradients.hero = ["#070F09", "#122216", "#22391F"];
 }
+/** Switching theme repaints every screen, so the app reloads. To make that feel smooth, the screen first fades into the new
+ *  background colour, and the page that loads next starts from that same colour (no splash) and fades the app in. */
 export function setThemePref(p: ThemePref) {
-  try {
-    globalThis.localStorage?.setItem("ove.theme", p);
-  } catch {
-    /* private mode */
-  }
-  globalThis.location?.reload();
+  const dark = p === "dark" || (p === "auto" && !!globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches);
+  const target = dark ? (DARK.bg as string) : "#F4F1E8";
+  const finish = () => {
+    try {
+      globalThis.localStorage?.setItem("ove.theme", p);
+      globalThis.sessionStorage?.setItem("ove.fade", target);
+    } catch {
+      /* private mode */
+    }
+    globalThis.location?.reload();
+  };
+  const doc = globalThis.document;
+  if (!doc?.body) return finish();
+  const ov = doc.createElement("div");
+  ov.style.cssText = `position:fixed;inset:0;z-index:99999;background:${target};opacity:0;transition:opacity .32s ease;pointer-events:all`;
+  doc.body.appendChild(ov);
+  void ov.offsetHeight; // start the transition from opacity 0
+  ov.style.opacity = "1";
+  setTimeout(finish, 340);
 }
 
 export const radius = { sm: 12, md: 16, lg: 22, xl: 30 };

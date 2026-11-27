@@ -50,6 +50,26 @@
           if (dark) document.documentElement.classList.add("ove-dark");
         } catch (e) {}
         window.__oveSplashAt = Date.now();
+        // After a theme switch: no splash. Start from the new background colour and fade the app in.
+        try {
+          var fc = sessionStorage.getItem("ove.fade");
+          if (fc) {
+            sessionStorage.removeItem("ove.fade");
+            var sp = document.getElementById("ove-splash"); if (sp) sp.remove();
+            var ov = document.createElement("div");
+            ov.style.cssText = "position:fixed;inset:0;z-index:9998;background:" + fc + ";opacity:1;transition:opacity .55s ease;pointer-events:none";
+            document.body.appendChild(ov);
+            var t0 = Date.now();
+            var tick = setInterval(function () {
+              var r = document.getElementById("root");
+              var ready = r && r.querySelectorAll("*").length > 60; // the first screen has been drawn
+              if (ready || Date.now() - t0 > 3500) {
+                clearInterval(tick);
+                setTimeout(function () { ov.style.opacity = "0"; setTimeout(function () { ov.remove(); }, 650); }, 300);
+              }
+            }, 60);
+          }
+        } catch (e) {}
         // Safety net: never keep the splash longer than 6 s.
         setTimeout(function () { var s = document.getElementById("ove-splash"); if (s) s.remove(); }, 6000);
       })();
