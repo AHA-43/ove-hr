@@ -1,0 +1,3 @@
+-- Backups are now taken every day (worker cron "0 1 * * *") and the last 30 are kept (was weekly / 8).
+-- Applied by rewriting the definitions in place:
+--   hr_backup_snapshot: "limit 8" -> "limit 30"; backup_hook: kind 'weekly' -> 'daily'.

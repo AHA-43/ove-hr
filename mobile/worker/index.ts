@@ -115,8 +115,8 @@ export default {
   // "0 16 * * *" = 19:00 Riyadh: tomorrow's day off / leave + document expiry.
   // "*/15 * * * *": shifts starting in ~30 minutes (SQL remind_shift).
   async scheduled(event: { cron?: string }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
-    // "0 1 * * 5" = Friday 04:00 Riyadh: weekly backup of all HR data (SQL backup_hook, keeps the last 8).
-    const fn = event.cron === "0 16 * * *" ? "remind_tomorrow_hook" : event.cron === "0 1 * * 5" ? "backup_hook" : "remind_shift_hook";
+    // "0 1 * * *" = every day 04:00 Riyadh: backup of all HR data (SQL backup_hook, keeps the last 30).
+    const fn = event.cron === "0 16 * * *" ? "remind_tomorrow_hook" : event.cron === "0 1 * * *" ? "backup_hook" : "remind_shift_hook";
     ctx.waitUntil(hook(env, fn));
   },
   async fetch(req: Request, env: Env): Promise<Response> {
