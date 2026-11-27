@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { View, type ColorValue } from "react-native";
 import { TabBar } from "@/components/TabBar";
 import { getNotifications } from "@/lib/api";
+import { Welcome } from "@/components/Welcome";
+import { acceptConsent, hasConsent } from "@/lib/consent";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Button, Empty, ErrorState, Loading, Screen } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -41,6 +43,11 @@ function useUnread(enabled: boolean) {
 export default function TabsLayout() {
   const { session, link, reloadProfile, signOut } = useAuth();
   const [unread, setUnread] = useUnread(!!session && link === "linked");
+  const [consent, setConsent] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!session || link !== "linked") return;
+    hasConsent().then(setConsent).catch(() => setConsent(true)); // never block someone because the check failed
+  }, [session, link]);
   if (!session) return <Redirect href="/login" />;
 
   if (link === "loading")
@@ -73,6 +80,16 @@ export default function TabsLayout() {
           <LanguagePicker compact />
         </View>
       </Screen>
+    );
+
+  if (consent === false)
+    return (
+      <Welcome
+        onAgree={async () => {
+          await acceptConsent().catch(() => {});
+          setConsent(true);
+        }}
+      />
     );
 
   return (
