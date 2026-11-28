@@ -12,6 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost } from "@/components/Dialog";
+import { SuccessHost } from "@/components/SuccessBurst";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { HeaderTitle } from "@/components/ui";
 import { AuthProvider, useAuth } from "@/lib/auth";
@@ -110,6 +111,7 @@ function Root() {
     </Stack>
     <OfflineBanner />
     <DialogHost />
+    <SuccessHost />
     </>
   );
 }

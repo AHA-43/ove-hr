@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { alertBox } from "@/components/Dialog";
+import { flashSuccess } from "@/components/SuccessBurst";
 import { DateField } from "@/components/DateField";
 import { Button, Field, Screen, Text } from "@/components/ui";
 import { friendlyError, getBranchLeaves, getLeaveBalance, LEAVE_TYPES, submitLeaveRequest, typeLabel, type BranchLeave, type LeaveBalance } from "@/lib/api";
@@ -45,7 +45,7 @@ export default function NewLeave() {
     setBusy(true);
     try {
       await submitLeaveRequest(type, from, to, reason.trim());
-      alertBox(tr("ln.sent_title"), tr("ln.sent_msg"));
+      flashSuccess(tr("ln.sent_title"));
       router.back();
     } catch (e) {
       setError(friendlyError(e));

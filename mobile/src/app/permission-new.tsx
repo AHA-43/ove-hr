@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { DateField } from "@/components/DateField";
-import { alertBox } from "@/components/Dialog";
+import { flashSuccess } from "@/components/SuccessBurst";
 import { Button, Card, Chips, Field, Screen, Text } from "@/components/ui";
 import { friendlyError, submitPermission, type PermissionRequest } from "@/lib/api";
 import { addDays, today } from "@/lib/dates";
@@ -26,7 +26,7 @@ export default function PermissionNew() {
     setBusy(true);
     try {
       await submitPermission(d, kind, minutes, reason.trim());
-      alertBox(tr("ln.sent_title"), tr("ln.sent_msg"));
+      flashSuccess(tr("ln.sent_title"));
       router.back();
     } catch (e) {
       setError(friendlyError(e));

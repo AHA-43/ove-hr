@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { alertBox } from "@/components/Dialog";
+import { flashSuccess } from "@/components/SuccessBurst";
 import { Button, Card, Chips, Field, Screen, Text } from "@/components/ui";
 import { friendlyError, submitLetter, type LetterRequest } from "@/lib/api";
 import { tr } from "@/lib/i18n";
@@ -19,7 +19,7 @@ export default function LetterNew() {
     setBusy(true);
     try {
       await submitLetter(kind, to.trim(), lang);
-      alertBox(tr("ln.sent_title"), tr("ln.sent_msg"));
+      flashSuccess(tr("ln.sent_title"));
       router.back();
     } catch (e) {
       setError(friendlyError(e));

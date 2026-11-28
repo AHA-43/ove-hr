@@ -17,6 +17,17 @@ const CSS = `
 @keyframes m-fall{0%{transform:translateY(-10vh) rotate(0)}100%{transform:translateY(110vh) rotate(540deg)}}
 @keyframes m-sheet{0%{opacity:0;transform:translateY(40px) scale(.9)}60%{transform:translateY(-4px) scale(1.02)}100%{opacity:1;transform:none}}
 @keyframes m-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes m-expand{from{opacity:0;transform:translateY(-8px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0 0 0 0)}}
+@keyframes m-draw{from{stroke-dasharray:190;stroke-dashoffset:190}to{stroke-dasharray:190;stroke-dashoffset:0}}
+@keyframes m-tick{0%,35%{stroke-dasharray:60;stroke-dashoffset:60}100%{stroke-dasharray:60;stroke-dashoffset:0}}
+@keyframes m-count{0%{transform:translateY(10px);opacity:0}100%{transform:none;opacity:1}}
+[data-m~=expand]{animation:m-expand .32s cubic-bezier(.2,.8,.2,1) both}
+[data-m~=draw]{animation:m-draw .55s ease-out both}
+[data-m~=tick]{animation:m-tick .7s ease-out both}
+[data-m~=count]{animation:m-count .45s cubic-bezier(.2,.8,.2,1) both}
+/* Every tappable thing gets the same soft press, even where the component did not opt in. */
+[role=button]:not([data-m~=press]),[role=link],[role=radio],[role=tab]{transition:transform .16s cubic-bezier(.3,1.5,.5,1),opacity .15s,background-color .2s;-webkit-tap-highlight-color:transparent}
+[role=button]:not([data-m~=press]):not([aria-disabled=true]):active,[role=link]:active,[role=radio]:active{transform:scale(.965);opacity:.88}
 [data-m~=bar]{animation:m-bar .6s cubic-bezier(.6,0,.2,1) .15s both;transform-origin:right}
 [dir=ltr] [data-m~=bar]{transform-origin:left}
 [data-m~=steam]{animation:m-steam 2.2s ease-out infinite both}

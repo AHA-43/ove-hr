@@ -13,6 +13,7 @@ import { useAsync } from "@/lib/useAsync";
 import { useAuth } from "@/lib/auth";
 import { dayNames, daysLabel, longDate, t12 } from "@/lib/dates";
 import { arrow, getLang, tr } from "@/lib/i18n";
+import { m } from "@/lib/motion";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { PushRow } from "@/components/PushCard";
 import { colors, gradients, radius, shadow, space, TABBAR_SPACE , setThemePref, themePref } from "@/lib/theme";
@@ -166,7 +167,9 @@ export default function Profile() {
         <Section title={tr("prof.my_data")} />
         <Card style={{ paddingVertical: space(1) }}>
           {rows.slice(0, more ? rows.length : 3).map(([icon, label, value], i) => (
-            <ListRow key={label} first={!i} icon={icon} label={label} value={value} />
+            <View key={label} {...(i >= 3 ? m("expand") : {})}>
+              <ListRow first={!i} icon={icon} label={label} value={value} />
+            </View>
           ))}
           <Pressable accessibilityRole="button" onPress={() => setMore(!more)} style={styles.moreBtn}>
             <Text weight="bold" style={{ color: colors.accent }}>
@@ -176,6 +179,7 @@ export default function Profile() {
           </Pressable>
         </Card>
         {more && idRows.length ? (
+          <View {...m("expand")}>
           <Card>
             <Row style={{ gap: space(2), marginBottom: space(2) }}>
               <Ionicons name="lock-closed" size={14} color={colors.accent} />
@@ -193,6 +197,7 @@ export default function Profile() {
               </Row>
             ))}
           </Card>
+          </View>
         ) : null}
         <Text style={{ color: colors.muted, textAlign: "center", marginVertical: space(2), fontSize: 13 }}>{tr("prof.hint")}</Text>
 

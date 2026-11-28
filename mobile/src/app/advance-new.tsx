@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { alertBox } from "@/components/Dialog";
+import { flashSuccess } from "@/components/SuccessBurst";
 import { Button, Card, Field, Screen, Text } from "@/components/ui";
 import { friendlyError, sar, submitAdvance } from "@/lib/api";
 import { tr } from "@/lib/i18n";
@@ -29,7 +29,7 @@ export default function NewAdvance() {
     setBusy(true);
     try {
       await submitAdvance(amount, months, reason.trim());
-      alertBox(tr("ln.sent_title"), tr("ln.sent_msg"));
+      flashSuccess(tr("ln.sent_title"));
       router.back();
     } catch (e) {
       setError(friendlyError(e));

@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import { DateField } from "@/components/DateField";
-import { alertBox } from "@/components/Dialog";
+import { flashSuccess } from "@/components/SuccessBurst";
 import { Button, Chips, Field, Screen, Text } from "@/components/ui";
 import { friendlyError, uploadDocument, type DocKind } from "@/lib/api";
 import { addDays, today } from "@/lib/dates";
@@ -40,7 +40,7 @@ export default function DocumentNew() {
     setBusy(true);
     try {
       await uploadDocument(file.blob, { kind, fileName: file.name, mime: file.mime, docNo: docNo.trim(), expiresOn: dated ? expires : "" });
-      alertBox(tr("docs.sent_title"), tr("docs.sent_msg"));
+      flashSuccess(tr("docs.sent_title"));
       router.back();
     } catch (e) {
       setError(friendlyError(e));

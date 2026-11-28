@@ -2,6 +2,7 @@ import { Ionicons } from "@/components/Icon";
 import { branchName } from "@/lib/branch";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { m } from "@/lib/motion";
 import { Card, Empty, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
 import { getPayslips, sar, type Payslip } from "@/lib/api";
 import { monthTitle, shortDate } from "@/lib/dates";
@@ -68,7 +69,7 @@ function Slip({ p, open, onToggle }: { p: Payslip; open: boolean; onToggle: () =
         <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
       </Pressable>
       {open ? (
-        <View style={styles.body}>
+        <View style={styles.body} {...m("expand")}>
           {p.gross > 0 ? (
             <View style={styles.split} accessibilityLabel={tr("pay.net")}>
               <View style={{ flex: Math.max(p.net, 0.0001), backgroundColor: colors.success }} />
