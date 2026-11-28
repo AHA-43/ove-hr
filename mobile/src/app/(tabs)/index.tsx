@@ -112,7 +112,6 @@ export default function Home() {
   const geo = useAsync(() => getMyBranchGeo().catch(() => null));
   const pc = usePullCup(refresh, refreshing);
   const first = profile?.name.split(" ")[0] ?? "";
-  const initial = profile?.name.trim().charAt(0) ?? "";
   const lang = getLang();
   // A new hello each time the app opens (never the one shown just before); see lib/greetings.
   const hello = useMemo(() => pickGreeting(lang, first), [lang, first]);
@@ -152,11 +151,9 @@ export default function Home() {
                   accessibilityRole="button"
                   accessibilityLabel={tr("tabs.profile")}
                   onPress={() => router.navigate("/(tabs)/profile")}
-                  style={[styles.glassBtn, { backgroundColor: colors.olive }]}
+                  style={styles.glassBtn}
                 >
-                  <Text weight="bold" style={{ color: colors.primaryDark, fontSize: 18 }}>
-                    {initial}
-                  </Text>
+                  <Ionicons name="person-outline" size={22} color="#fff" />
                 </Pressable>
               </View>
             </View>
