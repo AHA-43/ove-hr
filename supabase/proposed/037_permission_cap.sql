@@ -1,0 +1,4 @@
+-- Monthly cap on permission time: 4 hours (240 min) of late arrival + early leave together, per calendar month of the day asked for.
+-- Pending and approved requests count. Raises PERMISSION_LIMIT. Applied by redefining submit_permission_request (see 018) with:
+--   cap int := 240; used := sum(minutes) of the user's pending/approved requests in that month;
+--   if used + p_minutes > cap then raise exception 'PERMISSION_LIMIT';

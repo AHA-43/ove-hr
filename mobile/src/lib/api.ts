@@ -53,6 +53,7 @@ export function friendlyError(e: unknown): string {
   if (msg.includes("OVERLAP")) return tr("err.overlap");
   if (msg.includes("BAD_RANGE")) return tr("err.bad_range");
   if (msg.includes("TOO_LONG")) return tr("err.too_long");
+  if (msg.includes("PERMISSION_LIMIT")) return tr("err.perm_limit");
   if (msg.includes("TOO_MANY_PENDING")) return tr("err.too_many");
   if (/could not find the function|PGRST202|42883/i.test(msg)) return tr("err.not_enabled");
   if (msg.includes("SELF_SWAP")) return tr("err.self_swap");

@@ -1,14 +1,21 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { DateField } from "@/components/DateField";
 import { flashSuccess } from "@/components/SuccessBurst";
 import { Button, Card, Chips, Field, Screen, Text } from "@/components/ui";
-import { friendlyError, submitPermission, type PermissionRequest } from "@/lib/api";
+import { friendlyError, getPermissions, submitPermission, type PermissionRequest } from "@/lib/api";
 import { addDays, today } from "@/lib/dates";
 import { tr } from "@/lib/i18n";
-import { colors, space } from "@/lib/theme";
+import { colors, radius, space } from "@/lib/theme";
 
 const MINUTES = [15, 30, 60, 90, 120, 180];
+/** Monthly cap on permission time (late arrival + early leave together). Keep in step with submit_permission_request in the database. */
+const MONTH_CAP = 240;
+const hm = (min: number) => {
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return h && m ? `${tr("perm.q_h", { n: h })} ${tr("perm.q_m", { n: m })}` : h ? tr("perm.q_h", { n: h }) : tr("perm.q_m", { n: m });
+};
 
 /** Ask for permission to arrive late or leave early on a given day. */
 export default function PermissionNew() {
@@ -19,10 +26,20 @@ export default function PermissionNew() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [mine, setMine] = useState<PermissionRequest[] | null>(null);
+  useEffect(() => {
+    getPermissions().then(setMine).catch(() => setMine(null));
+  }, []);
   const d = when === "today" ? today() : when === "tomorrow" ? addDays(today(), 1) : other;
+
+  const month = d.slice(0, 7);
+  const used = (mine ?? []).filter((r) => r.d.slice(0, 7) === month && (r.status === "pending" || r.status === "approved")).reduce((t, r) => t + r.minutes, 0);
+  const afterMin = MONTH_CAP - used - minutes;
+  const over = afterMin < 0;
 
   async function submit() {
     setError("");
+    if (over) return setError(tr("perm.q_over"));
     setBusy(true);
     try {
       await submitPermission(d, kind, minutes, reason.trim());
@@ -37,6 +54,24 @@ export default function PermissionNew() {
 
   return (
     <Screen>
+      {mine ? (
+        <View style={[styles.quota, over && { backgroundColor: colors.dangerBg, borderColor: colors.danger }]}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
+            <Text weight="bold">{tr("perm.q_title")}</Text>
+            <Text weight="bold" style={{ color: over ? colors.danger : colors.success }}>
+              {tr("perm.q_used", { a: hm(used), b: hm(MONTH_CAP) })}
+            </Text>
+          </View>
+          <View style={styles.track}>
+            <View style={[styles.fill, { width: `${Math.min(100, (used / MONTH_CAP) * 100)}%`, backgroundColor: colors.olive }, bar]} />
+            <View style={[styles.fill, { width: `${Math.max(0, Math.min(100 - (used / MONTH_CAP) * 100, (minutes / MONTH_CAP) * 100))}%`, backgroundColor: over ? colors.danger : colors.gold }, bar]} />
+          </View>
+          <Text style={{ color: over ? colors.danger : colors.muted, fontSize: 13 }}>
+            {over ? tr("perm.q_over") : tr("perm.q_after", { n: hm(Math.max(0, afterMin)) })}
+          </Text>
+          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{tr("perm.q_note")}</Text>
+        </View>
+      ) : null}
       <Text weight="medium" style={{ fontSize: 15, marginBottom: space(2) }}>
         {tr("perm.kind")}
       </Text>
@@ -78,7 +113,14 @@ export default function PermissionNew() {
           {error}
         </Text>
       ) : null}
-      <Button title={tr("ln.send")} icon="send-outline" onPress={submit} loading={busy} />
+      <Button title={tr("ln.send")} icon="send-outline" onPress={submit} loading={busy} disabled={over} />
     </Screen>
   );
 }
+
+const bar = { transitionProperty: "width", transitionDuration: "350ms" } as object;
+const styles = StyleSheet.create({
+  quota: { padding: space(4), borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, marginBottom: space(4), gap: 6 },
+  track: { flexDirection: "row", height: 12, borderRadius: 8, backgroundColor: colors.surfaceAlt, overflow: "hidden", marginVertical: 4 },
+  fill: { height: "100%" },
+});
