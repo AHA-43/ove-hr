@@ -29,6 +29,11 @@ const ICONS: Record<string, { name: React.ComponentProps<typeof Ionicons>["name"
   anniversary: { name: "ribbon", color: colors.gold, bg: colors.sand },
   occasion: { name: "sparkles", color: colors.gold, bg: colors.sand },
   kudos: { name: "heart", color: colors.danger, bg: colors.dangerBg },
+  objection_accepted: { name: "checkmark-circle", color: colors.success, bg: colors.successBg },
+  objection_rejected: { name: "close-circle", color: colors.danger, bg: colors.dangerBg },
+  iban_approved: { name: "card", color: colors.success, bg: colors.successBg },
+  iban_rejected: { name: "card", color: colors.danger, bg: colors.dangerBg },
+  late_warning: { name: "alarm", color: colors.warning, bg: colors.warningBg },
   welcome: { name: "hand-left", color: colors.success, bg: colors.successBg },
 };
 /** Kinds that share a look: reminders, absence nudges, contracts, manual punches, "other" requests. */

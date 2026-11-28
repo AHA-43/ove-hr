@@ -90,6 +90,10 @@ function Root() {
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="leave-new" options={{ title: tr("nav.new_leave"), presentation: "modal" }} />
+      <Stack.Screen name="my-penalties" options={{ title: tr("mp.title") }} />
+      <Stack.Screen name="iban" options={{ title: tr("ib.title") }} />
+      <Stack.Screen name="availability" options={{ title: tr("av.title") }} />
+      <Stack.Screen name="suggestion" options={{ title: tr("sg.title") }} />
       <Stack.Screen name="privacy" options={{ title: tr("nav.privacy") }} />
       <Stack.Screen name="penalties" options={{ title: tr("nav.penalties") }} />
       <Stack.Screen name="attendance" options={{ title: tr("nav.attendance") }} />

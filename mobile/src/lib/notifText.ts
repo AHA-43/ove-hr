@@ -19,6 +19,8 @@ const DOC_KEYS: Record<string, Key> = {
   "الإقامة": "doc.iqama",
   "جواز السفر": "doc.passport",
   "العقد": "doc.contract",
+  "رخصة العمل": "doc.work_permit",
+  "الهوية الوطنية": "doc.national_id",
   "مستند": "doc.other",
   "خطاب": "doc.letter",
 };
@@ -58,6 +60,11 @@ export const KNOWN_KINDS = [
   "occasion",
   "kudos",
   "welcome",
+  "objection_accepted",
+  "objection_rejected",
+  "iban_approved",
+  "iban_rejected",
+  "late_warning",
 ] as const;
 
 /** Dates never break across lines (non-breaking hyphens inside YYYY-MM-DD). */
@@ -77,6 +84,7 @@ function localizeRaw(t: Tr, n: NotificationLike): { title: string; body: string 
   let m: RegExpMatchArray | null;
   if (n.kind === "test") return { title, body: t("notif.body_test") };
   if (n.kind === "birthday") return { title, body: t("notif.body_birthday", { name: b }) };
+  if (n.kind === "late_warning") return { title, body: t("notif.body_late_warning", { n: b }) };
   if (n.kind === "welcome") return { title, body: t("notif.body_welcome", { name: b }) };
   if (n.kind === "anniversary") {
     const [name = "", y = "1"] = b.split("|");
@@ -98,7 +106,7 @@ function localizeRaw(t: Tr, n: NotificationLike): { title: string; body: string 
     return { title, body: join(t("notif.body_punch_req", { date: m[1] ?? "", t: m[2] ?? "" }), m[3]) };
   if ((m = b.match(/^بدأ دوامك الساعة (\d{1,2}:\d{2})\./))) return { title, body: t("notif.body_absent", { t: m[1] ?? "" }) };
   if ((m = b.match(/^الساعة (\d{1,2}:\d{2})(?: · (.+))?$/))) return { title, body: join(t("notif.body_shift", { t: m[1] ?? "" }), m[2]) };
-  if ((m = b.match(new RegExp(`^(الإقامة|الشهادة الصحية) · ينتهي ${D} · (\\d+) يوم$`))))
+  if ((m = b.match(new RegExp(`^(الإقامة|الشهادة الصحية|رخصة العمل|العقد|الهوية الوطنية) · ينتهي ${D} · (\\d+) يوم$`))))
     return { title, body: t("notif.body_doc_exp", { doc: t(DOC_KEYS[m[1] ?? ""] ?? "doc.other"), date: m[2] ?? "", n: m[3] ?? "" }) };
   if ((m = b.match(new RegExp(`^يوم راحة ${D}$`)))) return { title, body: t("notif.body_off", { date: m[1] ?? "" }) };
   if ((m = b.match(new RegExp(`^(تأخير|خروج مبكر) · ${D} · (\\d+) د(?: · (.+))?$`))))
@@ -135,7 +143,9 @@ export function targetOf(kind: string): string {
   if (kind === "owner_req") return "/inbox";
   if (kind === "absent_owner" || kind === "owner_daily") return "/insights";
   if (kind === "letter_ready") return "/documents";
-  if (kind === "penalty") return "/penalties";
+  if (kind === "penalty" || kind.startsWith("objection_")) return "/my-penalties";
+  if (kind.startsWith("iban_")) return "/iban";
+  if (kind === "late_warning") return "/attendance";
   if (kind === "payslip") return "/payslips";
   if (kind.startsWith("doc_")) return "/documents";
   if (kind === "announcement" || kind === "birthday" || kind === "anniversary" || kind === "occasion" || kind === "kudos" || kind === "welcome") return "/";

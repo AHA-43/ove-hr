@@ -54,6 +54,8 @@ export function friendlyError(e: unknown): string {
   if (msg.includes("BAD_RANGE")) return tr("err.bad_range");
   if (msg.includes("TOO_LONG")) return tr("err.too_long");
   if (msg.includes("PERMISSION_LIMIT")) return tr("err.perm_limit");
+  if (msg.includes("BAD_IBAN")) return tr("err.bad_iban");
+  if (msg.includes("TOO_LATE")) return tr("err.too_late");
   if (msg.includes("TOO_MANY_PENDING")) return tr("err.too_many");
   if (/could not find the function|PGRST202|42883/i.test(msg)) return tr("err.not_enabled");
   if (msg.includes("SELF_SWAP")) return tr("err.self_swap");
@@ -622,3 +624,30 @@ export const submitOther = (title: string, details: string) => rpc<string>("subm
 export const cancelOther = (id: string) => rpc<void>("cancel_other_request", { p_id: id });
 
 export const sendKudos = (empId: string, msg: string) => rpc<number>("mgr_send_kudos", { p_emp: empId, p_msg: msg });
+
+// ---------- Penalties and objections, own IBAN, availability, suggestions (039) ----------
+export type MyPenalty = { id: string; d: string; offence: string; penalty: string; amount: number; note: string; obj_status: "pending" | "accepted" | "rejected" | null; obj_note: string | null; can_object: boolean };
+export const getMyPenalties = async (): Promise<MyPenalty[]> =>
+  ((await rpc<Record<string, unknown>[]>("my_penalties2")) || []).map((r) => ({
+    id: String(r.id), d: String(r.d), offence: String(r.offence ?? ""), penalty: String(r.penalty ?? ""), amount: Number(r.amount ?? 0), note: String(r.note ?? ""),
+    obj_status: (r.obj_status as MyPenalty["obj_status"]) ?? null, obj_note: (r.obj_note as string) ?? null, can_object: !!r.can_object,
+  }));
+export const submitObjection = (penaltyId: string, text: string) => rpc<string>("submit_penalty_objection", { p_penalty: penaltyId, p_text: text });
+
+export const getMyIban = async (): Promise<{ masked: string; pending: string }> => {
+  const r = (await rpc<{ masked: string | null; pending: string | null }[]>("my_iban"))?.[0];
+  return { masked: r?.masked || "", pending: r?.pending || "" };
+};
+export const submitIban = (iban: string) => rpc<string>("submit_iban", { p_iban: iban });
+
+export type DayPref = "ok" | "no" | "am" | "pm";
+export const getAvailability = async (week: string): Promise<{ days: Record<string, DayPref>; note: string } | null> => {
+  const { data, error } = await supabase.from("availability_prefs" as never).select("days,note").eq("week_start", week).maybeSingle();
+  if (error) throw error;
+  const r = data as { days: Record<string, DayPref>; note: string } | null;
+  return r ? { days: r.days || {}, note: r.note || "" } : null;
+};
+export const submitAvailability = (week: string, days: Record<string, DayPref>, note: string) => rpc<void>("submit_availability", { p_week: week, p_days: days, p_note: note });
+
+export type SuggestionTopic = "work" | "schedule" | "pay" | "branch" | "other";
+export const submitSuggestion = (body: string, topic: SuggestionTopic) => rpc<void>("submit_suggestion", { p_body: body, p_topic: topic });
