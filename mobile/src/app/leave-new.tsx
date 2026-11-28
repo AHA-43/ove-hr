@@ -3,11 +3,10 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { flashSuccess } from "@/components/SuccessBurst";
 import { DateField } from "@/components/DateField";
+import { LeaveHero } from "@/components/LeaveHero";
 import { Button, Field, Screen, Text } from "@/components/ui";
 import { friendlyError, getBranchLeaves, getLeaveBalance, LEAVE_TYPES, submitLeaveRequest, typeLabel, type BranchLeave, type LeaveBalance } from "@/lib/api";
-import { Ionicons } from "@/components/Icon";
-import { shortDate } from "@/lib/dates";
-import { daysLabel, diffDays, today } from "@/lib/dates";
+import { addDays, daysLabel, diffDays, longDate, shortDate, today } from "@/lib/dates";
 import { tr } from "@/lib/i18n";
 import { colors, radius, space } from "@/lib/theme";
 
@@ -56,6 +55,20 @@ export default function NewLeave() {
 
   return (
     <Screen>
+      {bal ? (
+        avail != null ? (
+          <LeaveHero avail={avail} days={days} pending={bal.pending} annual={annual} />
+        ) : (
+          <View style={styles.mates}>
+            <Text style={{ color: colors.muted }}>{tr("ln.no_start")}</Text>
+          </View>
+        )
+      ) : null}
+      {short ? (
+        <Text accessibilityRole="alert" style={{ color: colors.danger, marginTop: -space(2), marginBottom: space(4) }}>
+          {tr("ln.bal_short", { n: Math.abs(left ?? 0) })}
+        </Text>
+      ) : null}
       <Text weight="medium" style={{ fontSize: 15, marginBottom: space(2) }}>
         {tr("ln.type")}
       </Text>
@@ -84,23 +97,21 @@ export default function NewLeave() {
         }}
       />
       <DateField label={tr("ln.to")} value={to} onChange={setTo} min={from} />
-      <Text style={{ color: colors.muted, marginTop: -space(2), marginBottom: space(4) }}>
+      <Text style={{ color: colors.muted, marginTop: -space(2), marginBottom: space(2) }}>
         {tr("ln.duration", { x: days > 0 ? daysLabel(days) : "—" })}
       </Text>
-
-      {annual && avail != null ? (
-        <View style={[styles.bal, short && { backgroundColor: colors.dangerBg, borderColor: colors.danger }]}>
-          <Ionicons name={short ? "alert-circle" : "airplane"} size={20} color={short ? colors.danger : colors.success} />
-          <View style={{ flex: 1 }}>
-            <Text weight="bold" style={{ color: short ? colors.danger : colors.text }}>
-              {avail < 0 ? tr("ln.bal_negative", { n: Math.abs(avail) }) : tr("ln.bal_have", { n: avail })}
+      <Text style={{ color: colors.muted, fontSize: 13, marginBottom: space(2) }}>{tr("ln.quick")}</Text>
+      <View style={styles.quick}>
+        {[1, 2, 3, 5, 7, 14].map((n) => (
+          <Pressable key={n} accessibilityRole="button" onPress={() => setTo(addDays(from, n - 1))} style={[styles.qchip, days === n && styles.qchipOn]}>
+            <Text weight="bold" style={{ color: days === n ? colors.onPrimary : colors.primary }}>
+              {n}
             </Text>
-            <Text style={{ color: short ? colors.danger : colors.muted, fontSize: 14 }}>
-              {short ? tr("ln.bal_short", { n: Math.abs(left ?? 0) }) : tr("ln.bal_after", { n: left ?? 0 })}
-            </Text>
-          </View>
-        </View>
-      ) : null}
+          </Pressable>
+        ))}
+      </View>
+      {days > 0 ? <Text style={{ color: colors.muted, marginBottom: space(3) }}>{tr("ln.back_on", { d: longDate(addDays(to, 1)) })}</Text> : null}
+      {!annual ? <Text style={{ color: colors.muted, fontSize: 13, marginBottom: space(3) }}>{tr("ln.no_deduct")}</Text> : null}
 
       {mates.length ? (
         <View style={styles.mates}>
@@ -137,8 +148,10 @@ export default function NewLeave() {
 }
 
 const styles = StyleSheet.create({
-  bal: { flexDirection: "row", gap: space(3), alignItems: "center", padding: space(4), borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.successBg, marginBottom: space(4) },
   mates: { padding: space(4), borderRadius: radius.md, backgroundColor: colors.infoBg, marginBottom: space(4) },
+  quick: { flexDirection: "row", gap: space(2), marginBottom: space(3) },
+  qchip: { flex: 1, minHeight: 44, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  qchipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   types: { flexDirection: "row", flexWrap: "wrap", gap: space(2), marginBottom: space(4) },
   type: {
     minHeight: 48,
