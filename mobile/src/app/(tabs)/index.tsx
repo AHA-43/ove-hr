@@ -147,14 +147,6 @@ export default function Home() {
                   </View>
                   {data?.unread ? <View style={styles.dot} /> : null}
                 </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={tr("tabs.profile")}
-                  onPress={() => router.navigate("/(tabs)/profile")}
-                  style={styles.glassBtn}
-                >
-                  <Ionicons name="person-outline" size={22} color="#fff" />
-                </Pressable>
               </View>
             </View>
             <Text style={styles.heroDate}>
