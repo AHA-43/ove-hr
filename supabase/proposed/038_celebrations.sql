@@ -1,0 +1,7 @@
+-- Warmth for employees (applied to the database; this file documents what exists):
+--   occasions            owner-managed table of dates (Ramadan, Eids, Founding Day, National Day, custom). Hijri dates are approximate.
+--   celebrations()       daily 06:00 Riyadh via the worker cron "0 3 * * *" (celebrations_hook): birthdays (extra.dob), work anniversaries
+--                        (start_date, 1 year and up), occasions, welcome (joined in the last 14 days), and an OWNER reminder 10 days before a
+--                        new hire's 90-day probation ends.
+--   mgr_send_kudos(emp, msg)  a branch manager thanks someone in their team (10 a day); hr_send_kudos(emp, msg) the owner thanks anyone.
+-- Notification kinds: birthday, anniversary, occasion, kudos, welcome (employee) and owner_probation (owner).

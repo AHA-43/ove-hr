@@ -25,6 +25,11 @@ const ICONS: Record<string, { name: React.ComponentProps<typeof Ionicons>["name"
   announcement: { name: "megaphone", color: colors.gold, bg: colors.sand },
   letter_ready: { name: "document-text", color: colors.info, bg: colors.infoBg },
   test: { name: "checkmark-done", color: colors.success, bg: colors.successBg },
+  birthday: { name: "gift", color: colors.gold, bg: colors.sand },
+  anniversary: { name: "ribbon", color: colors.gold, bg: colors.sand },
+  occasion: { name: "sparkles", color: colors.gold, bg: colors.sand },
+  kudos: { name: "heart", color: colors.danger, bg: colors.dangerBg },
+  welcome: { name: "hand-left", color: colors.success, bg: colors.successBg },
 };
 /** Kinds that share a look: reminders, absence nudges, contracts, manual punches, "other" requests. */
 function iconOf(kind: string) {

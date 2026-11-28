@@ -620,3 +620,5 @@ async function getOtherRequestsRaw(): Promise<OtherRequest[]> {
 export const getOtherRequests = () => withOffline("getOtherRequests", getOtherRequestsRaw);
 export const submitOther = (title: string, details: string) => rpc<string>("submit_other_request", { p_title: title, p_details: details });
 export const cancelOther = (id: string) => rpc<void>("cancel_other_request", { p_id: id });
+
+export const sendKudos = (empId: string, msg: string) => rpc<number>("mgr_send_kudos", { p_emp: empId, p_msg: msg });

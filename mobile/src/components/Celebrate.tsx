@@ -11,7 +11,7 @@ import { haptic, m } from "@/lib/motion";
 import { targetOf } from "@/lib/notifText";
 import { colors, radius, shadow, space } from "@/lib/theme";
 
-export const HAPPY = new Set(["leave_approved", "advance_approved", "payslip", "perm_approved", "letter_ready", "swap_approved"]);
+export const HAPPY = new Set(["leave_approved", "advance_approved", "payslip", "perm_approved", "letter_ready", "swap_approved", "birthday", "anniversary", "occasion", "kudos", "welcome"]);
 const KEY = "ove.celebrated";
 const seen = (): string[] => {
   try {

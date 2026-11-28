@@ -102,7 +102,7 @@ async function handlePush(req: Request, env: Env): Promise<Response> {
   return json({ sent: results.filter((r) => r.status >= 200 && r.status < 300).length, results: results.map((r) => ({ host: new URL(r.endpoint).host, status: r.status })) });
 }
 
-async function hook(env: Env, fn: "remind_tomorrow_hook" | "remind_shift_hook" | "backup_hook") {
+async function hook(env: Env, fn: "remind_tomorrow_hook" | "remind_shift_hook" | "backup_hook" | "celebrations_hook") {
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { apikey: env.SUPABASE_ANON_KEY, "content-type": "application/json" },
@@ -116,7 +116,8 @@ export default {
   // "*/15 * * * *": shifts starting in ~30 minutes (SQL remind_shift).
   async scheduled(event: { cron?: string }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
     // "0 1 * * *" = every day 04:00 Riyadh: backup of all HR data (SQL backup_hook, keeps the last 30).
-    const fn = event.cron === "0 16 * * *" ? "remind_tomorrow_hook" : event.cron === "0 1 * * *" ? "backup_hook" : "remind_shift_hook";
+    // "0 3 * * *" = 06:00 Riyadh: birthdays, work anniversaries, occasions, welcomes, probation reminders.
+    const fn = event.cron === "0 16 * * *" ? "remind_tomorrow_hook" : event.cron === "0 1 * * *" ? "backup_hook" : event.cron === "0 3 * * *" ? "celebrations_hook" : "remind_shift_hook";
     ctx.waitUntil(hook(env, fn));
   },
   async fetch(req: Request, env: Env): Promise<Response> {

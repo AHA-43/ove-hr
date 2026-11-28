@@ -12,6 +12,7 @@ import {
   Text,
 } from "@/components/ui";
 import { MgrReviews } from "@/components/MgrReviews";
+import { KudosSheet } from "@/components/KudosSheet";
 import { getTeamWeek, noteLabel } from "@/lib/api";
 import { router } from "expo-router";
 import {
@@ -36,6 +37,7 @@ export default function Branches() {
   const [ws, setWs] = useState(weekStart(today()));
   const [day, setDay] = useState(today());
   const [branch, setBranch] = useState("");
+  const [kudos, setKudos] = useState<{ id: string; name: string } | null>(null);
   const days = weekDays(ws);
   const { data, error, loading, refreshing, refresh, retry } = useAsync(
     () => getTeamWeek(addDays(days[0], -1), days[6]),
@@ -323,6 +325,9 @@ export default function Branches() {
                         {tr("br.no_punch")}
                       </Text>
                     ) : null}
+                    <Pressable onPress={() => setKudos({ id: m.emp_id, name: m.name })} hitSlop={8} accessibilityLabel={tr("kudos.btn")}>
+                      <Ionicons name="heart-outline" size={18} color={colors.danger} />
+                    </Pressable>
                     {m.phone ? (
                       <Pressable
                         onPress={() => Linking.openURL(`tel:${m.phone}`)}
@@ -343,6 +348,7 @@ export default function Branches() {
           );
         })
       )}
+      <KudosSheet who={kudos} onClose={() => setKudos(null)} />
     </Screen>
   );
 }

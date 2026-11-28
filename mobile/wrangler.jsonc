@@ -10,7 +10,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "triggers": { "crons": ["0 16 * * *", "*/15 * * * *", "0 1 * * *"] },
+  "triggers": { "crons": ["0 16 * * *", "*/15 * * * *", "0 1 * * *", "0 3 * * *"] },
   "vars": {
     "VAPID_PUBLIC": "BC57R-_yedDFbbJ2bPDugf5o0p_vLCLVG0jMMcVK_RbsFfpQtKhrdVO3gvJwxTXRU0dDGGXVKXb2jHmeUXdYY2w",
     "VAPID_SUBJECT": "https://ove-hr.alhssn1422.workers.dev",

@@ -53,6 +53,11 @@ export const KNOWN_KINDS = [
   "other_rejected",
   "punch_req_approved",
   "punch_req_rejected",
+  "birthday",
+  "anniversary",
+  "occasion",
+  "kudos",
+  "welcome",
 ] as const;
 
 /** Dates never break across lines (non-breaking hyphens inside YYYY-MM-DD). */
@@ -71,6 +76,23 @@ function localizeRaw(t: Tr, n: NotificationLike): { title: string; body: string 
   const join = (...p: (string | undefined)[]) => p.filter(Boolean).join(" · ");
   let m: RegExpMatchArray | null;
   if (n.kind === "test") return { title, body: t("notif.body_test") };
+  if (n.kind === "birthday") return { title, body: t("notif.body_birthday", { name: b }) };
+  if (n.kind === "welcome") return { title, body: t("notif.body_welcome", { name: b }) };
+  if (n.kind === "anniversary") {
+    const [name = "", y = "1"] = b.split("|");
+    return { title, body: t("notif.body_anniversary", { name, years: +y === 1 ? t("notif.years_1") : t("notif.years_n", { n: y }) }) };
+  }
+  if (n.kind === "occasion") {
+    const k = `notif.occ_${b}` as Key;
+    return { title: n.title && n.title !== "مناسبة" ? n.title : t("notif.occasion"), body: ["national", "founding", "ramadan", "eid_fitr", "eid_adha"].includes(b) ? t(k) : b };
+  }
+  if (n.kind === "kudos") {
+    const i = b.indexOf("|");
+    const from = i < 0 ? "" : b.slice(0, i);
+    const raw = i < 0 ? b : b.slice(i + 1);
+    const msg = /^k[123]$/.test(raw) ? t(`notif.${raw}` as Key) : raw;
+    return { title, body: t("notif.body_kudos", { from: from === "الإدارة" ? t("notif.from_hr") : from, msg }) };
+  }
   if ((m = b.match(/^انتهى دوامك الساعة (\d{1,2}:\d{2})$/))) return { title, body: t("notif.body_out", { t: m[1] ?? "" }) };
   if (n.kind.startsWith("punch_req_") && (m = b.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(?: · (.+))?$/)))
     return { title, body: join(t("notif.body_punch_req", { date: m[1] ?? "", t: m[2] ?? "" }), m[3]) };
@@ -116,7 +138,8 @@ export function targetOf(kind: string): string {
   if (kind === "penalty") return "/penalties";
   if (kind === "payslip") return "/payslips";
   if (kind.startsWith("doc_")) return "/documents";
-  if (kind === "announcement") return "/";
+  if (kind === "announcement" || kind === "birthday" || kind === "anniversary" || kind === "occasion" || kind === "kudos" || kind === "welcome") return "/";
+  if (kind === "owner_probation") return "/employees";
   if (kind.startsWith("leave_") || kind.startsWith("advance_") || kind.startsWith("perm_") || kind.startsWith("letter_")) return "/leave";
   return "/notifications";
 }
