@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/Icon";
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { useEffect, useState } from "react";

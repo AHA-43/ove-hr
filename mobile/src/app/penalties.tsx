@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/Icon";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View, type TextStyle } from "react-native";
 import { Card, Empty, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";

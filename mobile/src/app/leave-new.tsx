@@ -5,7 +5,7 @@ import { alertBox } from "@/components/Dialog";
 import { DateField } from "@/components/DateField";
 import { Button, Field, Screen, Text } from "@/components/ui";
 import { friendlyError, getBranchLeaves, getLeaveBalance, LEAVE_TYPES, submitLeaveRequest, typeLabel, type BranchLeave, type LeaveBalance } from "@/lib/api";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/Icon";
 import { shortDate } from "@/lib/dates";
 import { daysLabel, diffDays, today } from "@/lib/dates";
 import { tr } from "@/lib/i18n";

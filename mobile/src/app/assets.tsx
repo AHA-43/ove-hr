@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/Icon";
 import { StyleSheet, View } from "react-native";
 import { Card, Empty, ErrorState, IconCircle, Loading, Screen, Section, Text } from "@/components/ui";
 import { getAssets, type AssetKind, type MyAsset } from "@/lib/api";

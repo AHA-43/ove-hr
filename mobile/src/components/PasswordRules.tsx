@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/Icon";
 import { View } from "react-native";
 import { Text } from "@/components/ui";
 import { tr } from "@/lib/i18n";

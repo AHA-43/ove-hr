@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/Icon";
 import { branchName } from "@/lib/branch";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";

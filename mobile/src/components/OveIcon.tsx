@@ -25,7 +25,26 @@ export type OveIconName =
   | "permission"
   | "letter"
   | "upload"
-  | "cup";
+  | "cup"
+  | "check"
+  | "alert"
+  | "close"
+  | "create"
+  | "sun"
+  | "moon"
+  | "location"
+  | "chat"
+  | "logout"
+  | "trash"
+  | "help"
+  | "download"
+  | "people"
+  | "call"
+  | "send"
+  | "refresh"
+  | "info"
+  | "alarm"
+  | "briefcase";
 
 type P = { c: string; a: string };
 // Zarid-Slab-like line: thin, square ends, mitred corners.
@@ -216,12 +235,151 @@ const ICONS: Record<OveIconName, (p: P) => React.ReactNode> = {
       {base(a)}
     </>
   ),
+  // A circle ("o") with a tick.
+  check: ({ c, a }) => (
+    <>
+      {o(12, 10, 7.5, c)}
+      <Path d="M8.5 10.2l2.4 2.4 4.6-4.9" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  alert: ({ c, a }) => (
+    <>
+      {o(12, 10, 7.5, c)}
+      <Path d="M12 6.2v4.7" stroke={c} {...S} />
+      <Path d="M12 13.4v.2" stroke={c} strokeWidth={2} strokeLinecap="butt" />
+      {base(a)}
+    </>
+  ),
+  close: ({ c, a }) => (
+    <>
+      {o(12, 10, 7.5, c)}
+      <Path d="M9 7l6 6M15 7l-6 6" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  create: ({ c, a }) => (
+    <>
+      <Path d="M4.5 16.5V19h2.5L17.8 8.2 15.3 5.7z" stroke={c} {...S} />
+      <Path d="M13.6 7.4l3 3" stroke={c} {...S} />
+      {base(a, 9, 12)}
+    </>
+  ),
+  sun: ({ c, a }) => (
+    <>
+      {o(12, 10, 3.3, c)}
+      <Path d="M12 3v2M12 15v2M5 10H3M21 10h-2M7 5l1.4 1.4M15.6 13.6 17 15M17 5l-1.4 1.4M8.4 13.6 7 15" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  moon: ({ c, a }) => (
+    <>
+      <Path d="M17.5 13.5A7.2 7.2 0 0 1 9 4a7.2 7.2 0 1 0 8.5 9.5z" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  location: ({ c, a }) => (
+    <>
+      <Path d="M12 19s6-5.2 6-9.7a6 6 0 1 0-12 0C6 13.8 12 19 12 19z" stroke={c} {...S} />
+      {o(12, 9.3, 2.1, c)}
+      {base(a)}
+    </>
+  ),
+  chat: ({ c, a }) => (
+    <>
+      <Path d="M3.5 4.5h17v10.5H11l-4 3.3V15H3.5z" stroke={c} {...S} />
+      {o(8, 9.8, 1, c)}
+      {o(12, 9.8, 1, c)}
+      {o(16, 9.8, 1, c)}
+      {base(a)}
+    </>
+  ),
+  logout: ({ c, a }) => (
+    <>
+      <Path d="M10 3.5H4.5v13H10" stroke={c} {...S} />
+      <Path d="M9.5 10h10M16 6.5l3.5 3.500L16 13.5" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  trash: ({ c, a }) => (
+    <>
+      <Path d="M4.5 5.5h15M9 5.5V3h6v2.5M6.5 5.5l.8 12h9.4l.8-12M10 9v5.5M14 9v5.5" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  help: ({ c, a }) => (
+    <>
+      {o(12, 10, 7.5, c)}
+      <Path d="M9.8 8.2a2.3 2.3 0 1 1 3.3 2c-.7.4-1.1.9-1.1 1.8" stroke={c} {...S} />
+      <Path d="M12 13.9v.2" stroke={c} strokeWidth={2} strokeLinecap="butt" />
+      {base(a)}
+    </>
+  ),
+  download: ({ c, a }) => (
+    <>
+      <Path d="M12 3.5V15M7.5 10.5 12 15l4.5-4.5" stroke={c} {...S} />
+      {serif(12, 17, c, 8)}
+      {base(a)}
+    </>
+  ),
+  people: ({ c, a }) => (
+    <>
+      {o(9, 7, 2.8, c)}
+      <Path d="M3.5 16.500c.4-3 2.5-4.6 5.5-4.600s5.1 1.6 5.5 4.6" stroke={c} {...S} />
+      {o(17, 8, 2.1, c)}
+      <Path d="M16 11.500c2.3.1 3.9 1.4 4.3 3.8" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  call: ({ c, a }) => (
+    <>
+      <Path d="M5.5 3.500h3.600l1.4 3.8-2 1.300a9.5 9.5 0 0 0 4.4 4.400l1.3-2 3.8 1.400v3.600c0 1-.8 1.8-1.8 1.800C9.8 17.8 4 12 4 5.300c0-1 .7-1.8 1.5-1.800z" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  send: ({ c, a }) => (
+    <>
+      <Path d="M3.5 9.5 20.5 3 15.5 18l-4-6.500z" stroke={c} {...S} />
+      <Path d="M11.5 11.5 20.5 3" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  refresh: ({ c, a }) => (
+    <>
+      <Path d="M19 10a7 7 0 1 1-2.2-5.1" stroke={c} {...S} />
+      <Path d="M19 3.500v4.700h-4.7" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  info: ({ c, a }) => (
+    <>
+      {o(12, 10, 7.5, c)}
+      <Path d="M12 9.500v4.5" stroke={c} {...S} />
+      <Path d="M12 6.400v.2" stroke={c} strokeWidth={2} strokeLinecap="butt" />
+      {base(a)}
+    </>
+  ),
+  alarm: ({ c, a }) => (
+    <>
+      {o(12, 11, 6.5, c)}
+      <Path d="M12 7.500V11l2.5 1.5" stroke={c} {...S} />
+      <Path d="M3.5 6 6.5 3M20.5 6l-3-3" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
+  briefcase: ({ c, a }) => (
+    <>
+      <Path d="M3.5 7.500h17v10h-17z" stroke={c} {...S} />
+      <Path d="M9 7.500V5h6v2.500M3.5 12h17" stroke={c} {...S} />
+      {base(a)}
+    </>
+  ),
 };
 
 export function OveIcon({ name, size = 24, color = colors.primary, accent = colors.olive }: { name: OveIconName; size?: number; color?: string; accent?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no">
-      {ICONS[name]({ c: color, a: accent })}
+      {ICONS[name]({ c: color, a: size < 18 ? "none" : accent })}
     </Svg>
   );
 }
@@ -233,6 +391,13 @@ const FROM_ION: Record<string, OveIconName> = {
   "folder-open": "documents", folder: "documents", cube: "custody", megaphone: "announce", business: "branches",
   "shield-checkmark": "shield", time: "permission", mail: "letter", "mail-open": "letter", "cloud-upload": "upload",
   cafe: "cup",
+  "checkmark-circle": "check", checkmark: "check", "checkmark-done": "check",
+  "alert-circle": "alert", warning: "alert",
+  "close-circle": "close", close: "close", "remove-circle": "close",
+  create: "create", sunny: "sun", moon: "moon", location: "location", pin: "location", navigate: "location",
+  "chatbubble-ellipses": "chat", chatbubble: "chat", "log-out": "logout", "log-in": "logout",
+  trash: "trash", "help-circle": "help", download: "download", people: "people", call: "call", send: "send",
+  refresh: "refresh", "information-circle": "info", alarm: "alarm", briefcase: "briefcase", storefront: "branches",
 };
 export function oveFor(ion: string): OveIconName | null {
   return FROM_ION[ion.replace(/-outline$|-sharp$/, "")] ?? null;

@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/Icon";
 import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Glyph, Text } from "@/components/ui";

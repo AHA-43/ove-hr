@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/Icon";
 import { branchName } from "@/lib/branch";
 import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
