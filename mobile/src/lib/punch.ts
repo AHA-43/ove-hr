@@ -5,7 +5,7 @@ import { supabase } from "./supabase";
 export type PunchKind = "in" | "out" | "break_start" | "break_end";
 export type PunchWin = { state: "none" | "before" | "open" | "after"; opens?: string; closes?: string; before?: number; after?: number };
 export type PunchToday = { win?: PunchWin; d: string; next: "in" | "out" | "break_end" | "done"; can_break: boolean; break_since: string | null; punches: { kind: PunchKind; ts: string }[] };
-export type PunchStatus = { enabled: boolean; registered: boolean; cred_id: string | null; branch?: string; radius?: number; challenge: string; today: PunchToday | null; geo?: { lat: number; lng: number } | null; mode?: "device" | "passkey" };
+export type PunchStatus = { enabled: boolean; registered: boolean; cred_id: string | null; branch?: string; radius?: number; challenge: string; today: PunchToday | null; geo?: { lat: number; lng: number } | null; mode?: "device" | "passkey"; anyPlace?: boolean };
 export class PunchError extends Error {
   constructor(public code: string, public info: Record<string, unknown> = {}) {
     super(code);
@@ -109,14 +109,16 @@ function position(): Promise<GeolocationPosition> {
 
 /** Location + fingerprint/face → the worker records the punch at server time. */
 export async function punchNow(intent: "main" | "break" = "main") {
-  const [pos, st] = await Promise.all([position(), punchStatus()]);
+  const st = await punchStatus();
+  // HR can allow some people to punch from anywhere: then no location is asked or sent.
+  const pos = st.anyPlace ? null : await position();
   if (!st.enabled) throw new PunchError("DISABLED");
   if (!st.registered || !st.cred_id) throw new PunchError("NOT_REGISTERED");
   if (st.cred_id.startsWith("dev:")) {
     const k = await loadDeviceKey();
     // The key lives in this browser: another phone, or cleared browser data, means HR has to reset the link.
     if (!k || k.credId !== st.cred_id) throw new PunchError("OTHER_PHONE");
-    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+    const lat = pos ? pos.coords.latitude : 0, lng = pos ? pos.coords.longitude : 0;
     return (await post("/api/punch", {
       mode: "device",
       challenge: st.challenge,
@@ -125,8 +127,8 @@ export async function punchNow(intent: "main" | "break" = "main") {
       signature: await sign(k.priv, `${st.challenge}|${lat}|${lng}|${intent}`),
       lat,
       lng,
-      accuracy: pos.coords.accuracy,
-      locTs: pos.timestamp,
+      accuracy: pos?.coords.accuracy,
+      locTs: pos?.timestamp,
     })) as { ok: boolean; ts: string; kind: PunchKind; dup: boolean; distance: number; today: PunchToday | null };
   }
   const cred = (await navigator.credentials.get({
@@ -147,10 +149,10 @@ export async function punchNow(intent: "main" | "break" = "main") {
     clientDataJSON: b64u(r.clientDataJSON),
     authenticatorData: b64u(r.authenticatorData),
     signature: b64u(r.signature),
-    lat: pos.coords.latitude,
-    lng: pos.coords.longitude,
-    accuracy: pos.coords.accuracy,
-    locTs: pos.timestamp,
+    lat: pos ? pos.coords.latitude : 0,
+    lng: pos ? pos.coords.longitude : 0,
+    accuracy: pos?.coords.accuracy,
+    locTs: pos?.timestamp,
   })) as { ok: boolean; ts: string; kind: PunchKind; dup: boolean; distance: number; today: PunchToday | null };
 }
 

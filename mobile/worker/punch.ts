@@ -70,7 +70,7 @@ async function rpc<T>(env: PunchEnv, fn: string, args: Record<string, unknown>):
 }
 type Win = { state: "none" | "before" | "open" | "after"; opens?: string; closes?: string; before?: number; after?: number };
 type Today = { win?: Win; d: string; next: "in" | "out" | "break_end" | "done"; can_break: boolean; break_since: string | null; punches: { kind: string; ts: string }[] };
-type Ctx = { today?: Today; ok: boolean; reason?: string; emp?: string; branch?: string; enabled?: boolean; lat?: number; lng?: number; radius?: number; cred_id?: string; public_key?: string };
+type Ctx = { today?: Today; ok: boolean; reason?: string; emp?: string; branch?: string; enabled?: boolean; lat?: number; lng?: number; radius?: number; any_place?: boolean; cred_id?: string; public_key?: string };
 
 /** clientDataJSON must be for this ceremony, this challenge and this site. */
 function checkClientData(raw: Uint8Array, type: string, challenge: string, origin: string) {
@@ -155,8 +155,10 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
       today: ctx.today ?? null,
       branch: ctx.branch,
       radius: ctx.radius,
+      // HR can let a person punch from anywhere (no location asked).
+      anyPlace: !!ctx.any_place,
       // Branch point, only for a registered phone: lets the app say "you are in the branch" before the tap.
-      geo: ctx.cred_id && ctx.enabled && ctx.lat != null && ctx.lng != null ? { lat: ctx.lat, lng: ctx.lng } : null,
+      geo: !ctx.any_place && ctx.cred_id && ctx.enabled && ctx.lat != null && ctx.lng != null ? { lat: ctx.lat, lng: ctx.lng } : null,
     });
   }
   if (!(await checkChallenge(env, body.challenge, uid))) return json({ error: "CHALLENGE" }, 400);
@@ -230,25 +232,27 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
     }
     // 2) Location: inside the branch circle (GPS accuracy gives up to 50 m of slack).
     // The location is mandatory on every punch: real, fresh and with a measured accuracy. Nothing is assumed.
+    const anyPlace = !!ctx.any_place;
     const lat = Number(body.lat), lng = Number(body.lng), acc = Number(body.accuracy), at = Number(body.locTs);
-    if (body.lat == null || body.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0))
+    if (!anyPlace && body.lat == null || body.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0))
       return json({ error: "LOCATION" }, 400);
-    if (!Number.isFinite(acc) || acc <= 0) return json({ error: "LOCATION" }, 400);
-    if (!Number.isFinite(at) || Math.abs(Date.now() - at) > 2 * 60_000) return json({ error: "LOCATION_STALE" }, 400);
-    const dist = Math.round(metres(lat, lng, ctx.lat, ctx.lng));
+    if (!anyPlace && (!Number.isFinite(acc) || acc <= 0)) return json({ error: "LOCATION" }, 400);
+    if (!anyPlace && (!Number.isFinite(at) || Math.abs(Date.now() - at) > 2 * 60_000)) return json({ error: "LOCATION_STALE" }, 400);
+    const dist = anyPlace ? null : Math.round(metres(lat, lng, ctx.lat as number, ctx.lng as number));
     const radius = ctx.radius || 100;
     let reason = "";
-    if (acc > 200) reason = "LOW_ACCURACY";
-    else if (dist - Math.min(acc, 50) > radius) reason = "OUTSIDE";
+    if (anyPlace) reason = "";
+    else if (acc > 200) reason = "LOW_ACCURACY";
+    else if (dist! - Math.min(acc, 50) > radius) reason = "OUTSIDE";
     const res = await rpc<{ ok: boolean; ts?: string; dup?: boolean; kind?: string; error?: string; today?: Today }>(env, "punch_record", {
       p_intent: intent,
       p_device: deviceLabel(String(req.headers.get("user-agent") || "")),
       p_uid: uid,
       p_ok: !reason,
       p_reason: reason,
-      p_lat: lat,
-      p_lng: lng,
-      p_acc: acc,
+      p_lat: anyPlace ? null : lat,
+      p_lng: anyPlace ? null : lng,
+      p_acc: anyPlace ? null : acc,
       p_dist: dist,
     });
     if (reason) return json({ error: reason, distance: dist, radius }, 403);
