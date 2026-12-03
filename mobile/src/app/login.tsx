@@ -169,7 +169,9 @@ export default function Login() {
       });
       if (error) throw error;
     } catch (err) {
-      setError(authError(String((err as Error)?.message)));
+      const msg = authError(String((err as Error)?.message));
+      // A generic failure while creating an account usually means this number already has one.
+      setError(mode === "up" && msg === tr("login.err_generic") ? tr("login.err_phone_exists") : msg);
     } finally {
       setBusy(false);
     }

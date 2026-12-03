@@ -55,6 +55,7 @@ export const en = {
   "login.err_invalid": "Wrong email or password.",
   "login.err_unconfirmed": "Confirm your email first, using the message we sent you.",
   "login.err_registered": "This email is already registered. Please log in.",
+  "login.err_phone_exists": "If you already signed up with this number, tap \"I have an account, log in\" and use your password.",
   "login.err_weak": "This password appears in leaked-password lists, so it's refused for your safety. Pick a different one (e.g. Cafe2026ove).",
   "login.err_rate": "Too many attempts. Wait a moment and try again.",
   "login.err_network": "Couldn't connect. Check your internet.",
