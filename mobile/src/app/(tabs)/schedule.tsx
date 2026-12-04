@@ -1,3 +1,4 @@
+import { undoable } from "@/components/Toast";
 import { Ionicons } from "@/components/Icon";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -136,27 +137,18 @@ export default function Schedule() {
 }
 
 function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }; onChanged: () => void }) {
-  const [busy, setBusy] = useState(false);
+  const [busy] = useState(false);
+  const [gone, setGone] = useState(false);
   function cancel() {
-    alertBox(tr("common.cancel_request"), tr("sch.cancel_msg"), [
-      { text: tr("common.dismiss"), style: "cancel" },
-      {
-        text: tr("common.cancel_request"),
-        style: "destructive",
-        onPress: async () => {
-          setBusy(true);
-          try {
-            await cancelSwap(x.id);
-            onChanged();
-          } catch (e) {
-            alertBox(tr("common.cancel_failed"), friendlyError(e));
-          } finally {
-            setBusy(false);
-          }
-        },
-      },
-    ]);
+    undoable({
+      text: tr("common.cancelled"),
+      hide: setGone,
+      commit: () => cancelSwap(x.id),
+      onDone: onChanged,
+      onFail: (e) => alertBox(tr("common.cancel_failed"), friendlyError(e)),
+    });
   }
+  if (gone) return null;
   return (
     <Card>
       <Row style={{ justifyContent: "space-between", marginBottom: space(1) }}>

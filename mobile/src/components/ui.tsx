@@ -346,7 +346,7 @@ export function Loading({ label }: { label?: string }) {
 const pulse = { "0%": { opacity: 1 }, "50%": { opacity: 0.45 }, "100%": { opacity: 1 } };
 const enter = { "0%": { opacity: 0, transform: [{ translateY: 10 }] }, "100%": { opacity: 1, transform: [{ translateY: 0 }] } };
 
-export function Empty({ icon = "cafe-outline", title, hint }: { icon?: IconName; title: string; hint?: string }) {
+export function Empty({ icon = "cafe-outline", title, hint, action }: { icon?: IconName; title: string; hint?: string; action?: { title: string; onPress: () => void; icon?: IconName } }) {
   return (
     <View style={styles.center}>
       <View>
@@ -361,6 +361,11 @@ export function Empty({ icon = "cafe-outline", title, hint }: { icon?: IconName;
         {title}
       </Text>
       {hint ? <Text style={styles.centerText}>{hint}</Text> : null}
+      {action ? (
+        <View style={{ marginTop: space(5), alignSelf: "stretch" }}>
+          <Button title={action.title} {...(action.icon ? { icon: action.icon } : {})} onPress={action.onPress} />
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { undoable } from "@/components/Toast";
 import { router } from "expo-router";
 import { View } from "react-native";
 import { AnnouncementItem } from "@/components/Announcements";
@@ -12,15 +14,15 @@ export default function Announcements() {
   const { data, error, loading, refreshing, refresh, retry } = useAsync(getAnnouncements);
   const manager = useAsync(() => isBranchManager().catch(() => false));
 
+  const [hidden, setHidden] = useState<string[]>([]);
   function remove(id: string) {
-    alertBox(tr("ann.delete"), tr("ann.delete_msg"), [
-      { text: tr("common.dismiss"), style: "cancel" },
-      {
-        text: tr("ann.delete"),
-        style: "destructive",
-        onPress: () => deleteAnnouncement(id).then(retry, (e) => alertBox(tr("common.cancel_failed"), friendlyError(e))),
-      },
-    ]);
+    undoable({
+      text: tr("ann.deleted"),
+      hide: (h) => setHidden((x) => (h ? [...x, id] : x.filter((k) => k !== id))),
+      commit: () => deleteAnnouncement(id),
+      onDone: retry,
+      onFail: (e) => alertBox(tr("common.cancel_failed"), friendlyError(e)),
+    });
   }
 
   return (
@@ -38,7 +40,7 @@ export default function Announcements() {
       ) : !data.length ? (
         <Empty icon="megaphone-outline" title={tr("ann.title")} />
       ) : (
-        data.map((a) => <AnnouncementItem key={a.id} a={a} onDelete={a.mine ? () => remove(a.id) : undefined} />)
+        data.filter((a) => !hidden.includes(a.id)).map((a) => <AnnouncementItem key={a.id} a={a} onDelete={a.mine ? () => remove(a.id) : undefined} />)
       )}
     </Screen>
   );

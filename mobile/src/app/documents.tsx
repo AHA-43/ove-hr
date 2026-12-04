@@ -1,3 +1,4 @@
+import { undoable } from "@/components/Toast";
 import { Ionicons } from "@/components/Icon";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -34,7 +35,7 @@ export default function Documents() {
       ) : error || !data ? (
         <ErrorState error={error} onRetry={retry} />
       ) : !data.length ? (
-        <Empty icon="folder-open-outline" title={tr("docs.empty_title")} hint={tr("docs.empty_hint")} />
+        <Empty icon="folder-open-outline" title={tr("docs.empty_title")} hint={tr("docs.empty_hint")} action={{ title: tr("nav.doc_new"), icon: "cloud-upload-outline", onPress: () => router.push("/document-new") }} />
       ) : (
         data.map((d) => <DocCard key={d.id} d={d} onChanged={retry} />)
       )}
@@ -43,7 +44,8 @@ export default function Documents() {
 }
 
 function DocCard({ d, onChanged }: { d: MyDocument; onChanged: () => void }) {
-  const [busy, setBusy] = useState(false);
+  const [busy] = useState(false);
+  const [gone, setGone] = useState(false);
   const m = DOC_META[d.kind] ?? DOC_META.other;
   const pdf = d.mime === "application/pdf";
 
@@ -51,26 +53,16 @@ function DocCard({ d, onChanged }: { d: MyDocument; onChanged: () => void }) {
     openAfter(() => docUrl(d.path)).catch((e) => alertBox(tr("common.load_failed"), friendlyError(e)));
   }
   function cancel() {
-    alertBox(tr("common.cancel_request"), tr("docs.cancel_msg"), [
-      { text: tr("common.dismiss"), style: "cancel" },
-      {
-        text: tr("common.cancel_request"),
-        style: "destructive",
-        onPress: async () => {
-          setBusy(true);
-          try {
-            await cancelDocument(d);
-            onChanged();
-          } catch (e) {
-            alertBox(tr("common.cancel_failed"), friendlyError(e));
-          } finally {
-            setBusy(false);
-          }
-        },
-      },
-    ]);
+    undoable({
+      text: tr("common.cancelled"),
+      hide: setGone,
+      commit: () => cancelDocument(d),
+      onDone: onChanged,
+      onFail: (e) => alertBox(tr("common.cancel_failed"), friendlyError(e)),
+    });
   }
 
+  if (gone) return null;
   return (
     <Card>
       <Row style={{ gap: space(3), alignItems: "flex-start" }}>

@@ -1,3 +1,4 @@
+import { undoable } from "@/components/Toast";
 import { Ionicons } from "@/components/Icon";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
@@ -245,30 +246,21 @@ export default function Requests() {
 }
 
 function RequestCard({ i, onChanged }: { i: Item; onChanged: () => void }) {
-  const [busy, setBusy] = useState(false);
+  const [busy] = useState(false);
+  const [gone, setGone] = useState(false);
   const k = KIND[i.kind];
   function cancel() {
     if (!i.cancel) return;
     const run = i.cancel;
-    alertBox(tr("common.cancel_request"), tr("leave.cancel_msg"), [
-      { text: tr("common.dismiss"), style: "cancel" },
-      {
-        text: tr("common.cancel_request"),
-        style: "destructive",
-        onPress: async () => {
-          setBusy(true);
-          try {
-            await run();
-            onChanged();
-          } catch (e) {
-            alertBox(tr("common.cancel_failed"), friendlyError(e));
-          } finally {
-            setBusy(false);
-          }
-        },
-      },
-    ]);
+    undoable({
+      text: tr("common.cancelled"),
+      hide: setGone,
+      commit: () => run(),
+      onDone: onChanged,
+      onFail: (e) => alertBox(tr("common.cancel_failed"), friendlyError(e)),
+    });
   }
+  if (gone) return null;
   return (
     <View style={styles.card}>
       <Row style={{ gap: space(3), alignItems: "flex-start" }}>

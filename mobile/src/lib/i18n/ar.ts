@@ -7,6 +7,9 @@ export const ar: Record<Key, string> = {
   "common.dismiss": "تراجع",
   "common.cancel_request": "إلغاء الطلب",
   "common.cancel_failed": "تعذّر الإلغاء",
+  "ann.deleted": "تم حذف الإعلان",
+  "common.undo": "تراجع",
+  "common.cancelled": "تم إلغاء الطلب",
   "common.admin_note": "ملاحظة الإدارة: {note}",
   "lang.title": "اللغة",
 
