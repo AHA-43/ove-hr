@@ -1,3 +1,4 @@
+import { m } from "@/lib/motion";
 import { Ionicons } from "@/components/Icon";
 import { useEffect, useState } from "react";
 import { Alert, Modal, Pressable, StyleSheet, View } from "react-native";
@@ -39,7 +40,7 @@ export function DialogHost() {
   return (
     <Modal transparent visible animationType="fade" onRequestClose={() => (cancel ? press(cancel) : setD(null))}>
       <Pressable style={styles.backdrop} onPress={() => (cancel ? press(cancel) : undefined)} accessibilityRole="none">
-        <Pressable style={styles.card} onPress={() => {}} accessibilityRole="alert" accessibilityViewIsModal>
+        <Pressable {...(m("dlg") as object)} style={styles.card} onPress={() => {}} accessibilityRole="alert" accessibilityViewIsModal>
           <View style={[styles.icon, { backgroundColor: danger ? colors.dangerBg : colors.primarySoft }]}>
             <Ionicons name={danger ? "alert-circle" : "checkmark-circle"} size={30} color={danger ? colors.danger : colors.primary} />
           </View>

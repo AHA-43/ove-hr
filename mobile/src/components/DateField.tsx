@@ -1,3 +1,4 @@
+import { m } from "@/lib/motion";
 import { Ionicons } from "@/components/Icon";
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
@@ -47,7 +48,7 @@ export function DateField({
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+          <Pressable {...(m("dlg") as object)} style={styles.sheet} onPress={() => {}}>
             <View style={styles.header}>
               <Pressable accessibilityLabel={tr("att.prev")} style={styles.nav} onPress={() => setMonth(addMonths(month, -1))}>
                 <Ionicons name={rtl ? "chevron-forward" : "chevron-back"} size={24} color={colors.primary} />

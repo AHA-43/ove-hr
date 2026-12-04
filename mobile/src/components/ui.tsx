@@ -44,7 +44,7 @@ export function Screen({
 }) {
   const pc = usePullCup(onRefresh, refreshing);
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
+    <SafeAreaView style={styles.screen} edges={["top"]} {...(m("page") as object)}>
       {scroll ? (
         <ScrollView
           ref={pc.ref}
@@ -331,10 +331,10 @@ export function Loading({ label }: { label?: string }) {
       {[0, 1, 2].map((i) => (
         <View key={i} style={[styles.card, styles.skel, { animationDelay: `${i * 120}ms` } as object]}>
           <View style={{ flexDirection: "row", gap: space(3), alignItems: "center" }}>
-            <View style={[styles.bone, { width: 42, height: 42, borderRadius: 14 }]} />
+            <View {...(m("bone") as object)} style={[styles.bone, { width: 42, height: 42, borderRadius: 14 }]} />
             <View style={{ flex: 1, gap: 8 }}>
-              <View style={[styles.bone, { width: "60%", height: 14 }]} />
-              <View style={[styles.bone, { width: "85%", height: 12 }]} />
+              <View {...(m("bone") as object)} style={[styles.bone, { width: "60%", height: 14 }]} />
+              <View {...(m("bone") as object)} style={[styles.bone, { width: "85%", height: 12 }]} />
             </View>
           </View>
         </View>

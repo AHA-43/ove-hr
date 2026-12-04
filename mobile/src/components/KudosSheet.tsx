@@ -1,3 +1,4 @@
+import { m } from "@/lib/motion";
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Button, Text } from "@/components/ui";
@@ -30,7 +31,7 @@ export function KudosSheet({ who, onClose }: { who: { id: string; name: string }
   return (
     <Modal transparent visible animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.back} onPress={onClose} accessibilityLabel={tr("common.dismiss")}>
-        <Pressable style={styles.card} onPress={() => {}}>
+        <Pressable {...(m("dlg") as object)} style={styles.card} onPress={() => {}}>
           <Text weight="bold" style={{ fontSize: 20, textAlign: "center" }}>
             🌟 {tr("kudos.title")}
           </Text>

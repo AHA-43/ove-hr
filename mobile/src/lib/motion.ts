@@ -43,7 +43,34 @@ ${Array.from({ length: 12 }, (_, i) => `[data-m~=card]:nth-child(${i + 2}),[data
 [data-m~=ring]{animation:m-ring 1.6s ease-in-out 1s 2;transform-origin:50% 10%}
 [data-m~=num]{animation:m-num .6s cubic-bezier(.2,.8,.2,1) both}
 [data-m~=glow]{animation:m-glow 2s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){[data-m]{animation:none!important;transition:none!important}}
+/* ---- polish layer: shared easing, screen/overlay transitions, form + list micro-interactions ---- */
+:root{--m-out:cubic-bezier(.2,.8,.2,1);--m-spring:cubic-bezier(.3,1.5,.5,1)}
+html{scroll-behavior:smooth}
+@keyframes m-page{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes m-fade{from{opacity:0}to{opacity:1}}
+@keyframes m-dlg{0%{opacity:0;transform:scale(.88) translateY(8px)}70%{opacity:1;transform:scale(1.015)}100%{opacity:1;transform:none}}
+@keyframes m-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes m-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes m-check{0%{transform:scale(.92)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes m-slide{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+[dir=rtl] [data-m~=slide]{animation-name:m-slide-rtl}
+@keyframes m-slide-rtl{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+[data-m~=page]{animation:m-page .38s var(--m-out) both}
+[data-m~=fade]{animation:m-fade .25s ease-out both}
+[data-m~=dlg]{animation:m-dlg .38s var(--m-out) both}
+[data-m~=slide]{animation:m-slide .35s var(--m-out) both}
+[data-m~=bone]{background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.65) 50%,transparent 70%)!important;background-size:200% 100%;animation:m-shimmer 1.4s linear infinite}
+input,textarea,select{transition:border-color .2s ease,box-shadow .25s ease,background-color .2s ease}
+input:focus,textarea:focus{box-shadow:0 0 0 4px rgba(47,122,82,.14);outline:none}
+[aria-invalid=true]{animation:m-shake .4s ease-in-out}
+[aria-checked=true],[aria-selected=true]{animation:m-check .3s var(--m-spring)}
+@media (hover:hover) and (pointer:fine){
+[data-m~=card]:not([data-m~=still]){transition:transform .22s var(--m-out),box-shadow .22s ease}
+[role=button]:not([aria-disabled=true]):hover,[role=link]:hover{filter:brightness(1.03)}
+[data-m~=lift]:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+}
+::selection{background:rgba(47,122,82,.22)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,[data-m]{animation:none!important;transition:none!important}}
 `;
 
 let done = false;
