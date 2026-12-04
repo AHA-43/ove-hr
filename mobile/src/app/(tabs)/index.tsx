@@ -83,6 +83,7 @@ export default function Home() {
   const { profile } = useAuth();
   const insets = useSafeAreaInsets();
   const now = useNow();
+  const [more, setMore] = useState(false);
   const [sel, setSel] = useState(1);
   const { data, error, loading, refreshing, refresh, retry } = useAsync(async () => {
     const d = today();
@@ -192,7 +193,6 @@ export default function Home() {
               <Celebrate notes={data.notes} />
               <Ticket yesterday={data.cells[0]} today={data.cells[1]} now={now} />
               <PunchCard />
-              <MonthSummary />
 
               {data.docAlerts.map((a) => {
                 const tone = toneOf(a.level);
@@ -220,6 +220,24 @@ export default function Home() {
               <AnnouncementsCard list={data.news} />
               <PushCard />
 
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: more }}
+                onPress={() => {
+                  haptic();
+                  setMore(!more);
+                }}
+                {...m("press")}
+                style={styles.moreBtn}
+              >
+                <Text weight="bold" style={{ color: colors.primary, fontSize: 15 }}>
+                  {more ? tr("home.less") : tr("home.more")}
+                </Text>
+                <Ionicons name={more ? "chevron-up" : "chevron-down"} size={20} color={colors.primary} />
+              </Pressable>
+              {more ? (
+                <View {...m("expand")}>
+                  <MonthSummary />
               <Section title={tr("home.week")} action={tr("home.see_all")} onAction={() => router.navigate("/(tabs)/schedule")} />
               <Week cells={data.cells.slice(1)} sel={sel} onSel={setSel} />
 
@@ -259,6 +277,8 @@ export default function Home() {
                   onPress={() => router.push("/penalties")}
                 />
               </Card>
+                </View>
+              ) : null}
               <InstallHint />
             </>
           )}
@@ -500,6 +520,7 @@ function Stat({ icon, n, label, fg, bg, onPress }: { icon: IconName; n: number; 
 }
 
 const styles = StyleSheet.create({
+  moreBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 52, marginVertical: space(2), borderRadius: radius.lg, backgroundColor: colors.primarySoft },
   root: { flex: 1, backgroundColor: colors.bg },
   inner: { width: "100%", maxWidth: 640, alignSelf: "center" },
   hero: {

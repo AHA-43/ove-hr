@@ -8,6 +8,8 @@ export const en = {
   "common.cancel_request": "Cancel request",
   "common.cancel_failed": "Couldn't cancel",
   "ann.deleted": "Announcement deleted",
+  "home.more": "More",
+  "home.less": "Less",
   "common.undo": "Undo",
   "common.cancelled": "Request cancelled",
   "common.admin_note": "Management note: {note}",

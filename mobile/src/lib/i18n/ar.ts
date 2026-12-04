@@ -8,6 +8,8 @@ export const ar: Record<Key, string> = {
   "common.cancel_request": "إلغاء الطلب",
   "common.cancel_failed": "تعذّر الإلغاء",
   "ann.deleted": "تم حذف الإعلان",
+  "home.more": "المزيد",
+  "home.less": "أقل",
   "common.undo": "تراجع",
   "common.cancelled": "تم إلغاء الطلب",
   "common.admin_note": "ملاحظة الإدارة: {note}",

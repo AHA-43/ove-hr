@@ -8,6 +8,8 @@ export const ne: Record<Key, string> = {
   "common.cancel_request": "अनुरोध रद्द गर्नुहोस्",
   "common.cancel_failed": "रद्द गर्न सकिएन",
   "ann.deleted": "घोषणा मेटियो",
+  "home.more": "थप",
+  "home.less": "कम",
   "common.undo": "पूर्ववत",
   "common.cancelled": "अनुरोध रद्द गरियो",
   "common.admin_note": "व्यवस्थापनको टिप्पणी: {note}",

@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(42,30,22,0.4)", justifyContent: "center", padding: space(5) },
   sheet: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space(4) },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: space(3) },
-  nav: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  nav: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   cell: { width: `${100 / 7}%`, height: 44, alignItems: "center", justifyContent: "center" },
   day: { borderRadius: 22 },

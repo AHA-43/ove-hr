@@ -8,6 +8,8 @@ export const bn: Record<Key, string> = {
   "common.cancel_request": "আবেদন বাতিল করুন",
   "common.cancel_failed": "বাতিল করা যায়নি",
   "ann.deleted": "ঘোষণা মুছে ফেলা হয়েছে",
+  "home.more": "আরও",
+  "home.less": "কম",
   "common.undo": "পূর্বাবস্থায়",
   "common.cancelled": "অনুরোধ বাতিল হয়েছে",
   "common.admin_note": "ব্যবস্থাপনার মন্তব্য: {note}",

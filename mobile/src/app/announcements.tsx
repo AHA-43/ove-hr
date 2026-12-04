@@ -38,7 +38,7 @@ export default function Announcements() {
       ) : error || !data ? (
         <ErrorState error={error} onRetry={retry} />
       ) : !data.length ? (
-        <Empty icon="megaphone-outline" title={tr("ann.title")} />
+        <Empty icon="megaphone-outline" title={tr("ann.title")} {...(manager.data ? { action: { title: tr("ann.new"), icon: "megaphone-outline" as const, onPress: () => router.push("/announce-new") } } : {})} />
       ) : (
         data.filter((a) => !hidden.includes(a.id)).map((a) => <AnnouncementItem key={a.id} a={a} onDelete={a.mine ? () => remove(a.id) : undefined} />)
       )}

@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Ionicons } from "@/components/Icon";
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
@@ -92,7 +93,7 @@ export default function Attendance() {
             {tr("att.note")}
           </Text>
           {!data.list.length ? (
-            <Empty icon="finger-print-outline" title={tr("att.empty_title")} hint={tr("att.empty_hint")} />
+            <Empty icon="finger-print-outline" title={tr("att.empty_title")} hint={tr("att.empty_hint")} action={{ title: tr("pr.title"), icon: "create-outline", onPress: () => router.push("/punch-request") }} />
           ) : (
             data.list.map((x) => <DayCard key={x.d} x={x} />)
           )}
