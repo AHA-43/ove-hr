@@ -1,3 +1,4 @@
+import { Swipeable } from "@/components/Swipeable";
 import { undoable } from "@/components/Toast";
 import { Ionicons } from "@/components/Icon";
 import { router } from "expo-router";
@@ -64,6 +65,7 @@ function DocCard({ d, onChanged }: { d: MyDocument; onChanged: () => void }) {
 
   if (gone) return null;
   return (
+    <Swipeable enabled={d.source === "employee" && d.status === "pending"} onAction={cancel}>
     <Card>
       <Row style={{ gap: space(3), alignItems: "flex-start" }}>
         <IconCircle name={m.icon} color={m.fg} bg={m.bg} />
@@ -103,6 +105,7 @@ function DocCard({ d, onChanged }: { d: MyDocument; onChanged: () => void }) {
         ) : null}
       </Row>
     </Card>
+    </Swipeable>
   );
 }
 

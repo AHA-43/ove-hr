@@ -1,3 +1,4 @@
+import { Swipeable } from "@/components/Swipeable";
 import { undoable } from "@/components/Toast";
 import { Ionicons } from "@/components/Icon";
 import { router } from "expo-router";
@@ -262,6 +263,7 @@ function RequestCard({ i, onChanged }: { i: Item; onChanged: () => void }) {
   }
   if (gone) return null;
   return (
+    <Swipeable enabled={!!i.cancel} onAction={cancel}>
     <View style={styles.card}>
       <Row style={{ gap: space(3), alignItems: "flex-start" }}>
         <IconCircle name={k.icon} color={k.fg} bg={k.bg} size={42} />
@@ -320,6 +322,7 @@ function RequestCard({ i, onChanged }: { i: Item; onChanged: () => void }) {
         </Pressable>
       ) : null}
     </View>
+    </Swipeable>
   );
 }
 

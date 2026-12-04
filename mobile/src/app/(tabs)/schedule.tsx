@@ -1,3 +1,4 @@
+import { Swipeable } from "@/components/Swipeable";
 import { undoable } from "@/components/Toast";
 import { Ionicons } from "@/components/Icon";
 import { router } from "expo-router";
@@ -150,6 +151,7 @@ function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }
   }
   if (gone) return null;
   return (
+    <Swipeable enabled={x.status === "pending"} onAction={cancel}>
     <Card>
       <Row style={{ justifyContent: "space-between", marginBottom: space(1) }}>
         <Text weight="bold">{tr("sch.with", { name: x.colleagueName })}</Text>
@@ -170,6 +172,7 @@ function SwapCard({ x, onChanged }: { x: SwapRequest & { colleagueName: string }
         </View>
       ) : null}
     </Card>
+    </Swipeable>
   );
 }
 

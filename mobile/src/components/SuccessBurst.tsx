@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import { Lottie } from "@/components/Lottie";
 import { Text } from "@/components/ui";
 import { hapticOk, m } from "@/lib/motion";
 import { colors, radius, shadow, space } from "@/lib/theme";
@@ -32,10 +32,7 @@ export function SuccessHost() {
   return (
     <View pointerEvents="none" style={styles.wrap} accessibilityLiveRegion="polite" accessibilityLabel={t}>
       <View {...m("sheet")} style={styles.card}>
-        <Svg width={72} height={72} viewBox="0 0 72 72">
-          <Circle cx={36} cy={36} r={30} stroke={colors.success} strokeWidth={4} fill={colors.successBg} {...(m("draw") as object)} />
-          <Path d="M23 37l9 9 18-20" stroke={colors.success} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" fill="none" {...(m("tick") as object)} />
-        </Svg>
+        <Lottie source={require("../../assets/lottie/success.json")} size={120} />
         <Text weight="bold" style={{ fontSize: 17, marginTop: space(3), textAlign: "center" }}>
           {t}
         </Text>
