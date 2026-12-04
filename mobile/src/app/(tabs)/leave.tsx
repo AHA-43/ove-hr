@@ -234,7 +234,7 @@ export default function Requests() {
         <ErrorState error={error} onRetry={retry} />
       ) : !shown.length ? (
         filter === "all" ? (
-          <Empty icon="document-text-outline" title={tr("leave.empty_title")} hint={tr("leave.empty_hint")} />
+          <Empty icon="document-text-outline" title={tr("leave.empty_title")} hint={tr("leave.empty_hint")} action={{ title: tr("req.new"), icon: "add-circle-outline", onPress: () => router.push("/leave-new") }} />
         ) : (
           <Text style={{ color: colors.muted, textAlign: "center", marginVertical: space(6) }}>{tr("req.empty")}</Text>
         )

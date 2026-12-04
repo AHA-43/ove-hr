@@ -1,4 +1,4 @@
-import { m } from "@/lib/motion";
+import { hapticErr, m } from "@/lib/motion";
 import { Ionicons } from "@/components/Icon";
 import { useEffect, useState } from "react";
 import { Alert, Modal, Pressable, StyleSheet, View } from "react-native";
@@ -17,6 +17,7 @@ let show: ((d: DialogState) => void) | null = null;
  */
 export function alertBox(title: string, message?: string, buttons?: DialogButton[]) {
   const list = buttons?.length ? buttons : [{ text: tr("common.ok") }];
+  if (!buttons?.length && /failed|error|تعذّر|فشل|خطأ/i.test(title)) hapticErr();
   if (show) show({ title, message, buttons: list });
   else Alert.alert(title, message, list);
 }

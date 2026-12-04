@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Text } from "@/components/ui";
-import { haptic, m } from "@/lib/motion";
+import { hapticOk, m } from "@/lib/motion";
 import { colors, radius, shadow, space } from "@/lib/theme";
 
 let show: ((t: string) => void) | null = null;
@@ -10,7 +10,7 @@ let show: ((t: string) => void) | null = null;
 /** A short, friendly "done" moment: a green circle draws itself, the tick follows, then it fades. Falls back to nothing
  *  if the host is not mounted (the caller still navigates). */
 export function flashSuccess(text: string) {
-  haptic(20);
+  hapticOk();
   show?.(text);
 }
 

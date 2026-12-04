@@ -15,12 +15,12 @@ import {
   type ViewStyle,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { friendlyError, type LeaveStatus } from "@/lib/api";
 import { fontOf, isRtl, tr } from "@/lib/i18n";
 import { colors, gradients, radius, shadow, space, TABBAR_SPACE, TOUCH } from "@/lib/theme";
-import { haptic, m } from "@/lib/motion";
+import { haptic, hapticErr, m } from "@/lib/motion";
 import { OveIcon, oveFor } from "@/components/OveIcon";
 import { CupScene } from "@/components/CupArt";
 import { usePullCup } from "@/components/PullCup";
@@ -371,6 +371,9 @@ export function Empty({ icon = "cafe-outline", title, hint, action }: { icon?: I
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  useEffect(() => {
+    hapticErr();
+  }, []);
   return (
     <View style={styles.center}>
       <CupScene size={130} tone="alert" />

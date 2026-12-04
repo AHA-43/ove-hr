@@ -92,6 +92,22 @@ export function haptic(ms = 8) {
   }
 }
 
+/** Distinct feel for outcomes: success = two soft taps rising, error = one long buzz. */
+export function hapticOk() {
+  try {
+    if (Platform.OS === "web" && typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate([12, 40, 22]);
+  } catch {
+    /* not supported */
+  }
+}
+export function hapticErr() {
+  try {
+    if (Platform.OS === "web" && typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate([90, 50, 90]);
+  } catch {
+    /* not supported */
+  }
+}
+
 let ac: AudioContext | null = null;
 function tone(freq: number, at: number, dur: number, vol = 0.22, type: OscillatorType = "sine") {
   if (!ac) return;
