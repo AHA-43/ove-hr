@@ -156,7 +156,7 @@ export default function Home() {
             </Text>
             <Text weight="bold" style={styles.heroHello}>
               {hello.split(" ").map((w, i) => (
-                <Text key={i} weight="bold" {...m("word")} style={{ animationDelay: `${i * 90}ms` } as object}>
+                <Text key={i} weight="bold" {...m("word")} style={{ color: "#fff", fontSize: 28, lineHeight: 40, animationDelay: `${i * 90}ms` } as object}>
                   {i ? "\u00A0" : ""}
                   {w}
                 </Text>
