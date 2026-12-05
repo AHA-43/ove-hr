@@ -1,7 +1,7 @@
 # Deploy of the employee web app (Expo web → Cloudflare Worker "ove-hr").
 # Runs automatically on every push to the app branch, or by hand: Actions → "Deploy employee app" → Run workflow.
 # Needs one repository secret: CLOUDFLARE_API_TOKEN (Settings → Secrets and variables → Actions).
-# Without the secret the job is skipped, not failed.
+# Without the secret the job is skipped (it still shows green, so check that "Build and deploy" ran).
 name: Deploy employee app
 
 on:
