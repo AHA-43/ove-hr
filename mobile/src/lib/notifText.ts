@@ -148,7 +148,9 @@ export function targetOf(kind: string): string {
   if (kind === "late_warning") return "/attendance";
   if (kind === "payslip") return "/payslips";
   if (kind.startsWith("doc_")) return "/documents";
-  if (kind === "announcement" || kind === "birthday" || kind === "anniversary" || kind === "occasion" || kind === "kudos" || kind === "welcome") return "/";
+  if (kind === "announcement") return "/announcements";
+  if (kind.startsWith("absent")) return "/";
+  if (kind === "birthday" || kind === "anniversary" || kind === "occasion" || kind === "kudos" || kind === "welcome") return "/";
   if (kind === "owner_probation") return "/employees";
   if (kind.startsWith("leave_") || kind.startsWith("advance_") || kind.startsWith("perm_") || kind.startsWith("letter_")) return "/leave";
   return "/notifications";

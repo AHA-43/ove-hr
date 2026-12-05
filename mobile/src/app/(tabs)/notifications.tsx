@@ -6,6 +6,7 @@ import { Platform, Pressable, View } from "react-native";
 import { Card, Empty, ErrorState, IconCircle, Loading, Row, Screen, Text, Title } from "@/components/ui";
 import { getNotifications, localizeNotification, markAllRead, type AppNotification } from "@/lib/api";
 import { tr } from "@/lib/i18n";
+import { targetOf } from "@/lib/notifText";
 import { timeAgo } from "@/lib/dates";
 import { colors, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
@@ -110,14 +111,10 @@ function groups(list: AppNotification[]) {
 function Item({ n }: { n: AppNotification }) {
   const text = localizeNotification(n);
   const ic = iconOf(n.kind);
-  const target =
-    n.kind === "schedule_published" || n.kind.startsWith("swap_")
-      ? "/(tabs)/schedule"
-      : n.kind === "penalty"
-        ? "/penalties"
-        : "/(tabs)/leave";
+  const target = targetOf(n.kind);
+  const go = target !== "/notifications" && !target.startsWith("/inbox") && !target.startsWith("/insights") && !target.startsWith("/employees");
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.navigate(target)} style={({ pressed }) => pressed && { opacity: 0.8 }}>
+    <Pressable accessibilityRole="button" onPress={go ? () => router.navigate(target as never) : undefined} style={({ pressed }) => pressed && go && { opacity: 0.8 }}>
       <Card style={!n.read_at ? { borderColor: "rgba(126,139,99,0.35)", borderStartWidth: 4, borderStartColor: ic.color, backgroundColor: colors.surface } : { backgroundColor: colors.surfaceAlt, shadowOpacity: 0 }}>
         <Row style={{ alignItems: "flex-start", gap: space(3) }}>
           <IconCircle name={ic.name} color={ic.color} bg={ic.bg} />
