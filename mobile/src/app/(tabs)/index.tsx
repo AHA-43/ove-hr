@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card, ErrorState, IconCircle, ListRow, Loading, Section, Text } from "@/components/ui";
+import { Card, CountUp, ErrorState, IconCircle, ListRow, Loading, Section, Text } from "@/components/ui";
 import { InstallHint } from "@/components/InstallHint";
 import { PushCard } from "@/components/PushCard";
 import { QuickRow, QuickTile } from "@/components/QuickTile";
@@ -509,9 +509,7 @@ function Stat({ icon, n, label, fg, bg, onPress }: { icon: IconName; n: number; 
       style={styles.stat}
     >
       <IconCircle name={icon} size={40} color={fg} bg={bg} />
-      <Text weight="bold" style={{ fontSize: 28, marginTop: space(2) }}>
-        {n}
-      </Text>
+      <CountUp value={n} style={{ fontSize: 28, marginTop: space(2) }} />
       <Text style={{ color: colors.muted, fontSize: 13 }} numberOfLines={2}>
         {label}
       </Text>

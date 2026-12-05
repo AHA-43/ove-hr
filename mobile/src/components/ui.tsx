@@ -20,7 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { friendlyError, type LeaveStatus } from "@/lib/api";
 import { fontOf, isRtl, tr } from "@/lib/i18n";
 import { colors, gradients, radius, shadow, space, TABBAR_SPACE, TOUCH } from "@/lib/theme";
-import { haptic, hapticErr, m } from "@/lib/motion";
+import { haptic, hapticErr, m, useCountUp } from "@/lib/motion";
 import { OveIcon, oveFor } from "@/components/OveIcon";
 import { CupScene } from "@/components/CupArt";
 import { usePullCup } from "@/components/PullCup";
@@ -189,7 +189,7 @@ export function ListRow({
   first?: boolean;
 }) {
   const body = (
-    <View style={[styles.listRow, !first && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+    <View {...m("slide")} style={[styles.listRow, !first && { borderTopWidth: 1, borderTopColor: colors.border }]}>
       <IconCircle name={icon} size={38} color={tone?.fg ?? colors.primary} bg={tone?.bg ?? colors.primarySoft} />
       <Text weight={onPress ? "medium" : "regular"} style={{ flex: 1, color: onPress ? (tone?.fg ?? colors.text) : colors.muted }}>
         {label}
@@ -208,6 +208,16 @@ export function ListRow({
     </Pressable>
   ) : (
     body
+  );
+}
+
+/** A number that counts up when it first appears. */
+export function CountUp({ value, format, style }: { value: number; format?: (n: number) => string; style?: object }) {
+  const v = useCountUp(value);
+  return (
+    <Text weight="bold" style={style as never}>
+      {format ? format(v) : String(Math.round(v))}
+    </Text>
   );
 }
 

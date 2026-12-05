@@ -3,7 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { Text } from "@/components/ui";
+import { CountUp, Text } from "@/components/ui";
 import type { LeaveBalance } from "@/lib/api";
 import { shortDate } from "@/lib/dates";
 import { tr } from "@/lib/i18n";
@@ -54,9 +54,7 @@ function Gauge({ value: target, max, label }: { value: number; max: number; labe
         {frac > 0 ? <Path d={arc(frac)} stroke={colors.olive} strokeWidth={16} strokeLinecap="round" fill="none" /> : null}
       </Svg>
       <View style={{ position: "absolute", bottom: 4, alignItems: "center" }}>
-        <Text weight="bold" style={{ color: "#fff", fontSize: 38, lineHeight: 44 }}>
-          {fmt(value)}
-        </Text>
+        <CountUp value={value} format={fmt} style={{ color: "#fff", fontSize: 38, lineHeight: 44 }} />
         <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 13 }}>{label}</Text>
       </View>
     </View>

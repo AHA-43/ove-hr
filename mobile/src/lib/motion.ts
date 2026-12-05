@@ -3,6 +3,7 @@
 //   press – springy squash on press                    tab  – icon bounce when a tab becomes active
 //   ring  – bell wiggle when there is something unread  num – soft count-in for big numbers
 // Everything is switched off for people who ask the OS for reduced motion.
+import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
 const CSS = `
@@ -69,11 +70,39 @@ input:focus,textarea:focus{box-shadow:0 0 0 4px rgba(47,122,82,.14);outline:none
 [role=button]:not([aria-disabled=true]):hover,[role=link]:hover{filter:brightness(1.03)}
 [data-m~=lift]:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
 }
+@supports (animation-timeline: view()){
+[data-m~=card]:not([data-m~=still]){animation:m-rise linear both!important;animation-timeline:view();animation-range:entry 0% entry 45%;animation-delay:0ms!important}
+}
+${Array.from({ length: 8 }, (_, i) => `[data-m~=slide]:nth-child(${i + 2}){animation-delay:${(i + 1) * 40}ms}`).join("\n")}
+@keyframes m-pulse-once{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+[data-m~=pulse]{animation:m-pulse-once .5s var(--m-spring)}
 ::selection{background:rgba(47,122,82,.22)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,[data-m]{animation:none!important;transition:none!important}}
 `;
 
 let done = false;
+/** Counts a number up to `value` (ease-out). Returns the value to show; jumps straight there if motion is reduced. */
+export function useCountUp(value: number, ms = 800): number {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const reduce = Platform.OS === "web" && typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || Platform.OS !== "web" || !isFinite(value)) {
+      setV(value);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms);
+      setV(value * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return v;
+}
+
 export function installMotion() {
   if (done || Platform.OS !== "web" || typeof document === "undefined") return;
   done = true;
