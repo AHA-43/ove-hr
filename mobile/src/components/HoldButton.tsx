@@ -1,5 +1,5 @@
 import { Ionicons } from "@/components/Icon";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui";
 import { toast } from "@/components/Toast";
@@ -12,7 +12,7 @@ import { colors, radius, space } from "@/lib/theme";
  * stays down and the action runs when it is full. A quick tap only shows a hint, so nothing happens by accident.
  */
 export function HoldButton({ label, icon, onConfirm, ms = 900, disabled }: { label: string; icon: React.ComponentProps<typeof Ionicons>["name"]; onConfirm: () => void; ms?: number; disabled?: boolean }) {
-  const fill = useRef(new Animated.Value(0)).current;
+  const [fill] = useState(() => new Animated.Value(0));
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const anim = useRef<Animated.CompositeAnimation | undefined>(undefined);
 

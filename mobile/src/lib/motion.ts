@@ -91,13 +91,10 @@ ${Array.from({ length: 8 }, (_, i) => `[data-m~=slide]:nth-child(${i + 2}){anima
 let done = false;
 /** Counts a number up to `value` (ease-out). Returns the value to show; jumps straight there if motion is reduced. */
 export function useCountUp(value: number, ms = 800): number {
+  const reduce = Platform.OS !== "web" || typeof window === "undefined" || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !isFinite(value);
   const [v, setV] = useState(0);
   useEffect(() => {
-    const reduce = Platform.OS === "web" && typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || Platform.OS !== "web" || !isFinite(value)) {
-      setV(value);
-      return;
-    }
+    if (reduce) return;
     let raf = 0;
     const t0 = performance.now();
     const step = (t: number) => {
@@ -107,8 +104,8 @@ export function useCountUp(value: number, ms = 800): number {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [value, ms]);
-  return v;
+  }, [value, ms, reduce]);
+  return reduce ? value : v;
 }
 
 export function installMotion() {
