@@ -348,7 +348,7 @@ function Step({ first, done, tone, label }: { first: boolean; done: boolean; ton
   const c = done ? (tone ?? colors.success) : colors.border;
   return (
     <View style={{ flex: 1, alignItems: "center" }}>
-      {!first ? <View style={[styles.bar, { backgroundColor: done ? c : colors.border }]} /> : null}
+      {!first ? <View style={[styles.bar, isRtl() ? { right: "-50%" } : { left: "-50%" }, { backgroundColor: done ? c : colors.border }]} /> : null}
       <View style={[styles.dot, { backgroundColor: done ? c : colors.surface, borderColor: c }]}>
         {done ? <Ionicons name={tone ? "close" : "checkmark"} size={12} color="#fff" /> : null}
       </View>
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   },
   badge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   track: { flexDirection: "row", marginTop: space(4), paddingTop: space(3), borderTopWidth: 1, borderTopColor: colors.border },
-  bar: { position: "absolute", top: 9, start: "-50%", width: "100%", height: 2 },
+  bar: { position: "absolute", top: 9, width: "100%", height: 2 },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: "center", justifyContent: "center", zIndex: 1 },
   cancel: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 },
   link: {
