@@ -10,6 +10,8 @@ export const en = {
   "ann.deleted": "Announcement deleted",
   "home.more": "More",
   "home.less": "Less",
+  "common.hold": "Hold",
+  "common.hold_hint": "Press and hold to confirm",
   "common.undo": "Undo",
   "common.cancelled": "Request cancelled",
   "common.admin_note": "Management note: {note}",

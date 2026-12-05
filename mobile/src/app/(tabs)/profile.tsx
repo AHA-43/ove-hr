@@ -1,3 +1,4 @@
+import { HoldButton } from "@/components/HoldButton";
 import { Ionicons } from "@/components/Icon";
 import { branchName } from "@/lib/branch";
 import { router } from "expo-router";
@@ -72,22 +73,13 @@ export default function Profile() {
     ["airplane-outline", tr("prof.balance"), profile.annual_leave ? daysLabel(+profile.annual_leave) : "—"],
   ];
 
-  function logout() {
-    alertBox(tr("prof.out_title"), tr("prof.out_msg"), [
-      { text: tr("common.dismiss"), style: "cancel" },
-      {
-        text: tr("prof.out_btn"),
-        style: "destructive",
-        onPress: async () => {
-          setBusy(true);
-          try {
-            await signOut();
-          } finally {
-            setBusy(false);
-          }
-        },
-      },
-    ]);
+  async function logout() {
+    setBusy(true);
+    try {
+      await signOut();
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -257,13 +249,7 @@ export default function Profile() {
           />
         </Card>
         <Card style={{ paddingVertical: space(1) }}>
-          <ListRow
-            first
-            icon="log-out"
-            label={busy ? tr("common.loading") : tr("prof.signout")}
-            tone={{ fg: colors.danger, bg: colors.dangerBg }}
-            onPress={busy ? undefined : logout}
-          />
+          <HoldButton icon="log-out" label={busy ? tr("common.loading") : tr("prof.signout")} onConfirm={logout} disabled={busy} />
         </Card>
       </View>
     </ScrollView>

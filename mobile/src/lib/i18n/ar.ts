@@ -10,6 +10,8 @@ export const ar: Record<Key, string> = {
   "ann.deleted": "تم حذف الإعلان",
   "home.more": "المزيد",
   "home.less": "أقل",
+  "common.hold": "اضغط مطولًا",
+  "common.hold_hint": "اضغط مطولًا للتأكيد",
   "common.undo": "تراجع",
   "common.cancelled": "تم إلغاء الطلب",
   "common.admin_note": "ملاحظة الإدارة: {note}",

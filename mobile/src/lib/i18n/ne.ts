@@ -10,6 +10,8 @@ export const ne: Record<Key, string> = {
   "ann.deleted": "घोषणा मेटियो",
   "home.more": "थप",
   "home.less": "कम",
+  "common.hold": "थिचिराख्नुहोस्",
+  "common.hold_hint": "पुष्टि गर्न थिचिराख्नुहोस्",
   "common.undo": "पूर्ववत",
   "common.cancelled": "अनुरोध रद्द गरियो",
   "common.admin_note": "व्यवस्थापनको टिप्पणी: {note}",

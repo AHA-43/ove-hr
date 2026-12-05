@@ -10,6 +10,8 @@ export const bn: Record<Key, string> = {
   "ann.deleted": "ঘোষণা মুছে ফেলা হয়েছে",
   "home.more": "আরও",
   "home.less": "কম",
+  "common.hold": "ধরে রাখুন",
+  "common.hold_hint": "নিশ্চিত করতে চেপে ধরে রাখুন",
   "common.undo": "পূর্বাবস্থায়",
   "common.cancelled": "অনুরোধ বাতিল হয়েছে",
   "common.admin_note": "ব্যবস্থাপনার মন্তব্য: {note}",

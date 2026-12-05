@@ -15,7 +15,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { friendlyError, type LeaveStatus } from "@/lib/api";
 import { fontOf, isRtl, tr } from "@/lib/i18n";
@@ -36,18 +36,33 @@ export function Screen({
   refreshing,
   onRefresh,
   scroll = true,
+  fab,
 }: {
   children: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
   scroll?: boolean;
+  fab?: { label: string; icon: IconName; onPress: () => void };
 }) {
   const pc = usePullCup(onRefresh, refreshing);
+  const bar = useRef<unknown>(null);
+  const onScroll = (e: { nativeEvent: { contentOffset: { y: number }; contentSize: { height: number }; layoutMeasurement: { height: number } } }) => {
+    if (Platform.OS !== "web") return;
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    const max = contentSize.height - layoutMeasurement.height;
+    const node = bar.current as unknown as HTMLElement | null;
+    if (node && max > 240) {
+      node.style.transform = `scaleX(${Math.min(1, Math.max(0, contentOffset.y / max))})`;
+      node.style.opacity = contentOffset.y > 24 ? "1" : "0";
+    }
+  };
   return (
     <SafeAreaView style={styles.screen} edges={["top"]} {...(m("page") as object)}>
       {scroll ? (
         <ScrollView
           ref={pc.ref}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           contentContainerStyle={styles.content}
           refreshControl={
             onRefresh && Platform.OS !== "web" ? (
@@ -61,6 +76,15 @@ export function Screen({
       ) : (
         <View style={[styles.content, { flex: 1 }]}>{children}</View>
       )}
+      {scroll && Platform.OS === "web" ? <View ref={bar as never} pointerEvents="none" style={styles.progress} /> : null}
+      {fab ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={fab.label} {...m("fab press")} onPress={() => { haptic(); fab.onPress(); }} style={styles.fab}>
+          <Ionicons name={fab.icon} size={22} color={colors.onPrimary} />
+          <Text weight="bold" style={{ color: colors.onPrimary, fontSize: 15 }}>
+            {fab.label}
+          </Text>
+        </Pressable>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -421,6 +445,8 @@ export function Row({ children, style }: { children: ReactNode; style?: ViewStyl
 }
 
 const styles = StyleSheet.create({
+  progress: { position: "absolute", top: 0, start: 0, end: 0, height: 3, backgroundColor: colors.accent, opacity: 0, transformOrigin: "left center", ...(Platform.OS === "web" ? ({ transition: "opacity .25s, transform .08s linear" } as object) : null) } as object,
+  fab: { position: "absolute", end: space(4), bottom: TABBAR_SPACE - 8, flexDirection: "row", alignItems: "center", gap: space(2), minHeight: 52, paddingHorizontal: space(5), borderRadius: 26, backgroundColor: colors.primary, ...shadow.glow, zIndex: 20 },
   text: { color: colors.text, fontSize: 16 }, // direction and alignment follow the layout direction (RTL for Arabic only)
   screen: { flex: 1, backgroundColor: colors.bg },
   content: {

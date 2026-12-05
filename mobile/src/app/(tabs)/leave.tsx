@@ -173,6 +173,7 @@ export default function Requests() {
 
   return (
     <Screen
+      fab={{ label: tr("req.new"), icon: "add", onPress: () => router.push("/leave-new") }}
       refreshing={refreshing}
       onRefresh={() => {
         refresh();
