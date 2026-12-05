@@ -1,3 +1,4 @@
+import { sendInBackground } from "@/components/Toast";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -40,16 +41,9 @@ export default function PermissionNew() {
   async function submit() {
     setError("");
     if (over) return setError(tr("perm.q_over"));
-    setBusy(true);
-    try {
-      await submitPermission(d, kind, minutes, reason.trim());
-      flashSuccess(tr("ln.sent_title"));
-      router.back();
-    } catch (e) {
-      setError(friendlyError(e));
-    } finally {
-      setBusy(false);
-    }
+    sendInBackground(() => submitPermission(d, kind, minutes, reason.trim()), friendlyError);
+    flashSuccess(tr("ln.sent_title"));
+    router.back();
   }
 
   return (

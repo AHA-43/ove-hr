@@ -2,17 +2,19 @@ import { Ionicons } from "@/components/Icon";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui";
-import { haptic, m } from "@/lib/motion";
+import { haptic, hapticErr, m } from "@/lib/motion";
 import { tr } from "@/lib/i18n";
+import { refreshAll } from "@/lib/useAsync";
 import { colors, radius, shadow, space } from "@/lib/theme";
 
-type T = { id: number; text: string; action?: string; onAction?: () => void; ms: number };
+type T = { id: number; text: string; action?: string; onAction?: () => void; ms: number; bad?: boolean };
 let push: ((t: Omit<T, "id">) => void) | null = null;
 
 /** Small bottom message. With `action` it shows a button (e.g. Undo) and stays a little longer. */
-export function toast(text: string, opts: { action?: string; onAction?: () => void; ms?: number } = {}) {
-  haptic(10);
-  push?.({ text, ...(opts.action ? { action: opts.action } : {}), ...(opts.onAction ? { onAction: opts.onAction } : {}), ms: opts.ms ?? (opts.action ? 5200 : 2600) });
+export function toast(text: string, opts: { action?: string; onAction?: () => void; ms?: number; bad?: boolean } = {}) {
+  if (opts.bad) hapticErr();
+  else haptic(10);
+  push?.({ text, ...(opts.bad ? { bad: true } : {}), ...(opts.action ? { action: opts.action } : {}), ...(opts.onAction ? { onAction: opts.onAction } : {}), ms: opts.ms ?? (opts.action ? 5200 : 2600) });
 }
 
 /**
@@ -40,6 +42,18 @@ export function undoable(opts: { text: string; hide: (h: boolean) => void; commi
   }, 5300);
 }
 
+/**
+ * Optimistic send: the caller has already shown the success moment and left the form; the request runs in the
+ * background. If it fails the person is told why and can retry in one tap (the payload is kept in `send`).
+ */
+export function sendInBackground(send: () => Promise<unknown>, onFail: (e: unknown) => string) {
+  const attempt = () =>
+    send().then(refreshAll, (e) =>
+      toast(onFail(e), { bad: true, action: tr("common.retry"), onAction: attempt, ms: 9000 }),
+    );
+  void attempt();
+}
+
 export function ToastHost() {
   const [t, setT] = useState<T | null>(null);
   useEffect(() => {
@@ -59,7 +73,7 @@ export function ToastHost() {
   return (
     <View pointerEvents="box-none" style={styles.wrap}>
       <View key={t.id} {...m("sheet")} accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.bar}>
-        <Ionicons name="checkmark-circle" size={20} color="#9be3b4" />
+        <Ionicons name={t.bad ? "alert-circle" : "checkmark-circle"} size={20} color={t.bad ? "#ffb4a8" : "#9be3b4"} />
         <Text style={styles.txt}>{t.text}</Text>
         {t.action ? (
           <Pressable

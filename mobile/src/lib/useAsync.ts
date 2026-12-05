@@ -1,6 +1,12 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+const listeners = new Set<() => void>();
+/** Quietly reloads every mounted list (used after a background send finishes). */
+export function refreshAll() {
+  listeners.forEach((f) => f());
+}
+
 /**
  * Loads data when the screen gains focus and whenever `key` changes.
  * Exposes loading / error / pull-to-refresh state.
@@ -35,6 +41,14 @@ export function useAsync<T>(fn: () => Promise<T>, key: unknown[] = []) {
       }
     }
   }, []);
+
+  useEffect(() => {
+    const f = () => void run("quiet");
+    listeners.add(f);
+    return () => {
+      listeners.delete(f);
+    };
+  }, [run]);
 
   const keyStr = JSON.stringify(key);
   const lastKey = useRef<string | null>(null);

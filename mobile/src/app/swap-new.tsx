@@ -1,3 +1,4 @@
+import { sendInBackground } from "@/components/Toast";
 import { router } from "expo-router";
 import { branchName } from "@/lib/branch";
 import { useState } from "react";
@@ -30,16 +31,9 @@ export default function NewSwap() {
   async function submit() {
     setErr("");
     if (!colleague) return setErr(tr("sw.pick"));
-    setBusy(true);
-    try {
-      await submitSwap(colleague, d, note.trim());
-      flashSuccess(tr("sw.sent_title"));
-      router.back();
-    } catch (e) {
-      setErr(friendlyError(e));
-    } finally {
-      setBusy(false);
-    }
+    sendInBackground(() => submitSwap(colleague, d, note.trim()), friendlyError);
+    flashSuccess(tr("sw.sent_title"));
+    router.back();
   }
 
   return (

@@ -1,3 +1,4 @@
+import { sendInBackground } from "@/components/Toast";
 import { router } from "expo-router";
 import { useState } from "react";
 import { flashSuccess } from "@/components/SuccessBurst";
@@ -16,16 +17,9 @@ export default function OtherNew() {
   async function submit() {
     setError("");
     if (title.trim().length < 3) return setError(tr("oth.err_title"));
-    setBusy(true);
-    try {
-      await submitOther(title.trim(), details.trim());
-      flashSuccess(tr("ln.sent_title"));
-      router.back();
-    } catch (e) {
-      setError(friendlyError(e));
-    } finally {
-      setBusy(false);
-    }
+    sendInBackground(() => submitOther(title.trim(), details.trim()), friendlyError);
+    flashSuccess(tr("ln.sent_title"));
+    router.back();
   }
 
   return (

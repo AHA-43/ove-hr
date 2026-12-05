@@ -1,3 +1,4 @@
+import { sendInBackground } from "@/components/Toast";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -41,16 +42,9 @@ export default function NewLeave() {
     if (days > 60) return setError(tr("ln.err_long"));
     if (type === "أخرى" && !reason.trim()) return setError(tr("ln.err_reason"));
     if (short) return setError(tr("ln.err_balance", { n: avail ?? 0 }));
-    setBusy(true);
-    try {
-      await submitLeaveRequest(type, from, to, reason.trim());
-      flashSuccess(tr("ln.sent_title"));
-      router.back();
-    } catch (e) {
-      setError(friendlyError(e));
-    } finally {
-      setBusy(false);
-    }
+    sendInBackground(() => submitLeaveRequest(type, from, to, reason.trim()), friendlyError);
+    flashSuccess(tr("ln.sent_title"));
+    router.back();
   }
 
   return (

@@ -1,3 +1,4 @@
+import { sendInBackground } from "@/components/Toast";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -26,16 +27,9 @@ export default function NewAdvance() {
   async function submit() {
     setError("");
     if (!valid) return setError(tr("adv.err_amount"));
-    setBusy(true);
-    try {
-      await submitAdvance(amount, months, reason.trim());
-      flashSuccess(tr("ln.sent_title"));
-      router.back();
-    } catch (e) {
-      setError(friendlyError(e));
-    } finally {
-      setBusy(false);
-    }
+    sendInBackground(() => submitAdvance(amount, months, reason.trim()), friendlyError);
+    flashSuccess(tr("ln.sent_title"));
+    router.back();
   }
 
   return (

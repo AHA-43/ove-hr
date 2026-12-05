@@ -1,3 +1,4 @@
+import { sendInBackground } from "@/components/Toast";
 import { router } from "expo-router";
 import { useState } from "react";
 import { flashSuccess } from "@/components/SuccessBurst";
@@ -16,16 +17,9 @@ export default function LetterNew() {
 
   async function submit() {
     setError("");
-    setBusy(true);
-    try {
-      await submitLetter(kind, to.trim(), lang);
-      flashSuccess(tr("ln.sent_title"));
-      router.back();
-    } catch (e) {
-      setError(friendlyError(e));
-    } finally {
-      setBusy(false);
-    }
+    sendInBackground(() => submitLetter(kind, to.trim(), lang), friendlyError);
+    flashSuccess(tr("ln.sent_title"));
+    router.back();
   }
 
   return (
