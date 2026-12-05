@@ -131,8 +131,8 @@ export default function Home() {
           end={{ x: 1, y: 1 }}
           style={[styles.hero, { paddingTop: insets.top + space(4) }]}
         >
-          <View style={[styles.orb, { width: 260, height: 260, top: -90, end: -70 }]} />
-          <View style={[styles.orb, { width: 160, height: 160, bottom: -40, start: -50, opacity: 0.5 }]} />
+          <View {...m("float")} style={[styles.orb, { width: 260, height: 260, top: -90, end: -70 }]} />
+          <View {...m("float2")} style={[styles.orb, { width: 160, height: 160, bottom: -40, start: -50, opacity: 0.5 }]} />
           <View style={styles.inner}>
             <View style={styles.heroTop}>
               <Image source={MARK} style={styles.mark} resizeMode="contain" accessibilityLabel="OVE" />
@@ -154,8 +154,13 @@ export default function Home() {
               {longDate(today())}
               {hijriDate(today()) ? `  ·  ${hijriDate(today())}` : ""}
             </Text>
-            <Text weight="bold" style={styles.heroHello} {...m("num")}>
-              {hello}
+            <Text weight="bold" style={styles.heroHello}>
+              {hello.split(" ").map((w, i) => (
+                <Text key={i} weight="bold" {...m("word")} style={{ animationDelay: `${i * 90}ms` } as object}>
+                  {i ? "\u00A0" : ""}
+                  {w}
+                </Text>
+              ))}
             </Text>
             {profile?.branch ? (
               <Pressable

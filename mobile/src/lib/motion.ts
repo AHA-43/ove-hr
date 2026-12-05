@@ -76,6 +76,14 @@ input:focus,textarea:focus{box-shadow:0 0 0 4px rgba(47,122,82,.14);outline:none
 ${Array.from({ length: 8 }, (_, i) => `[data-m~=slide]:nth-child(${i + 2}){animation-delay:${(i + 1) * 40}ms}`).join("\n")}
 @keyframes m-pulse-once{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
 [data-m~=pulse]{animation:m-pulse-once .5s var(--m-spring)}
+@keyframes m-float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(14px,-18px) scale(1.06)}66%{transform:translate(-12px,10px) scale(.96)}}
+@keyframes m-word{from{opacity:0;transform:translateY(14px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes m-sheen{0%{background-position:-120% 0}100%{background-position:220% 0}}
+[data-m~=float]{animation:m-float 11s ease-in-out infinite}
+[data-m~=float2]{animation:m-float 15s ease-in-out -5s infinite reverse}
+[data-m~=word]{display:inline-block;animation:m-word .6s var(--m-out) both}
+[data-m~=fab]{animation:m-pop .55s var(--m-spring) .4s both}
+[data-m~=press]:active{box-shadow:0 0 0 6px rgba(47,122,82,.16)}
 ::selection{background:rgba(47,122,82,.22)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,[data-m]{animation:none!important;transition:none!important}}
 `;

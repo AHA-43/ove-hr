@@ -1,11 +1,13 @@
 import { Ionicons } from "@/components/Icon";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
+import { useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { accentFor, Text } from "@/components/ui";
 import { OveIcon, type OveIconName } from "@/components/OveIcon";
 import { colors, isDark, shadow } from "@/lib/theme";
 import { haptic, m } from "@/lib/motion";
+import { isRtl } from "@/lib/i18n";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -14,9 +16,14 @@ const ICONS: Record<string, OveIconName> = { index: "home", schedule: "schedule"
 /** Floating pill tab bar: the active tab gets a filled green capsule behind its icon. */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const [w, setW] = useState(0);
+  const n = state.routes.length;
+  const itemW = w > 0 ? (w - 12) / n : 0;
+  const x = w > 0 ? (isRtl() ? w - 6 - (state.index + 1) * itemW : 6 + state.index * itemW) + (itemW - 54) / 2 : 0;
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-      <View style={styles.bar}>
+      <View style={styles.bar} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+        {w > 0 ? <View pointerEvents="none" style={[styles.slider, { transform: [{ translateX: x }] } as object]} /> : null}
         {state.routes.map((route, i) => {
           const focused = state.index === i;
           const opts = descriptors[route.key].options;
@@ -37,10 +44,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               }}
               style={styles.item}
             >
-              <View key={focused ? "on" : "off"} {...(focused ? m("tab") : {})} style={[styles.pill, focused && styles.pillOn]}>
+              <View key={focused ? "on" : "off"} {...(focused ? m("tab") : {})} style={styles.pill}>
                 <OveIcon name={ic} size={24} color={focused ? colors.onPrimary : colors.muted} accent={focused ? colors.olive : accentFor(colors.muted)} />
                 {badge ? (
-                  <View style={styles.badge}>
+                  <View {...m("glow")} style={styles.badge}>
                     <Text weight="bold" style={styles.badgeText}>
                       {String(badge)}
                     </Text>
@@ -86,7 +93,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     ...(Platform.OS === "web" ? ({ transitionDuration: "200ms", transitionProperty: "background-color" } as object) : null),
   },
-  pillOn: { backgroundColor: colors.primary, ...shadow.glow },
+  slider: {
+    position: "absolute",
+    top: 8,
+    left: 0,
+    width: 54,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.primary,
+    ...shadow.glow,
+    ...(Platform.OS === "web" ? ({ transition: "transform .38s cubic-bezier(.3,1.35,.5,1)" } as object) : null),
+  },
   label: { fontSize: 11 },
   badge: {
     position: "absolute",
