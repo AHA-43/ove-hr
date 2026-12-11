@@ -80,7 +80,11 @@ const hoursOf = (a: string, b: string) => {
 const isAM = (c: Cell) => +c.in.slice(0, 2) >= 4 && +c.in.slice(0, 2) < 12;
 
 export default function Home() {
-  const { profile } = useAuth();
+  const { profile, refreshProfile } = useAuth();
+  const pullRefresh = () => {
+    void refreshProfile();
+    refresh();
+  };
   const insets = useSafeAreaInsets();
   const now = useNow();
   const [more, setMore] = useState(false);
@@ -111,7 +115,7 @@ export default function Home() {
   }, [profile]);
 
   const geo = useAsync(() => getMyBranchGeo().catch(() => null));
-  const pc = usePullCup(refresh, refreshing);
+  const pc = usePullCup(pullRefresh, refreshing);
   const first = profile?.name.split(" ")[0] ?? "";
   const lang = getLang();
   // A new hello each time the app opens (never the one shown just before); see lib/greetings.
@@ -122,7 +126,7 @@ export default function Home() {
       <ScrollView
         ref={pc.ref}
         contentContainerStyle={{ paddingBottom: TABBAR_SPACE }}
-        refreshControl={Platform.OS !== "web" ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.onPrimary} /> : undefined}
+        refreshControl={Platform.OS !== "web" ? <RefreshControl refreshing={refreshing} onRefresh={pullRefresh} tintColor={colors.onPrimary} /> : undefined}
       >
         {pc.indicator ? <View style={{ backgroundColor: colors.bg }}>{pc.indicator}</View> : null}
         <LinearGradient

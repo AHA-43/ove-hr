@@ -14,6 +14,7 @@ type Ctx = {
   profile: Profile | null;
   link: Link;
   reloadProfile: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -48,6 +49,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ uid: userId, profile: null, link: "loading" });
     await loadProfile(userId);
   }, [userId, loadProfile]);
+
+  // Silent re-read of the profile (branch, shift info) on pull-to-refresh; keeps the screen as it is if it fails.
+  const refreshProfile = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const p = await getProfile();
+      if (p) setState({ uid: userId, profile: p, link: "linked" });
+    } catch {}
+  }, [userId]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -89,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthCtx.Provider value={{ ready, session, profile, link, reloadProfile, signOut }}>{children}</AuthCtx.Provider>
+    <AuthCtx.Provider value={{ ready, session, profile, link, reloadProfile, refreshProfile, signOut }}>{children}</AuthCtx.Provider>
   );
 }
 

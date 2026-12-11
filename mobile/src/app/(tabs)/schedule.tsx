@@ -28,7 +28,11 @@ import { useAsync } from "@/lib/useAsync";
 type Mode = "week" | "month";
 
 export default function Schedule() {
-  const { profile } = useAuth();
+  const { profile, refreshProfile } = useAuth();
+  const pullRefresh = () => {
+    void refreshProfile();
+    refresh();
+  };
   const { rtl } = useI18n();
   const [mode, setMode] = useState<Mode>("week");
   const [anchor, setAnchor] = useState(today());
@@ -55,7 +59,7 @@ export default function Schedule() {
   const shifts = data?.filter((x) => x.cell?.t === "shift").length ?? 0;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
+    <Screen refreshing={refreshing} onRefresh={pullRefresh}>
       <Title sub={data ? tr("sch.sub", { n: shifts }) : undefined}>{tr("sch.title")}</Title>
 
       <View style={styles.segment}>
