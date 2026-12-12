@@ -41,6 +41,7 @@ export default function PermissionNew() {
   async function submit() {
     setError("");
     if (over) return setError(tr("perm.q_over"));
+    setBusy(true);
     sendInBackground(() => submitPermission(d, kind, minutes, reason.trim()), friendlyError);
     flashSuccess(tr("ln.sent_title"));
     router.back();

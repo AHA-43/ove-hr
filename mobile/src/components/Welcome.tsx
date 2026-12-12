@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Text } from "@/components/ui";
 import { tr, type Key } from "@/lib/i18n";
-import { colors, gradients, radius, space } from "@/lib/theme";
+import { colors, gradients, space } from "@/lib/theme";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 const SLIDES: { icon: IconName; t: Key; b: Key }[] = [

@@ -5,7 +5,6 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { alertBox } from "@/components/Dialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, Chips, ListRow, Row, Section, Text } from "@/components/ui";
 import { getDetails, getIds, isBranchManager } from "@/lib/api";

@@ -17,6 +17,7 @@ export default function LetterNew() {
 
   async function submit() {
     setError("");
+    setBusy(true);
     sendInBackground(() => submitLetter(kind, to.trim(), lang), friendlyError);
     flashSuccess(tr("ln.sent_title"));
     router.back();

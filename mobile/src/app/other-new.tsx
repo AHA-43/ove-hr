@@ -17,6 +17,7 @@ export default function OtherNew() {
   async function submit() {
     setError("");
     if (title.trim().length < 3) return setError(tr("oth.err_title"));
+    setBusy(true);
     sendInBackground(() => submitOther(title.trim(), details.trim()), friendlyError);
     flashSuccess(tr("ln.sent_title"));
     router.back();

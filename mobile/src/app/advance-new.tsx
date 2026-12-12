@@ -27,6 +27,7 @@ export default function NewAdvance() {
   async function submit() {
     setError("");
     if (!valid) return setError(tr("adv.err_amount"));
+    setBusy(true);
     sendInBackground(() => submitAdvance(amount, months, reason.trim()), friendlyError);
     flashSuccess(tr("ln.sent_title"));
     router.back();

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { tr } from "@/lib/i18n";
-import { haptic, m, punchFeedback } from "@/lib/motion";
+import { m, punchFeedback } from "@/lib/motion";
 import { router } from "expo-router";
 import { PunchError, locationGranted, punchNow, punchStatus, punchSupported, registerPhone, whereAmI, type PunchKind, type PunchToday, type Where } from "@/lib/punch";
 import { colors, radius, shadow, space } from "@/lib/theme";

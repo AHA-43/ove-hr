@@ -1,7 +1,7 @@
 import { Ionicons } from "@/components/Icon";
 import { branchName } from "@/lib/branch";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { m } from "@/lib/motion";
 import { Card, Empty, ErrorState, Loading, Row, Screen, Text } from "@/components/ui";
 import { getPayslips, sar, type Payslip } from "@/lib/api";
@@ -11,7 +11,6 @@ import { colors, space } from "@/lib/theme";
 import { useAsync } from "@/lib/useAsync";
 import { openPayslipPdf } from "@/lib/payslipPdf";
 import { useAuth } from "@/lib/auth";
-import { Platform } from "react-native";
 
 export default function Payslips() {
   const { data, error, loading, refreshing, refresh, retry } = useAsync(getPayslips);

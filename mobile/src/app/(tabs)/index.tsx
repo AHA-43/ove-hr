@@ -333,7 +333,6 @@ function Ticket({ yesterday, today: td, now }: { yesterday: { d: string; cell: C
   const total = e.getTime() - s.getTime();
   const live = now >= s && now < e;
   const done = now >= e;
-  const pct = live ? Math.min(1, (now.getTime() - s.getTime()) / total) : done ? 1 : 0;
   const status = live
     ? { text: tr("home.live"), fg: colors.success, bg: colors.successBg, icon: "radio-button-on" as IconName }
     : done

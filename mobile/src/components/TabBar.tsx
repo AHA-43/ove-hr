@@ -1,4 +1,3 @@
-import { Ionicons } from "@/components/Icon";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
@@ -9,7 +8,6 @@ import { colors, isDark, shadow } from "@/lib/theme";
 import { haptic, m } from "@/lib/motion";
 import { isRtl } from "@/lib/i18n";
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 const ICONS: Record<string, OveIconName> = { index: "home", schedule: "schedule", leave: "requests", notifications: "bell", profile: "profile" };
 

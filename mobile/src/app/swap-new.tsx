@@ -31,6 +31,7 @@ export default function NewSwap() {
   async function submit() {
     setErr("");
     if (!colleague) return setErr(tr("sw.pick"));
+    setBusy(true);
     sendInBackground(() => submitSwap(colleague, d, note.trim()), friendlyError);
     flashSuccess(tr("sw.sent_title"));
     router.back();

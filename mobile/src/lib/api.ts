@@ -1,6 +1,7 @@
-import { tr, type Key } from "./i18n";
+import { tr } from "./i18n";
 import { localizeWith, typeLabelWith } from "./notifText";
 import { supabase } from "./supabase";
+import { withOffline } from "./offline";
 
 export type Profile = {
   emp_id: string;
@@ -81,7 +82,6 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   });
 }
 
-import { withOffline } from "./offline";
 
 export async function getProfile(): Promise<Profile | null> {
   const rows = await rpc<Profile[]>("my_profile");

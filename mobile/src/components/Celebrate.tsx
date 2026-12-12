@@ -7,7 +7,7 @@ import { Button, Text } from "@/components/ui";
 import { CupScene } from "@/components/CupArt";
 import { localizeNotification, type AppNotification } from "@/lib/api";
 import { tr } from "@/lib/i18n";
-import { haptic, m } from "@/lib/motion";
+import { m } from "@/lib/motion";
 import { targetOf } from "@/lib/notifText";
 import { colors, radius, shadow, space } from "@/lib/theme";
 
