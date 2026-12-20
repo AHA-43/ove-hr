@@ -113,7 +113,7 @@ async function hook(env: Env, fn: "remind_tomorrow_hook" | "remind_shift_hook" |
 
 export default {
   // "0 16 * * *" = 19:00 Riyadh: tomorrow's day off / leave + document expiry.
-  // "*/15 * * * *": shifts starting in ~30 minutes (SQL remind_shift).
+  // "*/5 * * * *": shifts starting soon / missing clock-in reminders (SQL remind_shift_hook).
   async scheduled(event: { cron?: string }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
     // "0 1 * * *" = every day 04:00 Riyadh: backup of all HR data (SQL backup_hook, keeps the last 30).
     // "0 3 * * *" = 06:00 Riyadh: birthdays, work anniversaries, occasions, welcomes, probation reminders.
@@ -122,6 +122,7 @@ export default {
   },
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname === "/api/health") return json({ ok: true, service: "ove-hr", ts: new Date().toISOString() });
     if (url.pathname === "/api/push") return handlePush(req, env);
     if (url.pathname === "/api/punch" || url.pathname.startsWith("/api/punch/")) {
       try {

@@ -147,7 +147,7 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
   if (path === "/api/punch/challenge") {
     return json({
       challenge: await makeChallenge(env, uid),
-      enabled: !!ctx.enabled && ctx.lat != null,
+      enabled: !!ctx.enabled && (!!ctx.any_place || ctx.lat != null),
       registered: !!ctx.cred_id,
       cred_id: ctx.cred_id || null,
       // A phone that already has a hidden device key keeps it; every new registration asks for Face ID / fingerprint.
@@ -202,7 +202,7 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
   }
 
   if (path === "/api/punch") {
-    if (!ctx.enabled || ctx.lat == null || ctx.lng == null) return json({ error: "DISABLED" }, 403);
+    if (!ctx.enabled || (!ctx.any_place && (ctx.lat == null || ctx.lng == null))) return json({ error: "DISABLED" }, 403);
     if (!ctx.cred_id || !ctx.public_key) return json({ error: "NOT_REGISTERED" }, 403);
     if (String(body.credId) !== ctx.cred_id) return json({ error: "OTHER_PHONE" }, 403);
     const intent = body.intent === "break" ? "break" : "main";
@@ -234,15 +234,15 @@ export async function handlePunch(req: Request, env: PunchEnv, path: string): Pr
     // The location is mandatory on every punch: real, fresh and with a measured accuracy. Nothing is assumed.
     const anyPlace = !!ctx.any_place;
     const lat = Number(body.lat), lng = Number(body.lng), acc = Number(body.accuracy), at = Number(body.locTs);
-    if (!anyPlace && body.lat == null || body.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0))
+    if (!anyPlace && (body.lat == null || body.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)))
       return json({ error: "LOCATION" }, 400);
     if (!anyPlace && (!Number.isFinite(acc) || acc <= 0)) return json({ error: "LOCATION" }, 400);
-    if (!anyPlace && (!Number.isFinite(at) || Math.abs(Date.now() - at) > 2 * 60_000)) return json({ error: "LOCATION_STALE" }, 400);
+    if (!anyPlace && (!Number.isFinite(at) || Math.abs(Date.now() - at) > 5 * 60_000)) return json({ error: "LOCATION_STALE" }, 400);
     const dist = anyPlace ? null : Math.round(metres(lat, lng, ctx.lat as number, ctx.lng as number));
     const radius = ctx.radius || 100;
     let reason = "";
     if (anyPlace) reason = "";
-    else if (acc > 200) reason = "LOW_ACCURACY";
+    else if (acc > 300) reason = "LOW_ACCURACY";
     else if (dist! - Math.min(acc, 50) > radius) reason = "OUTSIDE";
     const res = await rpc<{ ok: boolean; ts?: string; dup?: boolean; kind?: string; error?: string; today?: Today }>(env, "punch_record", {
       p_intent: intent,

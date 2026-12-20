@@ -151,18 +151,18 @@ export function PunchCard() {
   // "Am I in the branch?" before tapping: checked quietly when location is already allowed, refreshed every minute.
   const checkWhere = useCallback(
     (quiet: boolean) => {
-      const g = st?.geo;
+      const g = st?.anyPlace ? null : st?.geo;
       if (!g) return;
       if (!quiet) setWhere("checking");
       whereAmI(g, st?.radius || 100)
         .then(setWhere)
         .catch((e) => setWhere(e instanceof PunchError && e.code === "LOCATION_DENIED" ? "denied" : null));
     },
-    [st?.geo, st?.radius],
+    [st?.anyPlace, st?.geo, st?.radius],
   );
   useEffect(() => {
     // When there is nothing to punch the line is not shown, so a stale value does no harm.
-    if (!st?.enabled || !st.registered || !st.geo || st.today?.next === "done") return;
+    if (!st?.enabled || !st.registered || st.anyPlace || !st.geo || st.today?.next === "done") return;
     let alive = true;
     const quiet = () => locationGranted().then((ok) => ok && alive && checkWhere(true));
     quiet();
@@ -171,7 +171,7 @@ export function PunchCard() {
       alive = false;
       clearInterval(t);
     };
-  }, [st?.enabled, st?.registered, st?.geo, st?.today?.next, checkWhere]);
+  }, [st?.enabled, st?.registered, st?.anyPlace, st?.geo, st?.today?.next, checkWhere]);
   if (!st?.enabled) return null;
   const today = st.today;
   const next = today?.next ?? "in";
