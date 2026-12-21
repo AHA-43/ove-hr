@@ -131,7 +131,7 @@ function Toast({ title, text, onClose }: { title: string; text: string; onClose:
 /** Home: one smart punch button (in → out, or end of break), a small break button, and a clear confirmation. */
 export function PunchCard() {
   const { profile } = useAuth();
-  const [st, setSt] = useState<{ enabled: boolean; registered: boolean; today: PunchToday | null; geo?: { lat: number; lng: number } | null; radius?: number } | null>(null);
+  const [st, setSt] = useState<{ enabled: boolean; registered: boolean; today: PunchToday | null; geo?: { lat: number; lng: number } | null; radius?: number; anyPlace?: boolean } | null>(null);
   const [where, setWhere] = useState<Where | "denied" | "checking" | null>(null);
   const [busy, setBusy] = useState<"" | "main" | "break" | "setup">("");
   const [msg, setMsg] = useState<Msg>(null);
@@ -139,7 +139,7 @@ export function PunchCard() {
   const load = useCallback(() => {
     if (!punchSupported()) return;
     punchStatus()
-      .then((s) => setSt({ enabled: s.enabled, registered: s.registered, today: s.today, geo: s.geo ?? null, radius: s.radius }))
+      .then((s) => setSt({ enabled: s.enabled, registered: s.registered, today: s.today, geo: s.geo ?? null, radius: s.radius, anyPlace: s.anyPlace }))
       .catch(() => setSt(null));
   }, []);
   useEffect(load, [load]);
