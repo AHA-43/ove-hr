@@ -1,14 +1,16 @@
+import { Ionicons } from "@/components/Icon";
 import { sendInBackground } from "@/components/Toast";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import { flashSuccess } from "@/components/SuccessBurst";
 import { DateField } from "@/components/DateField";
 import { LeaveHero } from "@/components/LeaveHero";
 import { Button, Field, Screen, Text } from "@/components/ui";
-import { friendlyError, getBranchLeaves, getLeaveBalance, LEAVE_TYPES, submitLeaveRequest, typeLabel, type BranchLeave, type LeaveBalance } from "@/lib/api";
+import { friendlyError, getBranchLeaves, getLeaveBalance, LEAVE_TYPES, submitLeaveRequest, typeLabel, uploadDocument, type BranchLeave, type LeaveBalance } from "@/lib/api";
 import { addDays, daysLabel, diffDays, longDate, shortDate, today } from "@/lib/dates";
 import { tr } from "@/lib/i18n";
+import { MAX_BYTES, pickFile, type Picked } from "@/lib/pickFile";
 import { colors, radius, space } from "@/lib/theme";
 
 export default function NewLeave() {
@@ -16,6 +18,7 @@ export default function NewLeave() {
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
   const [reason, setReason] = useState("");
+  const [file, setFile] = useState<Picked | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -36,14 +39,42 @@ export default function NewLeave() {
   const left = avail != null ? Math.round((avail - Math.max(days, 0)) * 10) / 10 : null;
   const short = annual && left != null && left < 0;
 
+  async function choose() {
+    setError("");
+    try {
+      const f = await pickFile();
+      if (f) {
+        if (f.blob.size > MAX_BYTES) return setError(tr("docs.err_big"));
+        setFile(f);
+      }
+    } catch (e) {
+      setError(friendlyError(e));
+    }
+  }
+
   async function submit() {
     setError("");
     if (days < 1) return setError(tr("ln.err_range"));
     if (days > 60) return setError(tr("ln.err_long"));
     if (type === "أخرى" && !reason.trim()) return setError(tr("ln.err_reason"));
     if (short) return setError(tr("ln.err_balance", { n: avail ?? 0 }));
+    if (file && file.blob.size > MAX_BYTES) return setError(tr("docs.err_big"));
     setBusy(true);
-    sendInBackground(() => submitLeaveRequest(type, from, to, reason.trim()), friendlyError);
+    sendInBackground(async () => {
+      let finalReason = reason.trim();
+      if (file) {
+        await uploadDocument(file.blob, {
+          kind: "other",
+          fileName: file.name,
+          mime: file.mime,
+          docNo: `إجازة-${from}`,
+          expiresOn: "",
+        });
+        const tag = `مرفق: ${file.name}`;
+        finalReason = finalReason ? `${finalReason}\n${tag}`.slice(0, 500) : tag;
+      }
+      return submitLeaveRequest(type, from, to, finalReason);
+    }, friendlyError);
     flashSuccess(tr("ln.sent_title"));
     router.back();
   }
@@ -132,6 +163,47 @@ export default function NewLeave() {
         placeholder={tr("ln.ph")}
       />
 
+      <Text weight="medium" style={{ fontSize: 15, marginBottom: space(1) }}>
+        {tr("ln.doc_opt")}
+      </Text>
+      <Text style={{ color: colors.muted, fontSize: 13, marginBottom: space(2) }}>
+        {tr("ln.doc_hint")}
+      </Text>
+      <Pressable accessibilityRole="button" onPress={choose} style={[styles.drop, file && styles.dropOn]}>
+        {file?.previewUri ? (
+          <Image source={{ uri: file.previewUri }} style={styles.preview} resizeMode="contain" />
+        ) : file ? (
+          <View style={{ alignItems: "center", gap: space(1) }}>
+            <Ionicons name="document-text" size={32} color={colors.primary} />
+            <Text weight="medium">{file.name}</Text>
+          </View>
+        ) : (
+          <View style={{ alignItems: "center", gap: space(1) }}>
+            <View style={styles.dropIcon}>
+              <Ionicons name="cloud-upload-outline" size={24} color={colors.primary} />
+            </View>
+            <Text weight="bold" style={{ color: colors.primary }}>
+              {tr("ln.doc_pick")}
+            </Text>
+            <Text style={{ color: colors.muted, fontSize: 12 }}>JPG · PNG · PDF · ≤ 10MB</Text>
+          </View>
+        )}
+      </Pressable>
+      {file ? (
+        <View style={styles.fileActions}>
+          <Pressable accessibilityRole="button" onPress={choose} style={{ padding: space(2) }}>
+            <Text weight="medium" style={{ color: colors.primary }}>
+              {tr("ln.doc_change")}
+            </Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setFile(null)} style={{ padding: space(2) }}>
+            <Text weight="medium" style={{ color: colors.danger }}>
+              {tr("ln.doc_remove")}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {error ? (
         <Text accessibilityRole="alert" style={{ color: colors.danger, marginBottom: space(3), textAlign: "center" }}>
           {error}
@@ -159,4 +231,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   typeOn: { backgroundColor: colors.primary, borderColor: colors.primary, boxShadow: "0 6px 16px rgba(43,74,43,0.3)" },
+  drop: {
+    minHeight: 120,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: space(3),
+    marginBottom: space(3),
+  },
+  dropOn: { borderStyle: "solid", borderColor: colors.primary },
+  dropIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  preview: { width: "100%", height: 180, borderRadius: 10 },
+  fileActions: { flexDirection: "row", justifyContent: "center", gap: space(5), marginTop: -space(2), marginBottom: space(3) },
 });
