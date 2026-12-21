@@ -60,9 +60,8 @@ export default function NewLeave() {
     if (short) return setError(tr("ln.err_balance", { n: avail ?? 0 }));
     if (file && file.blob.size > MAX_BYTES) return setError(tr("docs.err_big"));
     setBusy(true);
-    sendInBackground(async () => {
-      let finalReason = reason.trim();
-      if (file) {
+    if (file) {
+      try {
         await uploadDocument(file.blob, {
           kind: "other",
           fileName: file.name,
@@ -71,10 +70,18 @@ export default function NewLeave() {
           expiresOn: "",
         });
         const tag = `مرفق: ${file.name}`;
-        finalReason = finalReason ? `${finalReason}\n${tag}`.slice(0, 500) : tag;
+        const finalReason = reason.trim() ? `${reason.trim()}\n${tag}`.slice(0, 500) : tag;
+        await submitLeaveRequest(type, from, to, finalReason);
+        flashSuccess(tr("ln.sent_title"));
+        router.back();
+      } catch (e) {
+        setError(friendlyError(e));
+      } finally {
+        setBusy(false);
       }
-      return submitLeaveRequest(type, from, to, finalReason);
-    }, friendlyError);
+      return;
+    }
+    sendInBackground(() => submitLeaveRequest(type, from, to, reason.trim()), friendlyError);
     flashSuccess(tr("ln.sent_title"));
     router.back();
   }
