@@ -18,6 +18,7 @@ export default function NewLeave() {
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
   const [reason, setReason] = useState("");
+  const [gslCode, setGslCode] = useState("");
   const [file, setFile] = useState<Picked | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -59,6 +60,8 @@ export default function NewLeave() {
     if (type === "أخرى" && !reason.trim()) return setError(tr("ln.err_reason"));
     if (short) return setError(tr("ln.err_balance", { n: avail ?? 0 }));
     if (file && file.blob.size > MAX_BYTES) return setError(tr("docs.err_big"));
+    const code = type === "مرضية" ? gslCode.trim().toUpperCase() : "";
+    const baseParts = [reason.trim(), code ? `سكليف: ${code}` : ""].filter(Boolean);
     setBusy(true);
     if (file) {
       try {
@@ -66,11 +69,11 @@ export default function NewLeave() {
           kind: "other",
           fileName: file.name,
           mime: file.mime,
-          docNo: `إجازة-${from}`,
+          docNo: code || `إجازة-${from}`,
           expiresOn: "",
         });
         const tag = `مرفق: ${file.name}`;
-        const finalReason = reason.trim() ? `${reason.trim()}\n${tag}`.slice(0, 500) : tag;
+        const finalReason = [...baseParts, tag].join("\n").slice(0, 500);
         await submitLeaveRequest(type, from, to, finalReason);
         flashSuccess(tr("ln.sent_title"));
         router.back();
@@ -81,7 +84,7 @@ export default function NewLeave() {
       }
       return;
     }
-    sendInBackground(() => submitLeaveRequest(type, from, to, reason.trim()), friendlyError);
+    sendInBackground(() => submitLeaveRequest(type, from, to, baseParts.join("\n").slice(0, 500)), friendlyError);
     flashSuccess(tr("ln.sent_title"));
     router.back();
   }
@@ -169,6 +172,17 @@ export default function NewLeave() {
         maxLength={500}
         placeholder={tr("ln.ph")}
       />
+
+      {type === "مرضية" ? (
+        <Field
+          label={tr("ln.gsl_opt")}
+          value={gslCode}
+          onChangeText={setGslCode}
+          maxLength={40}
+          placeholder={tr("ln.gsl_ph")}
+          autoCapitalize="characters"
+        />
+      ) : null}
 
       <Text weight="medium" style={{ fontSize: 15, marginBottom: space(1) }}>
         {tr("ln.doc_opt")}

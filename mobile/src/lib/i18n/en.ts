@@ -139,6 +139,8 @@ export const en = {
   "ln.doc_hint": "Sick report, clinic note, or any supporting document (optional)",
   "ln.doc_change": "Change file",
   "ln.doc_remove": "Remove",
+  "ln.gsl_opt": "Sick leave / Seha code (optional)",
+  "ln.gsl_ph": "e.g. GSL26121663987",
   "ln.sent_title": "Request sent",
   "ln.sent_msg": "You'll get a notification when it is approved or rejected.",
   "ln.err_range": "The end date is before the start date.",
